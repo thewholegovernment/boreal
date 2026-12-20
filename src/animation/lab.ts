@@ -123,6 +123,12 @@ export class Lab extends Director {
       line(at(l.hip),at(l.knee));line(at(l.knee),at(l.heel))
       line(at(l.shoulder),at(l.elbow));line(at(l.elbow),at(l.wrist));line(at(l.wrist),at(l.grip))
       line(at(l.shoulder),at(this.actor.head))
+      if(l.fist?.visible){
+        const end=(x:number,y:number,z:number)=>this.stage.worldToLocal(l.fist!.localToWorld(v.set(x,y,z))).clone()
+        line(end(0,0,-.11),end(0,0,.16)) // bore
+        line(at(l.grip),end(0,-.12,0)) // knuckles
+        line(end(0,0,.05),end(-l.side*.085,0,.05)) // thumb
+      }
     }
     line(at(this.actor.pelvis),at(this.actor.head))
     for(const target of [p.target,p.right,p.left,p.footL,p.footR])if(target){

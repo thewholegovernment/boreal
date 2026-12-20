@@ -66,67 +66,98 @@ const offset=(pos:V,q:T.Quaternion,grip:V):V=>{
   a.fromArray(grip).applyQuaternion(q)
   return [pos[0]-a.x,pos[1]-a.y,pos[2]-a.z]
 }
-const rest=orient([-.04,.855,.46],[0,-.47,.88])
+const rest=orient([-.04,-.38,.92],[0,-.92,-.38])
 function carry(p:Pose,walk=false){
   const hand:V=[-.346,p.pelvis[1]-.126,walk?.21+.36*(p.right[2]-.1):.19]
   put(p,'axe',offset(hand,rest,haft(.396)),rot(rest),haft(.396))
 }
 function equip(p:Pose,t:number){
-  const stored=orient([-.14,-.93,-.38],[.07,-.38,.93])
-  const hand=keys(t,[0,p.right],[.27,[-.336,.924,-.06]],[.49,[-.513,1.163,.08]],[.71,[-.54,1.125,.337]],[1,[-.346,.841,.19]])
+  const stored=orient([-.12,-.61,.78],[0,-.78,-.61])
+  const hand=keys(t,[0,p.right],[.27,[-.336,.924,-.06]],[.49,[-.456,1.035,.103]],[.71,[-.462,1.003,.343]],[1,[-.346,.841,.19]])
   const r=haft(.396)
-  const q=t<.64?stored.slerp(orient([-.95,0,.26],[.26,0,.95]),ease((t-.27)/.37)):orient([-.95,0,.26],[.26,0,.95]).slerp(rest,ease((t-.64)/.36))
+  const q=stored.slerp(orient([-.13,.59,.81],[0,-.81,.59]),ease((t-.27)/.42))
+    .slerp(rest,ease((t-.69)/.31))
   const held=t>.27
   p.body=[.05+.12*sin(PI*t),-.299*sin(PI*t),.03]
   p.head=[.36*sin(PI*t),-.48*sin(PI*t),0]
   p.right=hand
-  put(p,'axe',offset(held?hand:[-.336,.924,-.06],q,r),rot(q),held?r:undefined).gripWeight=ease((t-.27)/.15)
+  put(p,'axe',offset(held?hand:[-.336,.924,-.06],q,r),rot(q),held?r:undefined).gripWeight=ease((t-.08)/.19)
 }
 type Stroke='down'|'up'|'split'|'trim'
 const hit=.578
-function swing(p:Pose,t:number,kind:Stroke,height?:number){
-  const split=kind==='split',trim=kind==='trim',over=split||trim,low=kind==='up'
-  const h=height??(split?.728:trim?.56:low?.999:1.082)
-  const target:V=split?[0,h,1.017]:trim?[-.23,h,.854]:[-.158,h,1.146]
+// A short one-handed chop. Keep the leading shoulder back far enough
+// for the arm to open at impact. The head lags the hand on the descent.
+function trimBranch(p:Pose,t:number,h:number){
+  p.target=[-.23,h,.854]
+  const r=haft(.36)
+  const impact=orient([0,-.10,1],[0,-1,0])
+  const at=point(p.target,rot(impact),r)
+  const guard=orient([0,.96,.54],[0,-.54,.96])
+  const lift=orient([-.04,.98,-.22],[0,.22,.98])
+  const ready=ease(t/.33),s=Math.min(1,Math.max(0,(t-.33)/(hit-.33)))
+  const strike=s*s*(1.35-.35*s)
+  const bounce=ease((t-.6)/.11),reset=ease((t-.71)/.29)
+  const q=guard.clone().slerp(lift,ready).slerp(impact,strike)
+    .slerp(lift,.095*bounce).slerp(guard,reset)
+  const start:V=[-.29,1.036,.47]
+  const hand=lerp(lerp(start,[-.325,1.433,.382],ready),at,strike)
+  hand[2]+=.095*sin(PI*strike)-.021*bounce
+  hand[1]+=.052*bounce
+  p.pelvis=keys(t,[0,[0,.89,0]],[.33,[-.031,.876,-.041]],[.58,[.016,.839,.036]],[.72,[.014,.847,.03]],[1,[0,.89,0]])
+  p.body=keys(t,[0,[.12,0,0]],[.33,[-.062,-.16,-.06]],[.58,[.295,.14,.04]],[.72,[.253,.12,.028]],[1,[.12,0,0]])
+  p.head=[.34-p.body[0]*.64,-.12-p.body[1],-p.body[2]]
+  p.elbowR=[-.38,-.87,-.64]
+  p.left=[.34,1.01-.14*strike*(1-reset),.20]
+  put(p,'hatchet',offset(lerp(hand,start,reset),q,r),rot(q),r)
+  put(p,'felledBlock',[-.16,h-.56,.884]);put(p,'brushLimb',[-.16,h-.065,.827])
+}
+function hew(p:Pose,t:number,kind:Stroke,h:number){
+  const split=kind==='split',low=kind==='up'
+  const target:V=split?[0,h,1.195]:[-.158,h,1.216]
   p.target=target
-  const impact=over?orient([0,trim?-.55:-.24,.97],[0,-1,0]):orient([-.48,low?.26:.032,.875],[.86,low?.48:-.46,.46])
-  const lower=haft(trim?.36:.742)
+  const impact=split?orient([0,.06,1],[0,-1,0]):
+    orient([-.36,low?-.117:.027,.94],[.88,low?.197:-.36,.46])
+  const lower=haft(.742)
   const at=point(target,rot(impact),lower)
-  const lift=split?orient([.13,.944,-.36],[0,.32,1]):trim?orient([-.14,.91,.48],[.07,-.4,1]):
-    orient([-.83,low?.1:.692,-.19],[.04,.117,1])
-  const guard=over?orient([-.06,.41,1],[0,-1,.42]):orient([-.32,.44,.8],[.93,-.25,.48])
-  const start:V=trim?[-.265,1.05,.44]:split?[.072,1.08,.333]:[.063,1.102,.403]
-  const draw:V=split?[-.03,1.645,.29]:trim?[-.334,1.346,.333]:[-.205,low?1.018:1.358,.232]
+  const lift=split?orient([.13,.944,-.36],[0,.32,1]):
+    orient([-.78,low?.45:.76,-.26],[.15,low?.17:.05,1])
+  const guard=split?orient([-.1,.74,1],[0,-1,.74]):orient([-.32,.38,.91],[.45,-.79,.55])
+  const start:V=split?[.063,1.08,.367]:[.063,1.09,.406]
+  const draw:V=split?[-.03,1.645,.29]:[-.165,low?1.21:1.323,.31]
   const ready=ease((t-.033)/.303)
   const strike=Math.max(0,Math.min(1,(t-.336)/(hit-.336)))**1.75
   const rebound=ease((t-.602)/.082)
   const reset=ease((t-.70)/.30)
   const q=guard.clone().slerp(lift,ready).slerp(impact,strike).slerp(lift,rebound*.076).slerp(guard,reset)
   let hand=lerp(lerp(start,draw,ready),at,strike)
-  hand[2]+=.119*sin(PI*strike)-.034*rebound
+  hand[2]+=.083*sin(PI*strike)-.024*rebound
   hand[1]+=.036*rebound
   hand=lerp(hand,start,reset)
-  const weight=keys(t,[0,[0,.9,-.03]],[.307,[-.054,.858,-.077]],[.44,[.01,.9,.03]],
-    [.596,[.044,trim?.77:split?.787:.854,.116]],[.70,[.045,.854,.061]],[1,[0,.9,-.03]])
-  p.footR=[-.206,.1,-.16];p.footL=[.212,.1,.17]
-  p.pelvis=weight
-  p.body=keys(t,[0,[.169,-.14,0]],[.322,[over?-.05:.053,over?-.157:-.66,-.16]],
-    [.492,[.23,over?0:-.189,-.061]],[.6,[trim?.85:split?.62:.38,over?.04:.37,.083]],[.7,[.327,.218,.04]],[1,[.169,-.14,0]])
-  p.head=[(over?.24:.07)-p.body[0]*.58,-p.body[1]*.78,-p.body[2]*.73]
-  if(trim){
-    put(p,'hatchet',offset(hand,q,lower),rot(q),lower)
-    p.left=[.337,1.03-.27*strike*(1-reset),.218]
-    put(p,'felledBlock',[-.16,h-.56,.884]);put(p,'brushLimb',[-.16,h-.065,.827])
-  }else{
-    const r=haft(mix(.528,split?.5:.367,ready*(1-strike)))
-    put(p,'axe',offset(hand,q,lower),rot(q),r,lower)
-    if(split){
-      put(p,'felledBlock',[0,h-.728,1.017]);put(p,'roundWood',[0,h-.295,1.017])
-    }else{
-      put(p,'hemlock',[0,0,1.329])
-      put(p,'notch',[-.158,height??1.041,1.146],[0,.722,0])
-    }
+  p.pelvis=keys(t,[0,[0,.9,-.03]],[.307,[-.054,.858,-.077]],[.44,[.01,.9,.008]],
+    [.58,[.024,split?.86:.874,.04]],[.70,[.026,.865,.04]],[1,[0,.9,-.03]])
+  p.body=keys(t,[0,[.135,-.07,0]],[.322,[split?-.05:.053,split?-.157:-.66,-.16]],
+    [.492,[.153,split?0:-.189,-.05]],[.58,[split?.251:.198,split?-.03:.19,.025]],[.7,[.208,.11,.015]],[1,[.135,-.07,0]])
+  p.head=[(split?.24:.07)-p.body[0]*.58,-p.body[1]*.78,-p.body[2]*.73]
+  if(!split){
+    const cut=strike*(1-reset)
+    p.elbowL=lerp(lerp([.85,-.69,-.55],[1,-.18,.56],ready*(1-strike)),[1,low?.59:.28,low?-.44:-.12],cut)
+    p.elbowR=lerp([-.78,-.86,-.55],[-.75,low?-.89:-.27,-.58],cut)
   }
+  const r=haft(mix(.594,split?.488:.408,ready*(1-strike)))
+  put(p,'axe',offset(hand,q,lower),rot(q),r,lower).hold=split?'split':'fell'
+  if(split){
+    put(p,'felledBlock',[0,h-.728,target[2]]);put(p,'roundWood',[0,h-.295,target[2]])
+  }else{
+    put(p,'hemlock',[0,0,1.399])
+    put(p,'notch',[-.158,h+(low?.042:-.041),1.216],[0,.722,0])
+  }
+}
+function swing(p:Pose,t:number,kind:Stroke,height?:number){
+  const h=height??(kind==='split'?.728:kind==='trim'?.56:kind==='up'?.999:1.082)
+  p.footR=[-.206,.1,-.16];p.footL=[.212,.1,.17]
+  if(kind==='trim')trimBranch(p,t,h)
+  else hew(p,t,kind,h)
+  const target=p.target!
   const age=(t-hit)/.267
   if(age>0&&age<1)for(let i=0;i<5;i++){
     const side=i%2?1:-1

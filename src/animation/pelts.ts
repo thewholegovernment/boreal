@@ -13,15 +13,15 @@ const brass=0xcf9250, umber=0x56301c, linen=0xddd1a1
 const knife=fixed(g=>{
   const profile=new T.Shape()
   profile.moveTo(0,0)
-  profile.lineTo(-.021,.142)
-  profile.lineTo(.02,.142)
-  profile.lineTo(.023,.066)
-  profile.quadraticCurveTo(.022,.029,0,0)
+  profile.lineTo(.021,.142)
+  profile.lineTo(-.02,.142)
+  profile.lineTo(-.023,.066)
+  profile.quadraticCurveTo(-.022,.029,0,0)
   const steel=new T.ExtrudeGeometry(profile,{depth:.006,bevelEnabled:false,curveSegments:6})
   steel.translate(0,0,-.003)
   g.add(new T.Mesh(steel,new T.MeshLambertMaterial({color:0xbac4c6})))
   for(const s of [-1,1]){
-    rod(g,0x758089,[-.004,.033,s*.003],[-.011,.136,s*.003],.001,.004)
+    rod(g,0x758089,[.004,.033,s*.003],[.011,.136,s*.003],.001,.004)
     for(const y of [.164,.24])ball(g,brass,[0,y,s*.019],[.005,.005,.004])
   }
   box(g,brass,[.006,.141,0],[.074,.011,.036])
@@ -99,8 +99,8 @@ export const props:Record<string,Builder>={
 }
 
 const pulse=(t:number,a:number,b:number,c:number,d:number)=>ease((t-a)/(b-a))-ease((t-c)/(d-c))
-const belt=(p:Pose):V=>point(p.pelvis,p.body,[-.262,-.033,.012])
-const beltTurn:V=[.148,0,.17]
+const belt=(p:Pose):V=>point(p.pelvis,p.body,[-.284,-.093,.084])
+const beltTurn:V=[-.13,0,.17]
 function draw(p:Pose,t:number){
   const reach=pulse(t,0,.237,.48,.932)
   p.body[2]-=.084*reach
@@ -109,12 +109,15 @@ function draw(p:Pose,t:number){
   const origin=belt(p)
   put(p,'knife-sheath',origin,beltTurn)
   const tip=keys(t,[0,origin],[.247,origin],
-    [.446,point(origin,beltTurn,[0,.19,0])],[.668,[-.422,1.059,.352]],[1,[-.226,.991,.458]])
-  const angle=keys(t,[0,beltTurn],[.446,beltTurn],[.727,[-1.78,.25,.289]],[1,[-1.121,.068,-.12]])
+    [.446,point(origin,beltTurn,[0,.19,0])],[.668,[-.299,1.037,.333]],[1,[-.058,1.128,.502]])
+  const angle=keys(t,[0,beltTurn],[.446,beltTurn],[.68,[-.26,.13,.58]],[1,[-.44,.06,1.22]])
+  p.elbowR=[-.52,.23,-1]
   p.target=origin
   const handle=point(tip,angle,knifeGrip)
   p.right=lerp(p.right,handle,ease(t/.221))
-  put(p,'hunting-knife',tip,angle,t<.221?undefined:knifeGrip).gripWeight=ease((t-.221)/.167)
+  const blade=put(p,'hunting-knife',tip,angle,t<.221?undefined:knifeGrip)
+  blade.hold='draw'
+  blade.gripWeight=ease((t-.04)/.181)
 }
 
 type Size='deer'|'hare'
@@ -163,7 +166,7 @@ function work(p:Pose,t:number,size:Size,kind:Cut){
   p.body=[reach+.072*contact-.057*shift-.08*tension*(pull?1:0),
     .088-.174*shift,.076*shift-.05]
   p.head=[.31-.094*contact,.122-.263*shift,.036*sin(tau*t)]
-  p.elbowR=[-1,-.21,-.58]
+  p.elbowR=harvest?[-1,-.21,-.58]:[-.74+.24*shift,-.45-.44*shift,-1]
   p.elbowL=[1,-.28,-.74]
 
   // Keep the blade at coat height for the working stroke and lift it clear
@@ -172,9 +175,9 @@ function work(p:Pose,t:number,size:Size,kind:Cut){
   const offset=k*(harvest?mix(.078,-.076,shift):-.058+.042*sin(shift*PI))
   const target=p.target=fur(x,offset)
   const height=open?.172:harvest?.152:.096
-  const tip=point(target,zero,[-.071*(1-contact),height*(1-contact),-.075*(1-contact)])
-  const angle:V=[-.75+.25*contact-(pull?.325:0),.11-.15*shift,(harvest?.188:.66)+.19*shift]
-  put(p,'hunting-knife',tip,angle,knifeGrip)
+  const tip=point(target,zero,[-.035*(1-contact),height*(1-contact),-.015*(1-contact)])
+  const angle:V=[-.56+.16*contact-(pull?.19:0),.11-.15*shift,(harvest?.188:.66)+.19*shift]
+  put(p,'hunting-knife',tip,angle,knifeGrip).hold=harvest?'portion':pull?'tension':small?'fine':undefined
 
   const edge=fur((open?.279:.192)*k,.006*k)
   if(pull){

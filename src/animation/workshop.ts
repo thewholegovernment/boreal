@@ -190,7 +190,7 @@ function whittle(p:Pose,t:number){
   const target=point(wood,tilt,[-.149-.153*reach,.027-.014*reach,0])
   target[1]+=.101*lift
   const rot:V=[-1.17+.35*lift,.231*reach,.756+.239*reach]
-  put(p,'hunting-knife',pin(target,rot,[0,.051,0]),rot,knife)
+  put(p,'hunting-knife',pin(target,rot,[-.021,.051,0]),rot,knife).hold='whittle'
   p.target=target
   curl(p,point(wood,tilt,[-.269,.022,0]),(t-.393)/.503,.868)
 }
@@ -207,7 +207,7 @@ function carve(p:Pose,t:number){
   put(p,'shop-spoon',center,tilt,undefined,zero)
   const target=point(center,tilt,[-.265+.079*draw,.056+.074*lift,-.019+.028*turn])
   const rot:V=[-.44-.412*turn,.247*draw,.957-.477*draw]
-  put(p,'hunting-knife',target,rot,knife)
+  put(p,'hunting-knife',target,rot,knife).hold='carve'
   p.target=target
   const elapsed=t<.598?t-.237:t-.598
   curl(p,point(center,tilt,[-.182,.059,0]),elapsed/.356,.624)
@@ -221,10 +221,10 @@ function honeKnife(p:Pose,t:number){
   p.head=[.379-.099*wipe,.077-.117*wipe,.044*sin(a)]
   const stone:V=[.062,.723+.026*cos(a),.303-.035*wipe]
   const angle:V=[-.068,0,0]
-  put(p,'shop-stone',stone,angle,undefined,[.027,-.023,-.027])
+  put(p,'shop-stone',stone,angle,undefined,[.032,-.062,-.027])
   const target=point(stone,angle,[0,.026+.089*lift,-.083+.167*wipe])
   const rot:V=[1.332-.166*lift,-.18,1.519+.146*lift]
-  put(p,'hunting-knife',pin(target,rot,[-.013,.124-.089*wipe,.003]),rot,knife)
+  put(p,'hunting-knife',pin(target,rot,[-.019,.124-.089*wipe,.003]),rot,knife).hold='hone'
   p.target=target
 }
 

@@ -321,14 +321,15 @@ function gear(draw:boolean):Clip{
       p.head[0]=.195+.176*sin(PI*u)
       p.head[1]=-.264-.325*sin(PI*u)
       p.left=[.296,.81+.291*sin(PI*u),.189+.173*show]
-      const belt=point(p.pelvis,p.body,[-.241,.053,.063])
+      const belt=point(p.pelvis,p.body,[-.278,-.013,.092])
       put(p,'obj-sheath',belt)
       const free:V=[belt[0],belt[1]+.243*raise,belt[2]]
-      const rot:V=[-show*1.76,.23*show,.228*show]
-      const pos=lerp(free,[-.245,1.204,.417],show)
+      const rot:V=[-show*.47,.21*show,1.13*show]
+      const pos=lerp(free,[-.129,1.126,.475],show)
       pos[0]-=.105*sin(PI*show)
+      p.elbowR=[-.52,.23,-1]
       const blade=put(p,'obj-knife',pos,rot)
-      blade.gripWeight=ease((u-.24)/.15)
+      blade.gripWeight=ease((u-.05)/.19)
       p.target=touch(p,blade,'r',[0,.08,0],ease(u/.24))
     }}
 }

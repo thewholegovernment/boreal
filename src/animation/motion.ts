@@ -40,6 +40,7 @@ export function blend(p:Pose,from:Pose,k:number){
   for(const item of p.props){
     const prev=from.props.find(a=>a.key===item.key&&a.id===item.id)
     if(prev){
+      if(item.hold!==prev.hold)item.transfer={from:prev.hold,t:k}
       item.pos=lerp(prev.pos,item.pos,k)
       qA.setFromEuler(euler.set(...prev.rot))
       qB.setFromEuler(euler.set(...item.rot))

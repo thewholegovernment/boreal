@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {createPlayer} from '../player'
+import {socket} from './grips'
 import type {Pose,V} from './types'
 import {elbowR,elbowL} from './motion'
 
@@ -43,50 +44,66 @@ function limb(first:T.Group,second:T.Group,parent:T.Quaternion,end:V,hint:V,leng
   first.quaternion.copy(parent).invert().multiply(q)
   second.quaternion.copy(q).invert().multiply(q2)
 }
-// Local direction from the butt of the handle towards the working end.
-const shafts:Record<string,V>={
-  axe:[0,1,0],hatchet:[0,1,0],'hunting-knife':[0,-1,0],
-  'obj-knife':[0,-1,0],cookBlade:[0,0,1],'fish-knife':[0,0,1]
-}
-const axis=a.clone(),shaft=a.clone(),rotation=new T.Euler()
-const forearm=.263,palm=.073
+const origin=a.clone(),rest=a.clone(),hand=q.clone(),swing=q.clone()
+const target:V=[0,0,0],turn=new T.Euler(),direction=a.clone()
 function arm(leg:Rig['legs'][number],p:Pose,parent:T.Quaternion,right:boolean){
-  const {shoulder,elbow,wrist}=leg
+  const {shoulder,elbow,wrist,fist,relaxed,closed}=leg
   const end=right?p.right:p.left,hint=right?p.elbowR??elbowR:p.elbowL??elbowL
   rest.set(leg.side*.23,.432,-.012)
   origin.copy(rest).applyQuaternion(parent).add(a.fromArray(p.pelvis))
-  function reach(length:number){
+  shoulder.position.copy(rest)
+  a.copy(origin)
+  const tool=p.props.find(item=>right?item.r||item.gripWeight:item.l)
+  const fit=tool&&socket(tool.id,right,tool.hold)
+  const held=!!fit&&!!(right?tool.r:tool.l)
+  wrist.quaternion.identity()
+  closed.visible=held
+  relaxed.visible=!held
+  if(fist)fist.visible=held
+  if(!fit||!tool||!fist){
+    limb(shoulder,elbow,parent,end,hint,.313,.336,true)
+    return
+  }
+
+  hand.copy(fit.rotation)
+  let rake=fit.rake
+  if(tool.transfer){
+    const previous=socket(tool.id,right,tool.transfer.from)
+    if(previous){
+      hand.slerp(previous.rotation,1-tool.transfer.t)
+      rake=T.MathUtils.lerp(previous.rake,rake,tool.transfer.t)
+    }
+  }
+  hand.multiply(swing.setFromEuler(turn.set(-rake,0,0)))
+  hand.premultiply(swing.setFromEuler(turn.set(...tool.rot)))
+  fist.rotation.x=rake
+
+  if(!held||tool.freeFit){
+    // Approach a stationary tool before closing the fingers. In manual
+    // equipment previews there is no authored target, so carry the model
+    // with the free hand instead of forcing arbitrary wrist angles.
+    limb(shoulder,elbow,parent,end,hint,.313,.336,true)
+    if(tool.freeFit&&tool.r){
+      swing.setFromEuler(turn.set(rake,0,0)).multiply(hand.copy(fit.rotation).invert()).premultiply(q2)
+      turn.setFromQuaternion(swing)
+      tool.rot=[turn.x,turn.y,turn.z]
+      b.fromArray(end).sub(direction.fromArray(tool.r).applyQuaternion(swing)).toArray(tool.pos)
+      return
+    }
+    hand.slerp(q2,1-(tool.gripWeight??1))
     shoulder.position.copy(rest)
     a.copy(origin)
-    limb(shoulder,elbow,parent,end,hint,.313,length,true)
   }
-  wrist.quaternion.identity()
-  reach(forearm+palm)
-  const tool=p.props.find(item=>right?item.r:item.l)
-  if(!tool||!shafts[tool.id])return
-  shaft.fromArray(shafts[tool.id]).applyEuler(rotation.set(...tool.rot))
-  // Estimate the bend needed to lay the shaft across the fist. Reserve
-  // sufficient reach at full extension before shortening the elbow-grip chord.
-  const distance=origin.distanceTo(b)
-  const minimum=Math.max(0,distance-.313-.07+.0001)
-  const limit=Math.min(.82,Math.acos(T.MathUtils.clamp((minimum**2-forearm**2-palm**2)/(2*forearm*palm),-1,1)))
-  const weight=tool.gripWeight??1
-  const bend=weight*T.MathUtils.clamp(lower.angleTo(shaft)-1.52,-limit,limit)
-  reach(Math.sqrt(forearm**2+palm**2+2*forearm*palm*Math.cos(bend)))
-  // Decompose the chord into two fixed links. Roll the sleeve with the
-  // thumb, leaving only flexion at the wrist itself.
-  lower.normalize()
-  axis.crossVectors(shaft,lower)
-  if(axis.lengthSq()>1e-10){
-    const roll=Math.atan2(z.crossVectors(x,axis).dot(lower),x.dot(axis))
-    x.applyAxisAngle(lower,roll*weight)
-  }
-  const correction=Math.atan2(palm*Math.sin(bend),forearm+palm*Math.cos(bend))
-  lower.applyAxisAngle(x,correction)
-  elbow.quaternion.copy(q).invert().multiply(frame(lower,q2))
-  wrist.rotation.set(-bend,0,0)
+  // Solve to the heel of the hand, not through the tool. The forearm
+  // inherits axial rotation, leaving only a two-axis swing at the wrist.
+  direction.set(0,-1,0).applyQuaternion(hand)
+  b.fromArray(end).addScaledVector(direction,-.073).toArray(target)
+  limb(shoulder,elbow,parent,target,hint,.313,.263,true)
+  swing.setFromUnitVectors(direction,lower.normalize())
+  q2.copy(swing).multiply(hand)
+  elbow.quaternion.copy(q).invert().multiply(q2)
+  wrist.quaternion.copy(q2).invert().multiply(hand)
 }
-const origin=a.clone(),rest=a.clone()
 export function solve(player:Rig,p:Pose){
   const {pelvis,body,head,tail,bag}=player
   pelvis.position.fromArray(p.pelvis)

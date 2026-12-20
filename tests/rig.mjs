@@ -56,6 +56,38 @@ function soleHeight(meshes) {
   return y
 }
 
+// Model-local axes measured independently of the socket definitions.
+// Compare the actual mesh frame, including twist around the handle.
+const bores={
+  axe:[0,1,0],hatchet:[0,1,0],'hunting-knife':[0,-1,0],'obj-knife':[0,-1,0],
+  cookBlade:[0,0,1],'fish-knife':[0,0,1],'farm-sickle':[0,0,1],tailFlesher:[1,0,0]
+}
+const edges={
+  'hunting-knife':[[0,0,0],[-.02,.14,0]],'obj-knife':[[0,-.21,.013],[0,0,.02]],
+  cookBlade:[[0,0,.098],[0,0,-.082]],'fish-knife':[[0,-.021,.26],[0,-.021,.08]]
+}
+function checkFist(prop,i,rotation,frames,hands){
+  const axis=bores[prop.id]
+  if(!axis)return
+  const {fist,relaxed}=player.legs[i]
+  assert(fist.visible&&!relaxed.visible,'missing gripping hand')
+  const local=rotation.clone().invert().multiply(fist.getWorldQuaternion(new Quaternion()))
+  const expected=new Vector3(...axis)
+  if(prop.id==='tailFlesher'&&i===1)expected.negate()
+  assert(new Vector3(0,0,1).applyQuaternion(local).angleTo(expected)<1e-5,'shaft misses bore')
+  const key=prop.key+i
+  if(!frames.has(key))frames.set(key,local)
+  assert(frames.get(key).angleTo(local)<1e-5,'hand rolled on handle')
+  if(prop.id==='axe'&&prop.l&&prop.r)assert(prop.r[1]-prop.l[1]>.12,'hands crossed or overlapped')
+  if(edges[prop.id]){
+    const [a,b]=edges[prop.id].map(v=>new Vector3(...v))
+    const support=hands[1].clone().sub(new Vector3(...prop.pos)).applyQuaternion(rotation.clone().invert())
+    const line=b.sub(a)
+    const t=Math.max(0,Math.min(1,support.clone().sub(a).dot(line)/line.lengthSq()))
+    assert(support.distanceTo(a.addScaledVector(line,t))>.065,'blade too close to supporting hand')
+  }
+}
+
 function check(clip) {
   assert(clip.id && clip.duration>0 && Number.isFinite(clip.duration), 'Bad clip metadata')
   const times = new Set(Array.from({length:61},(_,i)=>i/60))
@@ -65,7 +97,7 @@ function check(clip) {
   }
   const maxima = {bone:0,shoulder:0,reach:0,hand:0,ankle:0,belowGround:0,plantedGap:0,grip:0}
   const peaks = {}
-  const tools = new Map()
+  const tools = new Map(), frames=new Map(), previous=[]
   let samples=0, contacts=0, t, seam=0, angle=0, start
   const failure = new Set()
   let maxBend=0
@@ -119,6 +151,14 @@ function check(clip) {
         peak('bone',Math.abs(wrist.distanceTo(hand)-.073),side+' palm')
         const bend=wrist.clone().sub(elbow).angleTo(hand.clone().sub(wrist))
         assert(bend<.821,'excess wrist flexion')
+        if(leg.fist.visible){
+          const rotation=leg.wrist.getWorldQuaternion(new Quaternion())
+          if(previous[i]){
+            const [time,last]=previous[i]
+            assert(rotation.angleTo(last)<.002+23*(t-time)*clip.duration,'wrist rotation jump')
+          }
+          previous[i]=[t,rotation]
+        }else previous[i]=undefined
         if(i===0)maxBend=Math.max(maxBend,bend)
         peak('bone',Math.abs(hip.distanceTo(knee)-.443),side+' thigh')
         peak('bone',Math.abs(knee.distanceTo(ankle)-.443),side+' shin')
@@ -149,6 +189,7 @@ function check(clip) {
         if(p.target)tool.closest=Math.min(tool.closest,pos.distanceTo(new Vector3(...p.target)))
         for(const [i,g] of [prop.r,prop.l].entries()){
           if(!g)continue
+          checkFist(prop,i,q,frames,hands)
           const point=new Vector3(...g).multiply(scale).applyQuaternion(q).add(pos)
           peak('grip',point.distanceTo(hands[i]),prop.key+':'+(i===0?'R':'L'))
           contacts++

@@ -34,7 +34,8 @@ export function equip(p:Pose,id:string){
     const {grip,rotation,left,anchor}=fit[id]??{grip:[0,0,0],rotation:[0,0,0]}
     const d=point([0,0,0],rotation,grip)
     const hand=anchor?.(p)??p.right
-    put(p,id,[hand[0]-d[0],hand[1]-d[1],hand[2]-d[2]],rotation,grip,left)
+    const item=put(p,id,[hand[0]-d[0],hand[1]-d[1],hand[2]-d[2]],rotation,grip,left)
+    item.freeFit=true
   }
   grips(p)
 }

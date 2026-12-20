@@ -44,6 +44,15 @@ director.start({action:'stand'},0)
 show(director.read())
 assert(!axe.parent,'unused assets should be offstage')
 
+// The directed bore in the hand must follow the rendered shaft, including
+// crossfades between authored holds and ad-hoc equipment previews.
+function checkBore(leg,model,axis){
+  const end=leg.fist.localToWorld(new Vector3(0,0,.1))
+  const start=leg.grip.getWorldPosition(new Vector3())
+  const forward=axis.transformDirection(model.matrixWorld)
+  assert(end.sub(start).angleTo(forward)<1e-5,'shaft outside fist during transfer')
+}
+
 const chains=[
   ['draw-axe','axe-rest','axe-walk','chop','alternate','split','axe-rest','stow-axe'],
   ['gun-carry','gun-raise','gun-shoulder','gun-aim','gun-fire','gun-recover','gun-lower'],
@@ -73,6 +82,7 @@ for(const chain of chains){
           const grip=index===0?item.r:item.l
           if(!grip)continue
           const model=player.root.getObjectByName(item.id)
+          if(item.id==='axe')checkBore(leg,model,new Vector3(0,1,0))
           const error=wrist.distanceTo(model.localToWorld(new Vector3(...grip)))
           if(error>worst){worst=error;where=label}
           checks++
@@ -85,6 +95,21 @@ for(const chain of chains){
 }
 console.log('World socket and hand-offs',checks,'grips, peak error',(worst*1000).toFixed(2),'mm',where)
 assert(worst<.003)
+
+for(const tool of ['axe','hatchet','hunting-knife']){
+  director.start({action:'walk',equipment:tool},0)
+  for(let i=0;i<20;i++){
+    director.advance(.037)
+    const p=director.read()
+    solve(player,p);show(p)
+    stage.updateMatrixWorld(true)
+    const model=player.root.getObjectByName(tool)
+    const prop=p.props.find(o=>o.id===tool)
+    const leg=player.legs[0]
+    checkBore(leg,model,new Vector3(0,tool==='hunting-knife'?-1:1,0))
+    assert(model.localToWorld(new Vector3(...prop.r)).distanceTo(leg.grip.getWorldPosition(new Vector3()))<.003)
+  }
+}
 
 // Construct every demonstration model without a browser. A bad builder
 // should fail here even when the corresponding action is deep in a drawer.

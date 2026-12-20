@@ -131,6 +131,53 @@ function joint(parent:T.Group,x:number,y:number,z:number) {
   return g
 }
 
+// In the closed hand +Z runs through the bore toward the index finger,
+// -Y through the knuckles and +X toward the right thumb (mirrored at left).
+// Rounded bands wrap the actual handle, including a recessed inner wall.
+function fistGeometry(side:number) {
+  const positions:number[]=[],colors:number[]=[],indices:number[]=[]
+  const dye=new T.Color(skin)
+  const slices=24
+  const rings=[
+    [-.052,.029],[-.047,.042],[-.031,.048],[-.021,.047],[-.019,.045],
+    [-.015,.05],[.004,.052],[.012,.049],[.014,.047],[.018,.051],
+    [.037,.05],[.049,.043],[.053,.029],[.045,.018],[-.045,.018],[-.052,.029]
+  ]
+  rings.forEach(([h,r],i)=>{
+    for(let j=0;j<slices;j++){
+      const angle=j*TAU/slices, u=cos(angle),v=sin(angle)
+      const gain=i>=13?.61:1-(i===4||i===8?.11*Math.max(0,-v):0)
+      positions.push(u*r,v*r,h+.007*u*side)
+      colors.push(dye.r*gain,dye.g*gain,dye.b*gain)
+      if(i){
+        const a=(i-1)*slices+j,b=(i-1)*slices+(j+1)%slices
+        indices.push(a,b,b+slices,a,b+slices,a+slices)
+      }
+    }
+  })
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
+}
+function closedHand(grip:T.Group,side:number,mat:T.Material,closed:T.Group){
+  const fist=joint(grip,0,0,0)
+  fist.visible=false
+  const wrap=new T.Mesh(fistGeometry(side),mat)
+  wrap.castShadow=wrap.receiveShadow=true
+  fist.add(wrap)
+  new Tailor()
+    .loft(skin,[[-.034,.012,.012,.014,-side*.036],[-.018,.019,.02,.022,-side*.043],
+      [.009,.021,.022,.03,-side*.041],[.037,.02,.026,.017,-side*.031],[.048,.014,.016,0,-side*.022]])
+    .stitch(fist,mat)
+  // Heel of the palm joins the wrist, behind the handle.
+  new Tailor().loft(skin,[[-.049,.037,.034,0],[-.026,.043,.04,0],
+    [.003,.037,.037],[.021,.029,.029],[.033,.01,.011]]).stitch(closed,mat)
+  return fist
+}
+
 function makeArm(body:T.Group, side:number, mat:T.Material, articulated:boolean) {
   const shoulder=joint(body,side*.23,.432,-.012)
   const elbow=joint(shoulder,0,-.313,0)
@@ -149,14 +196,18 @@ function makeArm(body:T.Group, side:number, mat:T.Material, articulated:boolean)
   for(const ring of profile)ring[0]+=offset
   palm.loft(skin,profile)
     .loft(skin,[[offset-.363,.013,.018,.062,-side*.024],[offset-.326,.023,.022,.052,-side*.027],[offset-.308,.016,.018,.04,-side*.024]])
+  const relaxed=joint(wrist,0,0,0)
+  const closed=joint(wrist,0,0,0)
+  closed.visible=false
+  const fist=articulated?closedHand(grip,side,mat,closed):null
   if(articulated){
-    palm.stitch(wrist,mat)
+    palm.stitch(relaxed,mat)
     sleeve.loft(skin,[[-.263,.037,.038],[-.136,.059,.062],[.017,.046,.054]])
   }
   sleeve
     .loft(shirt,[[-.145,.065,.069],[-.128,.081,.085],[-.099,.086,.089],[-.084,.079,.079,0,0,.77],[-.059,.086,.084],[-.018,.07,.074],[.024,.068,.071]],.032)
     .loft(leather,[[-.268,.043,.044],[-.229,.049,.052]]).stitch(elbow,mat)
-  return {shoulder,elbow,wrist,grip}
+  return {shoulder,elbow,wrist,grip,relaxed,closed,fist}
 }
 
 const boneLength=.443

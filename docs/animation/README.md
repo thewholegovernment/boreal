@@ -1,10 +1,10 @@
 # Boreal animation playground
 
-[Wrist study · axe](wrist-axe.png) · [Hatchet and knife](wrist-blades.png)
+[Blade grips and matched comparisons](grips/) · [Hatchet playback at two speeds](grips/trim.gif)
 
 [Play Boreal](https://thewholegovernment.github.io/boreal/) · [All motions and cues](catalog.md) · [Contact sheets](gallery) · [Authoring](#adding-a-motion) · [Measurements](#measured-results)
 
-![A complete splitting stroke in the inspection studio](gallery/split.gif)
+![Revised hatchet swing from opposite sides](grips/trim.gif)
 
 Open **Menu → Developer → Animation playground**. On a keyboard the backtick opens Developer directly. The left drawer groups motions and filters names and IDs. The right drawer controls camera, equipment, blending and joint visualization. In landscape on smaller screens use the library and sliders icons in the top bar.
 
@@ -109,7 +109,7 @@ The same clearing at 23:30, with both ends of `lantern-snuff` viewed from the sa
 ## Creating compatible equipment
 
 - Use `models.ts` primitives or authored geometry. `fixed` bakes opaque meshes into a shared vertex-coloured draw. Add animated subparts separately. Each builder receives a group in model coordinates. The attachment cache shares geometry and materials among repeated instances and removes inactive items from scene traversal.
-- For a blade or haft, register the local unit vector toward the working end in `shafts` in `rig.ts`. The solver rolls the forearm to put the thumb toward that end and bends the wrist up to 47°. It recomputes elbow reach for a 263 mm forearm and a 73 mm wrist-to-grip offset. Ramp the prop’s `gripWeight` from zero to one while taking hold. The lab skeleton shows both segments. Ordinary walking keeps the hand and sleeve in one mesh.
+- For a blade or haft, add a socket in `grips.ts`. Give `frame` orthogonal unit vectors along the shaft toward the index finger and toward a blade-fixed reference. Supply roll around the shaft and palm rake in radians. The clip can set `hold` to choose a variant. Animate the grip position for a sliding hand. Ramp `gripWeight` before right-hand contact, then supply the grip when the fingers close. The 73 mm wrist offset is removed before solving the 313 mm upper arm and 263 mm forearm. Ordinary walking keeps the hand and sleeve in one mesh. See the [grip studies](grips/).
 - Choose a useful reference point such as the edge of a tool or the rim of a vessel. Define the right and left grips relative to it. Supply the **model transform first**, then derive the two hands. Avoid reading a solved bone to compute a tool that positions that bone.
 - `put(p,id,pos,rot,rightGrip,leftGrip,key)` registers the prop. Omit a grip for a free hand. Give repeated parts different stable keys. A hand should have one active grip. Keep held models at unit scale. For a release, match the last held transform precisely before dropping the grip. A non-held prop can keep moving independently.
 - Register commonly swappable props in `equipment.ts` with their generic wrist offsets. Keep the authored fit for tool-specific actions. A fitted garment should be built on the shared joints in `player.ts`. Check the underarm, neck, belt and knee in bent, stretched and prone poses.
@@ -139,7 +139,7 @@ node tests/lantern.mjs
 node tests/sheets.mjs --help
 ```
 
-- Rig tests measure rendered joint transforms at 61 evenly spaced phases plus events and breakpoints. They check fixed lengths, reach, sole height, active grips, skeletal loop seams, and selected blade, shoulder and mouth contacts with automatic equipment. Omit `--summary` for the per-clip report. Transition checks cover coordinated sequences and world-space alignment. They also instantiate every model builder.
+- Rig tests measure rendered joint transforms at 61 evenly spaced phases plus events and breakpoints. They check fixed lengths, reach, sole height, active grip positions, handle alignment, roll, blade clearance, wrist continuity, skeletal loop seams, and selected blade, shoulder and mouth contacts with automatic equipment. Omit `--summary` for the per-clip report. Transition checks cover coordinated sequences and world-space alignment. They also instantiate every model builder.
 - Inspect the pictures as well. These tests cannot detect all collisions, sudden changes between samples, cloth penetration or an obscured hand. The studio does not simulate ground slopes, cloth physics, individual fingers or dynamic animal behaviour. Steam, line tension, thread, water and chip trajectories use authored approximations. The traveller keeps his boots and satchel in bed.
 - For review use `--contacts` or exact phases, check both sides and rear, then repeat at `--angles 24 --pitch 40 --zoom 1`. Use the woodland view for a final check with actual lighting and foliage. Large props can hide the traveller from one side. For an unfamiliar object start at **Close-up**, orbit and zoom out to include the whole working area.
 

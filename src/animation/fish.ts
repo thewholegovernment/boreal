@@ -300,7 +300,7 @@ export const actions:Clip[]=[
       p.body[1]+=.085*press
       p.head[0]-=.346
       put(p,'fish-board',board)
-      put(p,'fish-trout',fish,[PI/2,0,PI/2],undefined,[0,-.47,-.039])
+      put(p,'fish-trout',fish,[PI/2,0,PI/2],undefined,[0,-.483,-.046])
       // Pin the tail while the edge rides over the fuller part of the flank.
       const contour=.04*ease((stroke+.005)/.16)+.008*ease((-stroke-.083)/.05)
       const h:V=[stroke-.101,.397+lift-contour,.252],angle:V=[.122,.42,-.13]
