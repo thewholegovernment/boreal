@@ -1,16 +1,18 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
-A short, single-player wilderness walk made with TypeScript, Three.js, WebGL 2 and Vite. All of the meshes, materials, textures and animation come from code in this repository.
+A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
-![The cabin during a December snowfall at dusk](docs/seasons/winter-dusk.png)
+![An evening in the cabin](docs/survival/interior.jpg)
 
-Gather three wood bundles tied with yellow cord. Take the bridge east of the fire, follow the red cloth on the stone cairns uphill, then find the cabin again. You can also follow the water upstream to the falls or explore the western forest loops. Beyond the trail, look for the western fen, the old pine stand, the burn scar and the northern lake. The woods are open to exploration. Time passes without a deadline. Reloading starts a fresh walk in late summer.
+Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
+
+The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
 
 ## Animation playground
 
-Choose **Menu → Developer → Animation playground** or open Developer with the backtick key. Search the [catalog](docs/animation/catalog.md) for “split firewood” and pause on **wood-impact** using **Inspect event**. Drag around the actor or switch to **Woodland**. The regular walk pauses and resumes on exit. See the [illustrated guide](docs/animation) for playback controls, contact sheets and animation authoring.
+Choose **Menu → Developer → Animation playground** or open Developer with the backtick key. Search the [catalog](docs/animation/catalog.md) for “split firewood” and pause on **wood-impact** using **Inspect event**. Drag around the actor or switch to **Woodland**. Your journey pauses and resumes on exit. See the [illustrated guide](docs/animation) for playback controls, contact sheets and animation authoring.
 
 ## Controls
 
@@ -18,29 +20,29 @@ Choose **Menu → Developer → Animation playground** or open Developer with th
 | --- | --- | --- |
 | Walk | WASD or arrows | Drag the stick |
 | Run | Hold Shift | Tap the runner to toggle |
-| Collect nearby wood | E | Tap Collect wood |
+| Work or stop | E, then a number for multiple choices | Tap the nearby action |
+| Satchel | I | Satchel |
+| Condition | C | Condition rings |
 | Zoom | Scroll or + / − | Pinch the scene |
 | Reset camera | R | Menu → Developer → Reset camera |
-| Afternoon or dusk | Sun or moon | Sun or moon |
-| Fullscreen landscape | F or expand | Expand |
-| Field guide and quality | Esc or menu | Menu |
+| Fullscreen landscape | F | Settings → Toggle fullscreen |
+| Pause and save | Esc or menu | Menu |
 | Developer tools | Backtick or menu | Menu → Developer |
-| Clean screenshot | H to hide or restore | Menu → Hide interface, then tap the scene to restore |
-| Export scene | Menu → Capture PNG | Menu → Capture PNG |
+| Hide or restore the interface | H | Developer → Field guide → Hide interface, then tap to restore |
 
-A modern WebGL 2 browser is required. Landscape works without fullscreen. If orientation lock is unavailable, rotate the device manually. High is the desktop default. Balanced is the touch default. Try Low or reduce render scale in the field guide if needed. Native screenshots remain available.
+A modern WebGL 2 browser is required. Landscape works without fullscreen. If orientation lock is unavailable, rotate the device manually. High is the desktop default. Balanced is the touch default. Try Low or reduce render scale in Settings if needed. Native screenshots remain available.
 
 ## Exploring the seasons
 
-Open **Menu → Developer**, or press the backtick key. Choose **Environment presets** for a quick comparison. To see the winter scene above, stay in the starting clearing and choose **Winter dusk at the cabin**. Presets hold time and weather wherever you stand. Movement, water, smoke, falling precipitation and the original objectives remain active.
+Open **Menu → Developer**, or press the backtick key. Choose **Environment presets** for a quick comparison. To see the winter scene above, stay in the starting clearing and choose **Winter dusk at the cabin**. Presets hold time and weather wherever you stand. Movement, water, smoke and falling precipitation remain active. Survival edits can affect your autosave.
 
 - Select **Travel to**, then **Go to landmark** to visit any of the 19 sites. Try **Old pines** in a snowstorm and **Pool** in a thunderstorm.
-- Drag **Time** or set **Day length**. The default day takes 24 minutes. The fastest setting advances one game day per second.
+- Drag **Time** or set **Day length**. A normal survival day takes 53 minutes 20 seconds. The fastest setting advances one game day per second.
 - Expand **Calendar & weather** to set the date or move through a season. A date change samples the forecast and typical ground conditions. The calendar uses 365 days every year.
 - Change the weather, intensity, temperature, wind strength, direction of travel, snow, ice, wetness or fog. Manual edits hold conditions. To resume after a preset, enable **Automatic environment** and choose a running day length.
-- Switch on **Performance** for frame rate, main-pass draws, triangles and drawing-buffer size. Quality and scale are in the field guide.
+- Switch on **Performance** for frame rate, main-pass draws, triangles and drawing-buffer size. Quality and scale are in Settings.
 
-The seasonal effects leave travel rules unchanged. Ice can form over deep water. Cross at the bridge or a shallow ford.
+Weather affects exposure and fire. Travel routes stay open across seasons. Ice can form over deep water. Cross at the bridge or a shallow ford.
 
 | Spring thaw | Summer afternoon |
 | --- | --- |
@@ -66,7 +68,13 @@ With the preview running, use another terminal for browser tests. Set `CHROME` t
 ```sh
 npm test
 MOBILE=1 W=844 H=390 npm test
-OUT=docs/screens node tests/gallery.mjs
+node tests/simulation.mjs
+node tests/pack.mjs
+node tests/save.mjs
+node tests/survival.mjs
+node tests/survival-touch.mjs
+OUT=docs/survival node tests/survival-gallery.mjs
+MOBILE=1 OUT=docs/survival node tests/survival-gallery.mjs
 ```
 
 The gallery script overwrites its named captures. To inspect without replacing them, use a separate OUT directory. `tests/motion.mjs` writes a short series of moving frames to an existing OUT directory. Timing includes synchronous GPU readback. To repeat the winter dusk stress test, set `STRESS="Old pines"` or `STRESS=Cabin` when running that script.
@@ -75,7 +83,7 @@ Use `OUT=docs/seasons node tests/play.mjs summer,Cabin,summer winter-dusk,Cabin,
 
 ## Pages
 
-The [workflow](.github/workflows/pages.yml) installs locked dependencies on Node 22, type-checks, builds and publishes only `dist` on pushes to main. After deployment it opens the published URL in Chromium, checks rendered pixels, plays the touch and keyboard tests and checks the animation playground. For a new repository, enable Actions and select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Push to main or choose **Actions → Publish Boreal → Run workflow**. Check build, deploy and verify separately. The target here is `https://thewholegovernment.github.io/boreal/`.
+The [workflow](.github/workflows/pages.yml) installs locked dependencies on Node 22, type-checks, builds and publishes only `dist` on pushes to main. After deployment it opens the published URL in Chromium, checks rendered pixels, checks survival and legacy interactions, and exercises the animation playground. For a new repository, enable Actions and select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Push to main or choose **Actions → Publish Boreal → Run workflow**. Check build, deploy and verify separately. The target here is `https://thewholegovernment.github.io/boreal/`.
 
 ## Original prototype captures
 

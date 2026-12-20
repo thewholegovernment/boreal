@@ -106,6 +106,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(action)motion.start({action,speed:1.8,onComplete:()=>sequence(clips,next)})
     else next()
   }
+  function seat(choice:Choice){
+    return choice.work==='rest'?(choice.id==='sit'?'sit':choice.clip==='rest-edge'?'edge':'bench'):undefined
+  }
   function perform(){
     const choice=request!
     phase='work'
@@ -115,8 +118,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       phase='done'
       return
     }
+    const support=seat(choice)
     motion.start({
-      action:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
+      action:support?'settled-'+support:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
       onEvent:cue=>{
         if(choice.cue===cue.name)commit()
       },
@@ -124,7 +128,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
         if(!request)return
         if(!choice.cue)commit()
         phase='rise'
-        sequence(choice.id==='sleep'?['rest-up','rest-stand']:[],()=>{
+        sequence(choice.id==='sleep'?['rest-up','rest-stand']:support?['leave-'+support]:[],()=>{
           request=site=undefined;phase='done'
         })
       }
@@ -147,7 +151,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       if(Math.abs(a)>.02)return
     }
     phase='prepare'
-    sequence(request?.id==='sleep'?['rest-edge','rest-lower']:request?.id==='light'?['fire-tinder']:[],perform)
+    const task=request!
+    const preparation=task.id==='sleep'?['rest-edge','rest-lower']:task.id==='light'?['fire-tinder']:seat(task)?[task.clip!]:[]
+    sequence(preparation,perform)
   }
   function move(dt:number,velocity:T.Vector2){
     if(request){

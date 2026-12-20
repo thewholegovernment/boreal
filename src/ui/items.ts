@@ -1,0 +1,225 @@
+import type {Item} from '../survival/supplies'
+
+// Original field studies in a 100-unit square. Broad silhouettes and a second
+// layer of pen strokes keep the same plate useful at both journal scales.
+const ink='392319', gold='d89e4c', light='ffdfa0', russet='a5552b', bark='703d25'
+const iron='414448', slate='788382', edge='e9e7ce'
+const path=(d:string,fill:string,stroke:string,width:number)=>
+  '<path d="'+d+'" fill="'+(fill?'#'+fill:'none')+'" stroke="'+(stroke?'#'+stroke:'none')+'" stroke-width="'+width+'"/>'
+const shape=(d:string,fill:string,w=1.8)=>path(d,fill,ink,w)
+const wash=(d:string,c:string)=>path(d,c,'',0)
+const pen=(d:string,c=ink,w=1.1)=>path(d,'',c,w)
+const oval=(x:number,y:number,rx:number,ry:number,c:string,w=1.6)=>
+  '<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="#'+c+'" stroke="#'+ink+'" stroke-width="'+w+'"/>'
+const group=(transform:string,body:string)=>'<g transform="'+transform+'">'+body+'</g>'
+const row=(n:number,draw:(i:number)=>string)=>Array.from({length:n},(_,i)=>draw(i)).join('')
+const rivet=(x:number,y:number)=>oval(x,y,2.4,2.4,gold,1.25)+oval(x-.5,y-.7,1,.85,light,0)
+
+function axe(short:boolean){
+  const head=short
+    ?shape('M21 13H45Q53 14 71 9Q77 24 73 45L52 40 51 32 43 29 21 30Z',iron)+
+      wash('M23 14L45 15 67 11 66 19 42 26 23 21Z','696965')+
+      wash('M62 12L70 10Q76 25 72 44L60 41Q64 28 62 12',slate)+
+      wash('M67 11L71 10Q76 28 72 44L68 43Q72 27 67 11',edge)+
+      pen('M27 16L45 16 59 14M56 36L58 30M53 37L55 31','bdbba7')
+    :shape('M29 9L49 9Q59 10 74 5Q80 19 75 37L62 32Q51 27 39 26H29Z',iron)+
+      wash('M30 10L49 10 68 8 68 16 51 21 30 15Z','706f67')+
+      wash('M63 9L73 6Q80 19 74 36L62 30Q66 20 63 9',slate)+
+      wash('M71 7L74 6Q79 21 74 36L70 34Q75 17 71 7',edge)+
+      pen('M31 11L51 11 63 9M64 29L68 23M66 30L69 25','c7c5b6')
+  return group(short?'translate(100) scale(-1 1) rotate(17 47 50)':'rotate(40 45 50)',
+    shape(short?'M31 9L43 8Q41 53 44 68L48 82 32 86 29 82Q35 55 31 9Z':
+      'M36 6L45 6Q42 56 45 79L48 94 36 97 33 94Q38 69 36 6Z','b9753d')+
+    wash(short?'M39 28L42 28 42 70 35 84 39 65Z':'M41 19L44 19 43 72 39 91 41 61Z',bark)+
+    pen(short?'M34 38V74M37 45L36 56':'M38 31V71L36 84M40 41V55',light)+
+    shape(short?'M30 27H44L43 44 31 43Z':'M35 24L45 24V40L35 39Z',bark,1.4)+
+    row(4,i=>pen(short?'M32 '+(31+i*3)+'l10 -1':'M36 '+(28+i*3)+'l8 -1','bd8054'))+
+    shape(short?'M31 63L43 59 48 82 32 86 29 82Z':'M35 86L45 83 48 94 36 97 33 94Z',bark,1.35)+
+    pen(short?'M33 66L42 63M33 71L43 68M32 76L44 73M32 81L45 78':'M36 88L44 86M35 91L40 89','cb8651')+
+    head+pen(short?'M30 15L30 27M45 15L44 27M25 22H29':'M36 11V23M47 11L46 25',ink,1.45))
+}
+const knife=group('rotate(-42 50 50)',
+  shape('M42 41L106 46Q91 60 66 60H42Z','b1b9ae')+
+  wash('M47 43L102 47 72 51 47 52Z',slate)+
+  wash('M47 55Q86 58 104 47Q90 60 68 59H47Z',edge)+
+  pen('M50 45L85 47M52 48L68 48','565b55')+
+  shape('M-4 43Q14 43 20 45L43 43V58Q21 56 1 60L-6 57Z',bark)+
+  wash('M-3 44L18 46 39 44V49L-3 53Z',russet)+
+  pen('M1 46L20 47M14 49L35 47','cf8e52')+
+  pen('M-3 56Q11 54 27 55M21 53L36 51')+
+  shape('M39 35H44L46 63 40 64 38 59 40 49Z',gold)+
+  pen('M42 37L43 48M43 55V60',light,1.6)+rivet(4,51)+rivet(32,50))
+const steel=group('rotate(-26 50 44)',
+  shape('M8 39Q8 18 27 18H73Q92 18 92 39V56H8ZM19 44H81Q85 24 70 24H30Q15 24 19 44Z',iron)+
+  pen('M11 36Q13 20 30 20H72Q85 20 88 32M12 46H89','aab2a5',1.8)+
+  wash('M10 52H90V55H10Z','838e8d')+
+  pen('M56 52L61 48M60 52L64 49M69 53L74 48','343434'))+
+  shape('M21 61L25 50 49 46 63 57 79 70 69 85 42 90 20 79 16 70Z','665d50')+
+  wash('M22 61L26 51 49 47 57 56 41 70 17 70Z','c3b38e')+
+  wash('M41 71L57 55 77 70 65 68 43 88 31 82Z','8a9081')+
+  wash('M43 87L64 66 77 70 68 84Z',iron)+
+  pen('M26 53L43 49M23 60L33 56M42 69L54 57M47 79L57 69',edge,1.6)+
+  pen('M25 68L33 64M39 69L47 62M22 73L26 78 39 84M56 83L69 77M62 82L68 80')+
+  pen('M75 43L86 40M73 52L87 57M80 47L94 47','af641d',2.1)
+const canteen=group('rotate(13 50 50)',
+  pen('M20 56L23 26Q24 21 36 21H62Q75 21 78 29L80 50',ink,5.4)+
+  pen('M20 55L23 26Q24 20 36 20H62Q77 20 78 29L80 50',russet,2.6)+
+  shape('M41 30L43 7H55L58 32Z',bark)+shape('M40 12L56 11 57 17 40 18Z',gold,1.4)+
+  pen('M42 14H52',light)+pen('M46 20V25',gold,2)+
+  oval(53,58,36,35,iron)+oval(49,58,35,35,'65615a')+oval(46,58,31,33,iron)+
+  oval(46,58,28,30,'b56c35')+
+  wash('M20 54Q25 24 53 30L65 38Q34 39 27 74Z','d89548')+
+  wash('M25 76Q60 90 70 45Q77 61 66 76Q46 96 25 76',bark)+
+  pen('M30 34L30 82M41 29V87M53 30V86M64 36V80',bark,1.5)+
+  pen('M26 46V64M33 59V36M44 32V48M55 43V34M66 54V65M35 68L34 73',light)+
+  pen('M35 43L35 55M49 58V39M46 74V51M56 73Q62 66 58 50M26 68V74M38 74L37 81',russet)+
+  pen('M18 44Q25 26 43 25M80 42Q84 54 82 60',edge,1.5)+
+  rivet(17,57)+rivet(78,57))
+const pot=
+  pen('M13 48C14 -6 86 -4 87 49',ink,5.7)+pen('M12 46C13 -7 85 -4 86 43',slate,2.5)+
+  shape('M19 60L25 68 19 87H12ZM75 65L80 59 88 87H81ZM47 76H54V94H47Z',iron)+
+  shape('M15 37Q20 42 16 55Q14 85 49 85Q85 85 84 55Q80 44 85 37Z','383739')+
+  wash('M19 52L30 55Q30 74 42 81Q19 77 19 52','636767')+
+  wash('M35 54H55L47 79 39 76Z','494a49')+
+  wash('M19 67Q52 94 82 56Q77 84 48 83Q26 81 19 67', '251f1e')+
+  pen('M17 46Q45 60 83 46M21 57L24 66M26 57L28 61','959c94',1.8)+
+  pen('M62 65L69 56M66 66L73 57M67 69L77 57M28 74L36 76')+
+  oval(50,37,35.5,11.1,slate)+oval(50,37,31.4,7.8,'251f1e')+
+  pen('M21 39Q29 47 64 45M47 28Q71 28 78 34',edge,1.6)+
+  shape('M18 44L9 38 6 41 10 49 18 51ZM82 44L91 38 94 41 90 49 82 51Z',iron)+
+  rivet(18,47)+rivet(82,47)
+const coat=
+  shape('M35 12L18 21 8 66 18 74 27 49 28 55 21 85 45 90 50 78 54 89 80 86 71 54 73 43 81 75 93 67 82 21 67 13Z','aa4220')+
+  wash('M18 22L31 15 28 31 24 48 14 64 9 64ZM32 21L48 36 45 57 31 55ZM31 59L44 62 38 86 26 83Z','cb5d26')+
+  wash('M70 29L77 41 81 64 72 45 70 56 60 53ZM53 60L71 58 77 84 70 84 59 70 59 86 55 86Z','74311d')+
+  shape('M33 14L38 9 60 9 67 14 49 39Z', 'f2d59c')+
+  shape('M34 13L38 8 60 8 66 11 52 23 48 25Z',bark)+
+  wash('M37 13L40 11H59L63 12 48 22Z','e1c297')+
+  pen('M41 12L48 19 56 13','ad6533',2)+
+  shape('M29 16L35 11 48 25 45 33 34 27 39 21ZM50 37L54 23 66 11 72 17 62 21 64 27Z',gold,1.25)+
+  shape('M7 63L21 68 19 77 5 71ZM79 66L92 60 95 70 81 75Z',bark)+
+  pen('M28 27L26 45M73 27L73 43M50 37V78M31 71L33 61M19 47L22 40M15 60L17 54M74 35L79 41M59 68L66 72')+
+  pen('M8 66L19 70M81 68L91 64M25 83L42 86M57 85L74 83M20 24L17 38M46 39V51',gold,1.8)+
+  shape('M27 52Q50 57 72 51L73 60Q52 65 27 60Z',bark)+
+  shape('M44 54H55V63H44Z',gold)+wash('M47 56H53V61H47Z',bark)+rivet(54,41)+rivet(54,49)
+const satchel=group('rotate(-11 50 50)',
+  pen('M13 51Q9 21 36 14Q78 3 88 41',ink,9)+pen('M13 51Q9 21 36 14Q78 3 88 41',bark,5.5)+
+  pen('M13 37Q20 14 52 10M62 10Q75 11 83 26',gold)+
+  shape('M8 39L18 34H84L91 40 89 80 79 89H22L8 75Z','572b19')+
+  shape('M10 42H81L79 80 71 87H24L13 79Z','7d3a20')+
+  wash('M17 66L65 73 71 85 25 85 18 78Z',russet)+
+  shape('M8 36Q13 30 36 30L83 34 80 57Q78 65 65 65L25 68 12 61Z','ae5a30')+
+  wash('M11 37Q12 31 39 31L81 35 79 42Q30 37 13 48Z','cf7f43')+
+  pen('M12 37L15 59 26 64 67 61 76 57 80 36M18 69L19 76 25 82 44 82M73 69L75 77',gold)+
+  pen('M19 44L32 43M16 50L19 49M60 58L72 53M67 52L74 49M85 46L84 66M23 72L28 73M59 74L69 72')+
+  shape('M39 44H51V78L45 82 39 78Z',bark)+
+  shape('M37 58L53 57V68H37Z',gold)+wash('M40 60H50V65H40Z',bark)+
+  pen('M39 59L50 58M45 61V66',light,1.6)+rivet(45,49)+rivet(45,74))
+function billet(x:number,y:number,a:number){
+  return group('translate('+x+' '+y+') rotate('+a+')',
+    shape('M0 0L33 -26 49 -17 47 -1 19 23 0 20Z',bark)+
+    wash('M1 0L33 -25 48 -17 18 7Z','e0a257')+
+    pen('M8 0L32 -20M18 3L38 -16',light)+
+    pen('M24 9L46 -10M27 14L43 1','bf7c45',1.7)+
+    shape('M0 0L19 7 19 23 0 20Z','efb666')+
+    pen('M2 15Q12 15 13 8M2 18Q15 18 17 10M7 6L8 11',russet))
+}
+const wood=billet(9,45,-7)+billet(43,58,-8)+billet(23,65,11)+billet(24,36,1)
+const branches=group('rotate(-35 50 50)',
+  shape('M20 41L62 45 80 35 83 37 65 51 13 47Z',bark)+
+  shape('M12 68L44 52 69 38 95 35 95 42 72 44 17 74Z','8d542d')+
+  shape('M6 53L30 54 54 47 82 48 93 55 89 61 78 55 57 54 29 63 6 61Z',russet)+
+  shape('M14 32L34 43 51 43 78 65 72 70 49 49 32 49 10 38Z',bark)+
+  pen('M16 35L34 46 49 45M10 56L28 57M61 60L72 68M68 51L80 51M83 39L92 38',gold,1.4)+
+  row(4,i=>shape('M'+(39+3*i)+' 41l3 -1 3 18 -4 2Z','d2a063',1.1))+
+  oval(12,35,3.2,4,gold)+oval(7,57,3,4,gold)+oval(14,71,3.3,4.5,gold))
+const tinder=group('rotate(-14 50 50)',
+  shape('M14 65L17 29 43 28 52 19 84 18 75 67 39 81Z','e9d49f')+
+  wash('M16 63L19 40 39 33 51 23 65 23 45 51 77 40 69 63 35 77Z','be884e')+
+  pen('M24 34L38 31M20 43L29 41M52 24H63M68 32L77 31M64 39L74 37M71 24H78M19 52L24 51',bark,2)+
+  shape('M9 74Q8 58 33 52L57 46 77 34Q86 25 85 18Q103 48 77 66L35 83Z','d7984e')+
+  wash('M19 73Q36 56 63 53L80 43 88 33Q86 55 68 61L40 76Z','f2bf75')+
+  pen('M44 72Q67 57 73 58M75 55L83 46M22 68L39 61',bark)+
+  shape('M28 38Q45 43 47 67Q45 96 19 85Q1 78 14 65Q25 58 32 70Q33 82 22 78L23 73Q26 72 22 69Q10 75 25 80Q48 80 28 38Z','e7b067')+
+  pen('M18 82Q42 92 42 65M37 48L40 59',light,2)+
+  pen('M45 85Q83 83 95 59M52 72L89 65M57 78L87 75M44 75L64 81',bark,1.4))
+const log=group('rotate(-35 50 50)',
+  shape('M18 28L80 27Q96 28 96 48Q96 70 77 70L18 72Z','67351e')+
+  wash('M23 30L82 28 92 36 81 39 36 41Z','a56135')+
+  wash('M33 45L94 41 92 48 34 53Z','894424')+
+  pen('M35 34L58 33M66 31L80 31M40 41L61 39M60 54L78 52M42 64L61 61M72 60L87 58','cf8b50',1.8)+
+  pen('M33 48L54 47M56 42L80 41M35 57L70 54M44 68L79 66M51 51L61 49')+
+  shape('M52 32L55 23 64 24 62 32Z',bark)+oval(59,24,5,1.6,gold,1)+
+  oval(20,50,17,22,bark)+oval(20,50,14,19,'eca95f')+
+  pen('M24 64C9 69 6 38 18 35S36 54 25 61Q15 68 14 52C11 37 24 35 25 49S16 55 20 48',russet)+
+  pen('M13 33L17 42M27 58L30 62M6 54L12 53'))
+function leaf(x:number,y:number,a:number){
+  return group('translate('+x+' '+y+') rotate('+a+')',
+    shape('M0 0Q-20 -13 -1 -37Q16 -18 0 0','43623b')+
+    wash('M-1 -34Q11 -19 1 -4Z','879248')+
+    pen('M0 -3L-1 -28M-1 -17L-6 -21M0 -10L6 -16','d9bd72'))
+}
+const berries=leaf(35,45,-43)+leaf(48,41,5)+leaf(61,42,54)+
+  pen('M19 74Q63 46 58 26M44 56L43 32M38 38L27 54','5d5328',2.2)+
+  [[49,40],[24,49],[67,44],[82,57],[62,70],[20,71],[38,56],[55,56],[37,78]].map(([x,y],i)=>
+    group('translate('+x+' '+y+')',
+      oval(0,0,11,11,i%3?'a52b1f':'85251f')+
+      oval(-2,-2,8.4,8.3,i%3?'d54826':'b6322b',0)+
+      pen('M-7 -3L-4 -6','f9ad74',2.6)+pen('M1 -5L4 -1M1 -1L4 -5M2 0L3 -6',ink,1.6))
+  ).join('')
+function chanterelle(x:number,y:number,a:number,scale:number){
+  return group('translate('+x+' '+y+') rotate('+a+') scale('+scale+')',
+    shape('M-30 0Q-8 -3 10 -3L29 -8Q26 6 11 12Q-1 23 8 54L1 60 -7 58Q-10 53 -8 41Q-3 16 -15 11Q-30 6 -30 0','f0b553')+
+    wash('M-12 9L-1 14 21 4Q-7 19 4 56L-4 55Q1 24 -12 9','ffd990')+
+    pen('M-18 2Q-1 8 -3 36M11 1Q2 6 0 20M19 4L4 14M-7 1L-4 9M4 6L1 11M-7 48L-4 41M-7 51L-2 46','ab5922')+
+    shape('M-31 -3Q-29 -19 -12 -15Q-1 -22 6 -16Q12 -14 20 -16Q35 -16 31 -6Q28 -2 19 -3Q12 -6 2 1Q-7 5 -14 1Q-20 -1 -23 3Q-31 8 -31 -3','d8811d')+
+    wash('M-27 -6Q-26 -13 -17 -13L-8 -13Q-12 -9 -5 -7L7 -11Q14 -10 22 -14Q30 -14 29 -8L18 -7 7 -7 -5 0 -16 -4 -26 1Z','f4ae38')+
+    pen('M-26 -7L-22 -11 -15 -10M9 -6L17 -9M-8 -3L-5 -2','ffe195',2.2))
+}
+const mushrooms=chanterelle(36,30,-19,.98)+chanterelle(68,49,24,.74)
+function biscuit(x:number,y:number,a:number){
+  return group('translate('+x+' '+y+') rotate('+a+')',
+    shape('M-34 -4L-33 -12 -25 -18 -10 -18 -7 -19 27 -18 34 -13 34 14 27 19 9 20 7 18 -23 20 -31 18 -34 14Z',russet)+
+    shape('M-34 -13L-28 -20 27 -20 34 -14 33 10 29 15 -26 16 -34 10Z','df9d4e',1.4)+
+    wash('M-32 -10L-27 -18 27 -18 33 -12 31 -5 30 10 12 8 4 13 -26 12 -31 8Z','f2bf6d')+
+    pen('M-32 1L-31 -10 -26 -16 7 -17M23 -16H27L31 -12',light,2.2)+
+    pen('M-19 8L-24 15M31 3L25 2 23 7M9 -18L11 -12M-30 -6L-27 -4',russet,1.4)+
+    row(15,i=>{
+      const px=i%5*11-22,py=Math.floor(i/5)*10-12
+      return oval(px,py,1.8,1.6,bark,0)+pen('M'+(px-1)+' '+(py+2)+'h2',light,1.6)
+    }))
+}
+const bread=biscuit(53,34,15)+biscuit(46,62,-15)+
+  oval(80,84,3,2,gold,1)+oval(73,87,1.4,1.2,bark,0)
+function strip(x:number,y:number,a:number){
+  return group('translate('+x+' '+y+') rotate('+a+')',
+    shape('M2 0L4 -4 17 -6 38 -3 48 -4 60 -8 72 -6 75 -3 70 4 48 6 39 8 27 5 7 6 1 4Z','76331d')+
+    wash('M4 -1L12 -5 40 0 66 -6 69 -3 43 3 7 4Z','a24b29')+
+    pen('M6 -2L17 -3 31 0M25 2L47 1M56 -2L65 -5','d69459',1.6)+
+    pen('M14 4L20 1M36 4L46 3M53 1L62 -2M69 -1L65 3'))
+}
+const dried=strip(7,49,-29)+strip(12,66,-38)+strip(14,43,2)+strip(21,71,-15)+strip(26,83,-34)+
+  pen('M31 32L60 70M36 29L64 66',ink,4.4)+pen('M31 32L60 70M36 29L64 66',gold,2.1)
+const raw=group('rotate(-22 50 50)',
+  shape('M8 49Q7 22 33 21Q55 19 71 35Q81 41 91 60Q99 84 74 84L47 80 21 80Q2 76 8 49','8f3125')+
+  shape('M8 43Q10 22 30 21Q53 17 67 33Q91 46 91 60Q93 77 73 75L51 70 33 72Q2 76 8 43','e9bc8b')+
+  wash('M12 42Q15 23 34 24Q55 23 57 34L40 47Q21 53 14 58Z','ba392b')+
+  wash('M18 61L41 49Q52 47 66 69L43 66Q21 72 18 61','a83227')+
+  wash('M48 47L62 34Q87 49 87 61Q87 77 68 69Z','c85036')+
+  pen('M27 40L41 41 49 37M48 42L51 58M52 59L59 59M25 63L46 54M51 47Q66 52 80 63M17 47Q17 30 31 27','ecad8c',1.8)+
+  pen('M13 74L26 77M63 77L76 79M84 76L81 79',bark))
+const cooked=group('rotate(-22 50 50)',
+  shape('M6 50Q6 32 28 24Q48 20 61 26L85 42Q95 50 92 64Q89 77 69 77L40 76Q8 81 6 50',bark)+
+  wash('M9 49Q8 28 37 25Q55 21 68 34L86 46 89 54 73 52 58 58 25 54Z','b35b26')+
+  wash('M20 40Q31 23 53 26L74 39 69 43 45 43 35 49Z','dc8238')+
+  pen('M18 41Q22 28 37 27M27 43L44 34M41 39L49 36M80 59L87 58','fac170',2)+
+  pen('M24 28Q16 41 30 52M39 25Q30 38 44 51M55 26Q46 35 59 48M69 35Q63 38 73 48','612d1a',3.4)+
+  oval(30,56,23,21,'873721')+oval(30,56,19,17,'d9955b',1.3)+
+  wash('M15 56Q19 39 36 43L44 51 43 62 33 69 24 65 19 66Z','b85b3d')+
+  pen('M22 51L33 48M19 56L38 51M23 59L30 56M28 62L40 59M22 45L18 48','f8b478',1.8))
+
+const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,
+  coat,satchel,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
+export function illustration(item:Item){
+  return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'
+}

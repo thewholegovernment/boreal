@@ -78,10 +78,15 @@ select{background:var(--ink)}
 #climate output{color:var(--gold);text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
 #panel:has(#tools:not([hidden])){background:#13231df0}
 #panel header{position:sticky;top:-16px;background:#13231d;z-index:1;margin:-16px -20px 0;padding:8px 16px 0}
-#readout,#kit{position:absolute;left:var(--l);top:var(--t);font:16px/1.6 Georgia,serif;text-shadow:1px 2px 3px #000;white-space:pre}
-#kit{top:auto;bottom:var(--b);display:flex;gap:6px}
-.mobile #kit{bottom:auto;top:70px;font-size:13px}
-#end{position:absolute;inset:0;background:#0d1514de;display:grid;place-content:center;justify-items:center;pointer-events:auto}
 #diagnostics label{text-transform:capitalize}
-#listing{position:absolute;right:var(--r);top:var(--t);pointer-events:auto;background:var(--ink);max-height:85%;overflow:auto}
-#listing,#listing *{touch-action:pan-y}
+.survival.managing :is(#hud,#touch,#interact,main>nav,#fps),.survival #guide{display:none!important}
+.survival #message{pointer-events:none}
+.survival #tools input[type=range]{max-width:42%}
+.survival #tools #hour{max-width:none}
+.survival #dev{pointer-events:none}
+.survival #panel{z-index:10}
+.survival #panel .tabs{display:none}
+.survival #panel #tools{margin-top:14px}
+.survival #panel #light{width:100%;gap:12px}
+.survival #panel #light:after{content:attr(title)}
+.survival button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}

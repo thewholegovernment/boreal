@@ -1,6 +1,7 @@
 import {Group} from 'three'
 import type {Environment} from '../environment'
 import {attachments} from '../animation/attachment'
+import {rise} from '../animation/base'
 import {Director,sample} from '../animation/director'
 import * as gestures from '../animation/gestures'
 import * as axe from '../animation/axe'
@@ -18,6 +19,17 @@ export type Carry='log'|'firewood'|'axe'
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
 const families=[gestures,axe,timber,cooking,meals,warmth,rest]
 const clips=[stand,...families.flatMap(f=>f.actions)]
+// Stay on the support through the accelerated interval. Use the same
+// authored transfers as the library for the approach and recovery.
+for(const from of ['bench','edge','sit'] as const){
+  clips.push({id:'settled-'+from,name:'Seated',category:'Rest',stance:from,duration:3.8,
+    sample(p,t){
+      p.body[0]+=.028*Math.sin(t*Math.PI*2)
+      p.head[1]+=.13*Math.sin(t*Math.PI*2)
+    }})
+  clips.push({id:'leave-'+from,name:'Rise',category:'Rest',stance:from,duration:from==='sit'?3.5:2.5,
+    sample(p,t){rise(p,from,t)}})
+}
 const props=Object.assign({},...families.map(f=>f.props))
 const loads:Record<Carry,Clip>={
   log:clips.find(c=>c.id==='shoulder-log')!,

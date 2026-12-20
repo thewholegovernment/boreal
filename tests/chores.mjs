@@ -13,7 +13,7 @@ export async function chores(page){
    }
    const find=kind=>play.sites.find(t=>t.kind===kind&&!t.disabled)
    function doWork(target,action,short=false){
-     check(target,'Missing site')
+     if(typeof action==='string')check(target,'Missing site')
      const c=typeof action==='string'?play.tools.choices(target).find(c=>c.id===action):action
      check(c,'Missing choice '+action)
      check(play.start(c,target),'Could not start '+action+' '+(c.reason||''))
@@ -61,6 +61,17 @@ export async function chores(page){
    check(day.stores.pile===7&&pack.wood===2,'Store firewood')
    doWork(pile,'take')
    check(day.stores.pile===6&&pack.wood===3,'Take firewood')
+   for(const kind of ['berries','mushrooms']){
+     const plant=find(kind)
+     play.relocate(false,{x:plant.x,z:plant.z+.55},Math.PI)
+     doWork(plant,kind)
+     check(plant.disabled&&pack[kind]===2,'Foraging '+kind)
+     check(!play.start(play.tools.choices(plant)[0],plant),'Reused depleted site')
+     doWork(undefined,play.tools.meal(kind),true)
+     check(pack[kind]===2,'Consumed before bite')
+     doWork(undefined,play.tools.meal(kind))
+     check(pack[kind]===1,'Consumed once')
+   }
    play.relocate(false,{x:12,z:1.8})
    const stream=play.nearby().find(t=>t.kind==='water')
    doWork(stream,'water')
@@ -84,6 +95,10 @@ export async function chores(page){
    day.body.hunger=67
    doWork(fire,play.tools.meal('cooked'))
    check(pack.cooked===0&&day.body.hunger<20,'Eating')
+   const rested=day.body.minutes
+   doWork(fire,'sit')
+   doWork(find('bench'),'rest')
+   check(day.body.minutes-rested>=60,'Incomplete rest')
    day.env.setHour(21)
    day.body.fatigue=84
    const before=day.body.minutes
@@ -91,6 +106,27 @@ export async function chores(page){
    check(day.body.minutes-before>=480&&day.body.fatigue<15&&day.env.hour>=5&&day.env.hour<5.3,'Sleep '+(day.body.minutes-before))
    doWork(find('exit'),'exit')
    check(!day.inside,'Still in cabin')
+   // Two more sunrises on the ordinary game clock. Only speed changes.
+   // Use the river, canteen, meals and bed through their actual cues.
+   for(let i=0;i<2;i++){
+     const morning=day.days
+     play.relocate(false,{x:12,z:1.8})
+     doWork(stream,'water')
+     doWork(stream,'fill')
+     day.env.speed=240
+     tick(4)
+     day.env.speed=.45
+     doWork(undefined,play.tools.meal('dried'))
+     doWork(undefined,play.tools.sip())
+     check(pack.dried===1-i&&day.water===2,'Provisions')
+     play.relocate(false,{x:-3.08,z:.35})
+     doWork(find('door'),'door')
+     const bedtime=day.body.minutes
+     doWork(find('bed'),play.tools.sleep(480))
+     check(day.body.minutes-bedtime>=480&&day.days===morning+1&&!day.body.cause,'Second journey '+day.body.danger)
+     doWork(find('exit'),'exit')
+   }
+   check(!day.body.hearth.fuel&&records[tree.id]===4,'Burnout or harvested tree')
    return history
  })
  console.log('Chores passed',log.join(', '))

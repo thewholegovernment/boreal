@@ -1,0 +1,142 @@
+/* Clear centres, worn brass rims. Shade only the upper corners of the view. */
+.survival #hud {
+  --dial:clamp(40px,4.1vw,51px);
+  --button:46px;
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  color:#fff1cf;
+  background:
+    radial-gradient(ellipse 415px 125px at 10% 0%,#0e1612a3,transparent),
+    radial-gradient(ellipse 380px 125px at 90% 0%,#101915ba,transparent);
+}
+.survival #hud button {
+  position:absolute;
+  top:var(--t);
+  display:flex;
+  align-items:center;
+  color:inherit;
+  padding:0;
+  background:none;
+  border:0;
+  box-shadow:none;
+  font:16px Georgia,'Times New Roman',serif;
+  pointer-events:auto;
+}
+.survival #conditionDials {
+  left:var(--l);
+  gap:calc(var(--dial) * .09);
+  min-height:var(--button);
+}
+.survival .meter {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:var(--dial);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 40% 25%,#29312ae0,#0e1714ee 70%);
+  box-shadow:0 2px 4px #050a0855,inset 0 0 0 1px #d9b779a8;
+  transition:opacity .3s,color .5s;
+}
+.survival .meter.health {width:calc(var(--dial) * 1.12)}
+.survival #hud .meter .glyph {width:53%;height:53%}
+.survival .meter .dial {position:absolute;inset:0;width:100%;height:100%;stroke-linecap:butt}
+.survival .meter .track {stroke:#e4d5b242;stroke-width:2.8}
+.survival .meter .level {stroke:#ebddb7;stroke-width:2.8;transition:stroke-dashoffset .24s,stroke .35s}
+.survival .meter .bezel {stroke:#d4b37a;stroke-width:1.1}
+.survival .meter.low {color:#ffc478;box-shadow:0 1px 6px #30160180,inset 0 0 0 1px #f9b955bf}
+.survival .meter.critical {color:#ff977c;background:radial-gradient(circle,#502c22e6,#24140ff2)}
+.survival .meter.warmth.low {color:#9de3f4}
+.survival .meter.warmth.critical {background:radial-gradient(circle,#18313be6,#12252ef2);color:#70e0ff}
+.survival .meter.low .level {stroke:currentColor;stroke-width:3.6}
+.survival .meter.stamina.full {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .survival .meter.critical .glyph {animation:quietWarning 3.6s infinite ease-in-out}
+  @keyframes quietWarning {50%{opacity:.65}}
+}
+
+/* Time and season. The luminous point traverses the full engraved arc. */
+.survival #dayDial {
+  right:calc(var(--r) + 116px);
+  height:calc(var(--dial) * 1.12);
+  min-height:var(--button);
+  gap:7px;
+  text-shadow:0 1px 3px #0b100c,0 0 9px #0b100c;
+}
+.survival #dayDial .almanac {display:grid;text-align:left;gap:3px;line-height:1;white-space:nowrap}
+.survival #dayDial .season {font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.survival #dayDial .dialTime {font-variant-numeric:tabular-nums;font-size:23px;letter-spacing:.035em}
+.survival #dayDial .meridiem {font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#f4d69d}
+.survival .skyDial {position:relative;display:block;width:85px;aspect-ratio:96/58;filter:drop-shadow(0 1px 2px #060d08d9)}
+.survival .skyDial .solar {display:block;width:100%;height:100%}
+.survival .solar .sky {stroke:none;fill:#14241e80}
+.survival .solar .hours {stroke:#c1cdd18a;stroke-width:1.6}
+.survival .solar .light {stroke-linecap:butt;stroke:#f6cf83;stroke-width:2.8}
+.survival .solar .ticks,.survival .solar .ridge {stroke:#efdcaf;stroke-width:1.15}
+.survival .solar .marker {fill:#ffe198;stroke:#ffe198;stroke-width:1.2}
+.survival .solar .marker circle {stroke:#453c27;stroke-width:1.45}
+.survival .solar .night {fill:#e4f0ee}
+.survival .solar .night path {display:none}
+.survival .forecast {position:absolute;inset:27% 0 27%;display:grid;place-items:center}
+.survival #hud .forecast .glyph {width:auto;height:100%;aspect-ratio:1}
+
+/* Leather-edged controls and a four-point mark on the thumbstick. */
+.survival main>nav {z-index:1}
+.survival #menu,.survival #hud #satchelBtn,.survival #run {
+  border-radius:50%;
+  padding:0;
+  border:1px solid #dfc588b0;
+  background:radial-gradient(ellipse at 42% 15%,#2a362ee6,#10201bef 75%);
+  color:#ffecca;
+  box-shadow:0 2px 5px #050c0852,inset 0 0 0 3px #14231fc9,inset 0 0 0 4px #ceaf7247;
+}
+.survival #menu,.survival #hud #satchelBtn {height:46px;width:46px}
+.survival #hud #satchelBtn {right:calc(var(--r) + 54px)}
+.survival #hud #satchelBtn .glyph {width:63%;height:63%}
+.survival #menu .glyph {width:56%;height:56%}
+@media(hover:hover){
+  .survival #hud button:hover,.survival #menu:hover {filter:brightness(1.24)}
+}
+.survival #stick {
+  opacity:.68;
+  transition:opacity .15s;
+  box-shadow:0 1px 9px #0003,inset 0 0 22px #0c1c14a6;
+  border:1px solid #ead6ae;
+  background:radial-gradient(circle,#1c29213d,#17241f99);
+}
+.survival #stick .compass {position:absolute;inset:0;width:100%;height:100%;stroke:#fce7b9;stroke-width:1.35}
+.survival #stick .compass path {stroke:none;fill:#fae3af}
+.survival #stick i {
+  background:radial-gradient(circle at 46% 36%,#f6e9c3,#d5ad68 72%);
+  box-shadow:0 2px 6px #050d0ac2,inset 0 0 0 3px #d5c394,inset 0 0 0 4px #78582a8f;
+}
+.survival #run {
+  right:calc(var(--r) + 10px);
+  bottom:calc(var(--b) + 6px);
+  width:56px;height:56px;
+  opacity:.79;
+  transition:opacity .15s;
+}
+.survival #run .glyph {width:60%;height:60%}
+.survival #stick:active,.survival #run:active,.survival #run[aria-pressed=true] {opacity:1}
+.survival #run[aria-pressed=true] {background:#e4c089;color:#19261c;border-color:#fff3cf}
+@media (max-height:510px),(max-width:820px) {
+  .survival #hud {--dial:37px}
+  .survival #conditionDials {gap:3px}
+  .survival #dayDial {gap:4px;right:calc(var(--r) + 108px)}
+  .survival #dayDial .season {font-size:11px;letter-spacing:.075em}
+  .survival #dayDial .dialTime {font-size:20px}
+  .survival #dayDial .meridiem {font-size:12px}
+  .survival .skyDial {width:68px}
+}
+@media (max-width:565px){
+  .survival #hud #dayDial {left:var(--l);right:auto;top:calc(var(--t) + 49px)}
+}
+@media (max-width:370px){
+  .survival #hud {--dial:31px}
+  .survival #conditionDials {gap:1px}
+  .survival #hud #satchelBtn {right:calc(var(--r) + 46px)}
+}
+.survival #hud .forecast .behindCloud {position:absolute;left:51%;top:-8%;height:57%;color:#efcc87}
+.survival #hud .forecast>.glyph {position:relative}

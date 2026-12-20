@@ -106,6 +106,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   }
   $('spawn').onclick=()=>{
     const key=field('spawnItem').value as Item
+    if(key==='log'&&stores.round)return result('Split the log on the block first.')
     if(key==='log'&&day.inside)return result('Spawn logs outdoors.')
     if(stores.canEquip(key)&&stores.pack[key])return result('Already in the pack.')
     if(!stores.room(key))return result('No room in the pack.')

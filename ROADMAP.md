@@ -1,6 +1,12 @@
 # Milestone review
 
-## Playable now
+## Survival milestone
+
+The cabin now has a walkable interior, working hearth, food stores and a bed. The woods contain harvestable timber, kindling and food. Weather and the passage of time now affect health, hydration, hunger, warmth, fatigue and stamina. The [survival review](docs/survival) contains the current gallery, balance notes and verification results. The original objective route remains available through Developer. The notes below describe that earlier milestone.
+
+Next, observe first-time players during a wet evening and an under-fuelled winter night. Profile on real phones before raising the render budget. Check the supply of food and dry kindling over longer journeys and tune travel with a log in hand.
+
+## Previous wilderness milestone
 
 The northern wilderness now extends well beyond the original homestead, mixed woods, stream, pool, falls, bridge, climbing trail and overlook. Timed daylight, forecast weather and four seasons share a single calendar. The same clearings change gradually with snow, ice, wet ground and individual tree growth. The traveller can walk, run, gather three bundles of fallen wood and make the round trip to the lookout. There are alternate routes and more bundles than required. Completion leaves the scene open for exploration. The cabin is exterior only.
 

@@ -21,6 +21,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Verify survival, pack limits and save integrity
+        run: |
+          node tests/simulation.mjs
+          node tests/pack.mjs
+          node tests/save.mjs
       - name: Verify animation poses, handoffs and catalog
         run: |
           node tests/director.mjs
@@ -56,7 +61,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check published WebGL scene, objectives and animation lab
+      - name: Check published WebGL scene, survival, legacy objectives and animation lab
         env:
           URL: ${{ needs.deploy.outputs.site }}
           CHROME: /usr/bin/google-chrome
@@ -66,3 +71,4 @@ jobs:
         run: |
           npm test
           node tests/lab.mjs
+          node tests/survival.mjs

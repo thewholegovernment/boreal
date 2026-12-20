@@ -1,3 +1,4 @@
+import './style.css'
 import type {Lab} from './animation/lab'
 import {journal} from './survival/save'
 import {Day} from './survival/day'
@@ -7,7 +8,6 @@ import {gameplay} from './survival/play'
 import {Environment} from './environment'
 import {environmentUI} from './environmentUI'
 import {wildPlaces} from './wilderness'
-import './style.css'
 import * as T from 'three'
 import {world,type Quality} from './world'
 import {navigation} from './travel'
@@ -68,7 +68,9 @@ function boot(){
    step(0)
  }
  const input=controls(canvas,take,f=>{goalZoom=clamp(goalZoom*f,.6,2.45)},reset)
+ let pausedScene=false
  function resize(){
+   pausedScene=false
    renderer.setPixelRatio(Math.min(devicePixelRatio*Number(field('scale').value),{high:2,balanced:1.35,low:1}[quality]))
    renderer.setSize(innerWidth,innerHeight)
  }
@@ -82,6 +84,9 @@ function boot(){
  window.onresize=resize
  field('quality').onchange=()=>preset(field('quality').value as Quality)
  field('scale').oninput=resize
+ const evening=new Environment()
+ evening.seek(273);evening.setWeather('clear');evening.setHour(evening.sunset-.12)
+ const landscape=new T.Vector3()
  const environment=legacy?new Environment():day.env
  const saves=play?journal(day,play):undefined
  const inspect=play&&saves?diagnostics(day,play,saves):undefined
@@ -91,6 +96,7 @@ function boot(){
    for(const id of ['tasks','keys','light'])$(id).hidden=true
    $('tools').append($('light'));$('light').hidden=false
    $('help').querySelector('p')!.textContent='Stay warm and dry. Drink at a stream and take time to rest before nightfall.'
+   $('keyboardHelp').textContent='Move with WASD or arrows. Hold Shift to run. Press E to work, I for the satchel and C for condition. H hides the interface.'
    $('reset').textContent='Legacy cabin walk'
  }
  const refresh=environmentUI(environment)
@@ -192,11 +198,21 @@ function boot(){
  function draw(){
    const aspect=innerWidth/innerHeight
    const vista=vistaFactor()
-   const h=day.inside&&play?Math.max(play.room.height,play.room.width/aspect)/zoom/2:Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
-   camera.position.setFromSphericalCoords(50,(90-pitch())*Math.PI/180,yaw).add(center)
+   const title=ui?.title
+   const h=title?Math.max(5.7,7.3/aspect):day.inside&&play?Math.max(play.room.height,play.room.width/aspect)/zoom/2:Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
+   const shift=h*aspect*(aspect<1?.05:.39)
+   const point=title?landscape.set(-3.65-shift*Math.cos(yaw),1.96,-3.56+shift*Math.sin(yaw)):center
+   camera.position.setFromSphericalCoords(50,(90-(title?40:pitch()))*Math.PI/180,yaw).add(point)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
-   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   camera.lookAt(point);camera.updateProjectionMatrix();camera.updateMatrixWorld()
    refresh();inspect?.()
+   if(title){
+     w.player.root.visible=false
+     w.render(elapsed,evening,camera,point,quality)
+     renderer.render(scene,camera)
+     w.player.root.visible=true
+     return
+   }
    play?.draw(elapsed,camera)
    if(!day.inside)w.render(elapsed,environment,camera,center,quality,legacy?undefined:day)
    renderer.render(day.inside&&play?play.room.scene:scene,camera)
@@ -229,7 +245,13 @@ function boot(){
  function frame(now:number){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
    if(lab){lab.tick(dt);lab.draw();requestAnimationFrame(frame);return}
+   if(ui?.title)elapsed+=dt
+   // The journal and pause screens are DOM overlays. Keep their last
+   // stationary background until resize, a settings change or resuming.
+   const freeze=!!ui?.paused&&!ui.title
+   if(freeze&&pausedScene){requestAnimationFrame(frame);return}
    step(dt);draw()
+   pausedScene=freeze
    frames++
    if(now-stamp>800){
      const {calls,triangles}=renderer.info.render

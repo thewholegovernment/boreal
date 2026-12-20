@@ -1,0 +1,213 @@
+import {weatherNames} from '../climate'
+import type {Day} from '../survival/day'
+import type {Play} from '../survival/play'
+import type {Journal} from '../survival/save'
+import {food,items,type Item,type Food,type Category} from '../survival/supplies'
+import {illustration} from './items'
+import {portrait} from './portrait'
+import {icon} from './icons'
+import './book.css'
+
+type Leaf='satchel'|'status'|'chest'
+type Filter='All'|Category
+const categories:Record<Filter,string>={All:'satchel',Tools:'tools',Food:'food',Materials:'wood',Clothing:'coat'}
+const keys=Object.keys(items) as Item[]
+const kg=(n:number)=>Number(n.toFixed(2))+' kg'
+const pct=(n:number)=>Math.round(n)+'%'
+
+// A small tile of flecks and loose fibres. Generate it once, outside the frame loop.
+let texture=''
+function fibres(){
+  if(texture)return texture
+  const paper=document.createElement('canvas')
+  paper.width=paper.height=256
+  const ctx=paper.getContext('2d',{willReadFrequently:true})!
+  let seed=164
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
+  for(let i=0;i<25000;i++){
+    ctx.fillStyle=rand()<.47?'#fff7cb':'#492709'
+    ctx.globalAlpha=rand()*(i<24500?.112:.18)
+    const x=256*rand(),y=256*rand()
+    if(i<24500)ctx.fillRect(x,y,1.2,1.2)
+    else{
+      ctx.strokeStyle=ctx.fillStyle
+      ctx.lineWidth=.2+rand()*.8
+      ctx.beginPath();ctx.moveTo(x,y)
+      ctx.quadraticCurveTo(x+rand()*4,y-1,x+rand()*6,y+rand()*4-2)
+      ctx.stroke()
+    }
+  }
+  return texture='url('+paper.toDataURL()+')'
+}
+
+// An engraved compass under the larger study, echoing the field maps.
+function rose(){
+  let lines=''
+  for(let i=0;i<72;i++){
+    const r=i%9?i%3?95:91:78
+    lines+='<path transform="rotate('+5*i+')" d="M0 -99V-'+r+'"/>'
+  }
+  return '<svg class="bk-rose" viewBox="-104 -104 208 208" aria-hidden="true"><g stroke-width=".6"><circle r="99"/><circle r="96"/><circle r="89"/><circle r="74" stroke-dasharray="2 2"/>'+lines+
+    '<path d="M0 -103V103M-103 0H103M-62 -62L62 62M62 -62L-62 62"/></g></svg>'
+}
+const vignette=rose()
+const divider='<i class="bk-rule" aria-hidden="true"><svg viewBox="0 0 38 10"><path d="M0 5H9L19 1L29 5H38M9 5L19 9L29 5M17 5H21"/></svg></i>'
+const heading=(name:string)=>'<h2 class="bk-heading">'+name+'</h2>'
+const change=(target:Leaf,label:string)=>'<button class="bk-link" data-open="'+target+'">'+icon(target==='satchel'?'satchel':'health')+label+icon('right')+'</button>'
+
+function condition(day:Day){
+  const {body:b,stores,env}=day
+  const room=day.inside
+  const warm=b.warmth>=48
+  const soaked=b.wetness>36
+  const indicators=[
+    ['health','Health',b.health,b.health<60?'Weakened':'Sound'],
+    ['hunger','Hunger',b.hunger,b.hunger>84?'Famished':b.hunger>54?'Hungry':'Fed'],
+    ['thirst','Hydration',100-b.thirst,b.thirst>84?'Parched':b.thirst>54?'Thirsty':'Hydrated'],
+    ['warmth','Warmth',b.warmth,b.thermal],
+    ['fatigue','Fatigue',b.fatigue,b.fatigue>84?'Exhausted':b.fatigue>50?'Tired':'Rested'],
+    ['stamina','Stamina',b.stamina,b.canRun?'Ready':'Winded']
+  ] as const
+  const advice=b.warmth<16?'Warm yourself by a fire immediately. Your life is at risk.':
+    b.thirst>78?'Drink from your canteen or find a brook.':
+    !warm||soaked?(soaked?'Wet wool loses its warmth. Dry off beside a fire.':'Warm your hands at a fire and put on dry wool.'):
+    b.hunger>68?'Have a meal to restore your strength.':
+    b.fatigue>62?'Get some sleep in a warm bed.':
+    b.health<85?'Keep warm, fed and rested to regain your health.':
+    stores.slow<.92?'A heavy load slows you down. Leave supplies at home.':
+    b.stamina<40?'Catch your breath before working again.':
+    room?'Under cover, sheltered from wind and rain.':
+    env.rain>.1?'Rain is soaking your clothes. Find shelter.':
+    env.temperature<3?'Keep dry and return to shelter before nightfall.':
+    'In good condition for the trail.'
+  const values=indicators.map(([key,label,value,description])=>{
+    const critical=['hunger','fatigue'].includes(key)?value>68:value<40
+    const measure=key==='stamina'?Math.round(value)+' / '+Math.round(b.maxStamina):pct(value)
+    return '<div class="bk-stat'+(critical?' bk-low':'')+'">'+icon(key)+label+'<i></i><em>'+description+'</em><strong>'+measure+'</strong></div>'
+  }).join('')
+  const air=room?b.indoorTemp:env.temperature
+  const wind=room?'Outside · '+Math.round(env.temperature)+'°C':'Wind · '+Math.round(env.windSpeed)+' m/s'
+  return '<div class="bk-leaf bk-a bk-portrait">'+heading('Woodsman')+divider+
+    '<div class="bk-figure">'+vignette+portrait()+'</div><div class="bk-climate">'+
+    '<span>'+(room?'Inside':weatherNames[env.weather])+' · '+Math.round(air)+'°C</span><span>'+wind+'</span>'+
+    '<span>Wetness · '+pct(b.wetness)+'</span><span>Insulation · '+pct(b.insulation*100)+'</span></div>'+
+    '<div class="bk-foot">'+change('satchel','Satchel')+'<span>Day '+day.days+'</span></div></div>'+
+    '<div class="bk-leaf bk-b bk-vitals">'+heading('Condition')+divider+
+    '<div class="bk-stats">'+values+'</div>'+divider+'<p>'+advice+'</p></div>'
+}
+
+export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,close:()=>void,open:(screen:Leaf)=>void){
+  const {stores:s}=day
+  const storage=screen==='chest'
+  const root=document.createElement('div')
+  root.className='ledger'
+  root.style.setProperty('--fibres',fibres())
+  root.innerHTML='<div class="bk-binding"></div><div class="bk-pages"></div>'+
+    '<button class="bk-close" aria-label="Close journal" data-do="close">'+icon('close')+'</button>'
+  el.replaceChildren(root)
+  const spread=root.querySelector<HTMLElement>('.bk-pages')!
+  let filter:Filter='All'
+  let source:'pack'|'chest'=storage?'chest':'pack'
+  let selected:Item|undefined
+
+  function detail(item:Item){
+    const def=items[item],n=s[source][item],on=s.equipped[item],equippable=s.canEquip(item)
+    const portions=n===1?'1 item':n+' items'
+    const kind=equippable?(on?'Equipped':'In satchel'):portions
+    const action=(id:string,name:string)=>'<button class="bk-ink" data-do="'+id+'">'+name+'</button>'
+    const facts=[kind,kg(s.amount(item)*n)]
+    let actions=''
+    if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
+    if(storage){
+      const verb=source==='pack'?'Store':'Take'
+      facts[0]=s.chest[item]+' stored · '+s.pack[item]+' carried'
+      // A second tap after moving a stack must never touch the next item.
+      if(!n){
+        facts.splice(1,1)
+        actions=action('reverse',source==='pack'?'View chest':'View satchel')
+      }else if(item!=='log')actions=action('one',verb+(n>1?' one':''))+(n>1?action('all',verb+' all'):'')
+    }else{
+      if(equippable)actions+=action('equip',on?'Unequip':'Equip')
+      if(item==='canteen'&&day.water)actions+=action('drink','Drink')
+      if(item in food){
+        actions+=action('eat','Eat')
+        const meal=food[item as Food]
+        facts.push('−'+meal.nutrition+' hunger')
+      }
+    }
+    return '<div class="bk-plate"><span>'+def.category+'</span></div>'+
+      '<div class="bk-study">'+vignette+illustration(item)+'</div>'+
+      '<h2>'+def.name+'</h2><div class="bk-facts">'+facts.join(' · ')+'</div>'+divider+
+      '<p>'+def.description+'</p><div class="bk-actions">'+actions+'</div>'
+  }
+  function render(feedback='',keepScroll=true){
+    if(screen==='status'){spread.innerHTML=condition(day);return}
+    const index=spread.querySelector('.bk-entries')
+    const scroll=keepScroll&&index?index.scrollTop:0
+    const visible=keys.filter(k=>s[source][k]>0&&(filter==='All'||items[k].category===filter))
+    if(!selected)selected=visible[0]
+    const sources=storage?'<div class="bk-titles">'+(['chest','pack'] as const).map(k=>
+      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='chest'?'chest':'satchel')+(k==='chest'?'Chest':'Satchel')+'</button>').join('')+'</div>':heading('Satchel')
+    const nav=(Object.keys(categories) as Filter[]).map(k=>
+      '<button data-category="'+k+'" aria-pressed="'+(k===filter)+'" aria-label="'+k+'" title="'+k+'">'+icon(categories[k])+'<span>'+k+'</span></button>').join('')
+    const catalog=visible.map(item=>{
+      const n=s[source][item],name=items[item].name
+      return '<button data-item="'+item+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(item===selected)+'">'+
+        illustration(item)+(s.equipped[item]?'<i aria-label="Equipped">'+icon('check')+'</i>':'')+
+        (n>1?'<strong>×'+n+'</strong>':'')+'</button>'
+    }).join('')
+    const weight='<span class="bk-weight">'+s.weight.toFixed(1)+' / '+s.capacity+' kg</span>'
+    const empty='<p class="bk-empty">'+(filter==='All'?'Nothing stored here.':'Nothing in this category.')+'</p>'
+    spread.innerHTML='<div class="bk-leaf bk-a">'+sources+divider+
+      '<div class="bk-cats">'+nav+'</div><div class="bk-entries">'+(catalog||empty)+'</div>'+
+      '<div class="bk-foot">'+(storage?'<span>Carried</span>':change('status','Condition'))+weight+'</div></div>'+
+      '<div class="bk-leaf bk-b bk-description">'+(selected?detail(selected):'<div class="bk-study">'+vignette+illustration('satchel')+'</div>')+'</div>'
+    spread.querySelector('.bk-entries')!.scrollTop=scroll
+    if(feedback){
+      const response=document.createElement('span')
+      response.role='status'
+      response.className='bk-feedback'
+      response.textContent=feedback
+      spread.append(response)
+    }
+  }
+
+  root.onclick=ev=>{
+    const btn=(ev.target as Element).closest('button')
+    if(!btn)return
+    const d=btn.dataset
+    if(d.open)return open(d.open as Leaf)
+    if(d.do==='close')return close()
+    if(d.source||d.category){
+      if(d.source)source=d.source as typeof source
+      filter=(d.category||'All') as Filter
+      selected=undefined
+      return render('',false)
+    }
+    if(d.item){
+      selected=d.item as Item
+      render()
+      if(ev.detail===0)spread.querySelector<HTMLButtonElement>('[data-do]')?.focus()
+      return
+    }
+    if(!selected)return
+    const item=selected
+    if(d.do==='eat'||d.do==='drink'){
+      if(!s.pack[item]||s.pack.log)return render('Set down the log first')
+      close()
+      play.start(d.do==='eat'?play.tools.meal(item as Food):play.tools.sip())
+      return
+    }
+    if(d.do==='reverse'){
+      source=source==='pack'?'chest':'pack'
+      render('',false)
+      spread.querySelector('[data-item="'+selected+'"]')?.scrollIntoView({block:'nearest'})
+      return
+    }
+    if(!d.do)return
+    const notice=d.do==='equip'?s.equip(item):s.transfer(item,d.do==='all'?s[source][item]:1,source==='pack')
+    if(item==='coat')day.body.insulation=s.equipped.coat?.65:.17
+    render(saves.save()?notice:saves.error)
+  }
+  render()
+}

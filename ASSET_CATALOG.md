@@ -87,3 +87,7 @@ The [animation catalog](docs/animation/catalog.md) lists props by action, includ
 [weather.ts](src/weather.ts) builds instanced rain, flakes, blowing powder, cold breath and fading boot impressions. Update with `(seconds, environment, playerRoot, camera, centre, quality)`. Tracks sample boot contact and local grade. Keep the rig's boot references intact. Compare the same position and zoom with the inspection presets in [presets.ts](src/presets.ts). Check moving effects at phone size as well as desktop size.
 
 In survival mode the tied bundles are hidden. `harvestModels.ts` builds instanced dead timber, damaged trunks, wood pieces and forage. `cabin.ts` switches the eaves pile, flames, embers and smoke to live sources. `interior.ts` batches original room furnishings and shares bed linen and cookware with the character studies. The rack, shelf and outdoor pile show up to 20, 6 and 36 items respectively.
+
+## Field journal and HUD
+
+The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [icons](src/ui/icons.ts) and [daylight arc](src/ui/hud.ts) are original inline SVG. The paper grain in [book.ts](src/ui/book.ts) is a small seeded canvas texture shared across journal views. Reuse the mountain emblem in the title. The [survival gallery](docs/survival) is for review and never ships in the game bundle.
