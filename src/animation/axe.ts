@@ -93,18 +93,18 @@ function trimBranch(p:Pose,t:number,h:number){
   const impact=orient([0,-.10,1],[0,-1,0])
   const at=point(p.target,rot(impact),r)
   const guard=orient([0,.96,.54],[0,-.54,.96])
-  const lift=orient([-.04,.98,-.22],[0,.22,.98])
+  const lift=orient([-.04,.933,-.36],[0,.36,.933])
   const ready=ease(t/.33),s=Math.min(1,Math.max(0,(t-.33)/(hit-.33)))
   const strike=s*s*(1.35-.35*s)
   const bounce=ease((t-.6)/.11),reset=ease((t-.71)/.29)
   const q=guard.clone().slerp(lift,ready).slerp(impact,strike)
     .slerp(lift,.095*bounce).slerp(guard,reset)
   const start:V=[-.29,1.036,.47]
-  const hand=lerp(lerp(start,[-.325,1.433,.382],ready),at,strike)
+  const hand=lerp(lerp(start,[-.332,1.507,.342],ready),at,strike)
   hand[2]+=.095*sin(PI*strike)-.021*bounce
   hand[1]+=.052*bounce
   p.pelvis=keys(t,[0,[0,.89,0]],[.33,[-.031,.876,-.041]],[.58,[.016,.839,.036]],[.72,[.014,.847,.03]],[1,[0,.89,0]])
-  p.body=keys(t,[0,[.12,0,0]],[.33,[-.062,-.16,-.06]],[.58,[.295,.14,.04]],[.72,[.253,.12,.028]],[1,[.12,0,0]])
+  p.body=keys(t,[0,[.12,0,0]],[.33,[-.087,-.16,-.06]],[.58,[.295,.14,.04]],[.72,[.253,.12,.028]],[1,[.12,0,0]])
   p.head=[.34-p.body[0]*.64,-.12-p.body[1],-p.body[2]]
   p.elbowR=[-.38,-.87,-.64]
   p.left=[.34,1.01-.14*strike*(1-reset),.20]
@@ -119,24 +119,25 @@ function hew(p:Pose,t:number,kind:Stroke,h:number){
     orient([-.36,low?-.117:.027,.94],[.88,low?.197:-.36,.46])
   const lower=haft(.742)
   const at=point(target,rot(impact),lower)
-  const lift=split?orient([.13,.944,-.36],[0,.32,1]):
+  const lift=split?orient([.13,.811,-.585],[0,.585,.811]):
     orient([-.78,low?.45:.76,-.26],[.15,low?.17:.05,1])
   const guard=split?orient([-.1,.74,1],[0,-1,.74]):orient([-.32,.38,.91],[.45,-.79,.55])
   const start:V=split?[.063,1.08,.367]:[.063,1.09,.406]
-  const draw:V=split?[-.03,1.645,.29]:[-.165,low?1.21:1.323,.31]
+  const draw:V=split?[-.03,1.705,.294]:[-.165,low?1.21:1.323,.31]
   const ready=ease((t-.033)/.303)
   const strike=Math.max(0,Math.min(1,(t-.336)/(hit-.336)))**1.75
   const rebound=ease((t-.602)/.082)
   const reset=ease((t-.70)/.30)
   const q=guard.clone().slerp(lift,ready).slerp(impact,strike).slerp(lift,rebound*.076).slerp(guard,reset)
   let hand=lerp(lerp(start,draw,ready),at,strike)
-  hand[2]+=.083*sin(PI*strike)-.024*rebound
+  // Lead with the hands so the descending haft clears the forehead.
+  hand[2]+=(split?.17:.083)*sin(PI*strike)-.024*rebound
   hand[1]+=.036*rebound
   hand=lerp(hand,start,reset)
   p.pelvis=keys(t,[0,[0,.9,-.03]],[.307,[-.054,.858,-.077]],[.44,[.01,.9,.008]],
     [.58,[.024,split?.86:.874,.04]],[.70,[.026,.865,.04]],[1,[0,.9,-.03]])
-  p.body=keys(t,[0,[.135,-.07,0]],[.322,[split?-.05:.053,split?-.157:-.66,-.16]],
-    [.492,[.153,split?0:-.189,-.05]],[.58,[split?.251:.198,split?-.03:.19,.025]],[.7,[.208,.11,.015]],[1,[.135,-.07,0]])
+  p.body=keys(t,[0,[.135,-.07,0]],[.322,[split?-.085:.053,split?-.157:-.66,-.16]],
+    [.492,[split?.075:.153,split?0:-.189,-.05]],[.58,[split?.251:.198,split?-.03:.19,.025]],[.7,[.208,.11,.015]],[1,[.135,-.07,0]])
   p.head=[(split?.24:.07)-p.body[0]*.58,-p.body[1]*.78,-p.body[2]*.73]
   if(!split){
     const cut=strike*(1-reset)

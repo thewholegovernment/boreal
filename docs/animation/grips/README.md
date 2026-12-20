@@ -6,7 +6,13 @@ Open [Boreal](https://thewholegovernment.github.io/boreal/) and choose **Menu �
 
 The preview uses the playground clock at 1× and 0.25×. Each half of the screen shows the same instant. The source motion lasts 1.05 seconds.
 
-## Matched comparisons
+## Overhead windup
+
+[Compare both raised poses with the previous build](overhead.jpg). From guard to peak, the handle now sweeps through 50.5° for **Trim branches** and 89.3° for **Split firewood**, measured in side profile. Both arcs grew by about 20%. The hands lead the descending axe away from the forehead. Contact stays at 0.607 s and 1.110 s respectively.
+
+## Original grip comparisons
+
+The following studies and measurements document the [grip correction](https://github.com/thewholegovernment/boreal/tree/6b793cd) before the longer windup.
 
 The first and third columns are from [the checkpoint](https://github.com/thewholegovernment/boreal/tree/1de8a81). The adjacent columns show the revised motion at the same phase, pitch, azimuth, scale and framing. The detail crops use a common fixed focal point per row. Open the images at full size for the hands.
 
