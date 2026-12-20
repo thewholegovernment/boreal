@@ -167,9 +167,17 @@ async function checkSequence(){
   assert.equal(new Set(played).size,14)
   assert(played.includes('gun-reload')&&!(await lab()).playing)
   if(await page.isHidden('#lab-desk'))await click('#lab-settings')
-  await page.selectOption('#lab-gear','long-gun')
-  await click('#lab-rifle')
-  assert.equal((await lab()).id,'gun-carry')
+  const equipment=await page.locator('#lab-gear option').evaluateAll(nodes=>nodes.slice(2).map(n=>n.value))
+  for(const id of equipment){
+    await page.selectOption('#lab-gear',id)
+    assert(await page.isVisible('#lab-showcase'),id)
+  }
+  for(const [id,expected] of [['long-gun',14],['axe',8],['lantern',5]]){
+    if(await page.isHidden('#lab-desk'))await click('#lab-settings')
+    await page.selectOption('#lab-gear',id)
+    await click('#lab-showcase')
+    assert.equal(await page.evaluate(()=>window.boreal.lab.total),expected)
+  }
   await library()
   await page.selectOption('#lab-category','')
   await click(clip('stand'))

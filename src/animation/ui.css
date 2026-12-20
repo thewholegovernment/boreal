@@ -216,6 +216,6 @@
 
 #animation-lab .lab-filter{display:flex;gap:6px}
 #animation-lab #lab-category{flex:1;width:0}
-#animation-lab #lab-all,#animation-lab #lab-rifle{background:var(--lab-brass);color:var(--lab-panel);font-weight:600;padding-inline:8px}
-#animation-lab #lab-rifle{width:100%}
+#animation-lab #lab-all,#animation-lab #lab-showcase{background:var(--lab-brass);color:var(--lab-panel);font-weight:600;padding-inline:8px}
+#animation-lab #lab-showcase{width:100%}
 #animation-lab #lab-all:disabled{opacity:.5}

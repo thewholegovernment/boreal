@@ -1,3 +1,4 @@
+import {showcases} from './equipment'
 import type { Lab } from './lab'
 import './ui.css'
 
@@ -67,7 +68,7 @@ const layout=`
     <div class="lab-caption lab-divider">Character</div>
     <label for="lab-gear">Equipment</label>
     <select id="lab-gear"></select>
-    <button id="lab-rifle" hidden>Play all rifle motions</button>
+    <button id="lab-showcase" hidden></button>
     ${toggle('blend','Blend transitions','Blend the current pose into the next motion')}
     ${toggle('debug','Skeleton & targets','Show joints and pose targets')}
     <label for="lab-jump">Inspect event</label>
@@ -213,15 +214,21 @@ export function controls(lab:Lab) {
     const selected=rows.get(lab.clip.id)
     if(selected && library)selected.scrollIntoView({block:'nearest'})
   }
-  const all=el<HTMLButtonElement>('all'),rifle=el('rifle')
+  const all=el<HTMLButtonElement>('all'),showcase=el('showcase')
   function playResults(){
     lab.sequence([...rows.keys()])
     if(small.matches)dismiss()
     refresh()
   }
   all.onclick=playResults
-  rifle.onclick=()=>{
-    category.value='Flintlock'
+  const equipmentGroup=document.createElement('optgroup')
+  equipmentGroup.label='Equipment'
+  for(const [id,set] of Object.entries(showcases)){
+    equipmentGroup.append(new Option(set.name[0].toUpperCase()+set.name.slice(1),'gear/'+id))
+  }
+  category.append(equipmentGroup)
+  showcase.onclick=()=>{
+    category.value='gear/'+lab.equipment
     search.value=''
     catalogue()
     playResults()
@@ -230,9 +237,11 @@ export function controls(lab:Lab) {
     rows.clear()
     const words=search.value.toLowerCase().trim().split(/\s+/)
     const list=document.createDocumentFragment()
+    const filter=category.value.startsWith('gear/')?showcases[category.value.slice(5)]:undefined
     for(const [name,clips] of groups){
-      if(category.value && category.value!==name)continue
+      if(!filter && category.value && category.value!==name)continue
       const matches=clips.filter(c=>{
+        if(filter&&!filter.includes(c))return false
         const text=[c.name,c.category,c.id,c.category==='Flintlock'?'rifle long gun':'',...(c.events??[]).map(e=>e.name)].join(' ').toLowerCase()
         return words.every(word=>text.includes(word))
       })
@@ -432,7 +441,9 @@ export function controls(lab:Lab) {
     if(lab.loop&&lab.total+lab.queue.length)lab.nextClip=''
     const progress=lab.total?(lab.total-lab.queue.length)+' / '+lab.total+' · ':''
     write(kind,progress+lab.clip.category)
-    if(rifle.hidden===(lab.equipment==='long-gun'))rifle.hidden=lab.equipment!=='long-gun'
+    const set=showcases[lab.equipment]
+    if(showcase.hidden===!!set)showcase.hidden=!set
+    if(set)write(showcase,'Play all '+set.name+' motions')
     if(follow.value!==lab.nextClip)follow.value=lab.nextClip
     if(gear.value!==lab.equipment)gear.value=lab.equipment
     if(Number(speed.value)!==lab.speed)speed.value=String(lab.speed)

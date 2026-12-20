@@ -1,4 +1,4 @@
-import type {Pose,V} from './types'
+import type {Pose,V,Clip} from './types'
 import {grips,point,put} from './motion'
 
 // Generic fit tests preserve the authored wrist path. Specialised clips
@@ -37,4 +37,20 @@ export function equip(p:Pose,id:string){
     put(p,id,[hand[0]-d[0],hand[1]-d[1],hand[2]-d[2]],rotation,grip,left)
   }
   grips(p)
+}
+
+// Related clips can use different models for the same equipment, especially
+// when a rigid carried prop becomes articulated during use.
+export const showcases:Record<string,{name:string,includes:(c:Clip)=>boolean}>={
+  'long-gun':{name:'rifle',includes:c=>c.category==='Flintlock'},
+  axe:{name:'axe',includes:c=>c.category==='Woodcutting'&&c.id!=='trim'||c.id==='shop-axe'},
+  hatchet:{name:'hatchet',includes:c=>c.id==='trim'},
+  lantern:{name:'lantern',includes:c=>c.category==='Lantern'},
+  'mess-cup':{name:'cup',includes:c=>c.id.startsWith('drink-cup')},
+  'farm-pail':{name:'bucket',includes:c=>c.category==='Farm chores'&&c.id!=='scatter-feed'},
+  crate:{name:'crate',includes:c=>['laden','set-table','set-ground'].includes(c.id)},
+  stick:{name:'stick',includes:c=>['pick-branches','fire-kindling','fire-stir'].includes(c.id)},
+  satchel:{name:'satchel',includes:c=>['bag-reach','gesture-equipment'].includes(c.id)},
+  'hunting-knife':{name:'knife',includes:c=>/^(kneel|open|skin|pull|harvest|rise)-(deer|hare)$/.test(c.id)||
+    ['draw-knife','gear-draw','gear-stow','cook-cut','fish-clean','shop-whittle','shop-carve','shop-knife'].includes(c.id)}
 }
