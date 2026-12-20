@@ -1,3 +1,4 @@
+import type {Day} from './survival/day'
 import {weather} from './weather'
 import {lighting} from './lighting'
 import type {Environment} from './environment'
@@ -16,7 +17,7 @@ export type Quality='high'|'balanced'|'low'
 export function world(scene:T.Scene,survival=false){
   const {trees,circles,stones,rocksInStream}=compose()
   const earth=terrain(scene,trees,stones)
-  const lodge=cabin(scene)
+  const lodge=cabin(scene,survival)
   const cloth=waymarks(scene,cairns,ground)
   trailWork(scene,trails[0].slice(8),ground)
   const crossing=bridge(span,2.47)
@@ -55,13 +56,13 @@ export function world(scene:T.Scene,survival=false){
   const meadow=flora(scene,trees,circles,earth.shade,stones)
   const flow=water(scene,rocksInStream)
   const light=lighting(scene,player.root)
-  function render(t:number,e:Environment,camera:T.OrthographicCamera,center:T.Vector3,q:Quality){
+  function render(t:number,e:Environment,camera:T.OrthographicCamera,center:T.Vector3,q:Quality,day?:Day){
     light.update(t,e,center)
     cloth(t,e)
     mist(t,center,e)
     reveal(player.root.position,camera)
     wind(t,player.root.position,camera,e)
-    lodge.update(t,e)
+    lodge.update(t,e,day?.body.camp,day?.body.hearth,day?.stores.pile)
     meadow(t,q,e)
     earth.update(e)
     stone(e)

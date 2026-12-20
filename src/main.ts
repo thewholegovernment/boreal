@@ -2,7 +2,7 @@ import type {Lab} from './animation/lab'
 import {Day} from './survival/day'
 import {diagnostics} from './survival/diagnostics'
 import {fieldKit} from './survival/field'
-import {motions} from './survival/motion'
+import {gameplay} from './survival/play'
 import {Environment} from './environment'
 import {environmentUI} from './environmentUI'
 import {wildPlaces} from './wilderness'
@@ -29,8 +29,8 @@ function boot(){
  document.body.append(canvas)
  const w=world(scene,!legacy)
  const day=new Day(),s=day.body
- const motion=legacy?undefined:motions(w.player)
- const nav=navigation(w.circles,w.stones,w.lodge.obstacles)
+ const play=legacy?undefined:gameplay(day,scene,w,reset)
+ const nav=play?.nav??navigation(w.circles,w.stones,w.lodge.obstacles)
  const player=w.player.root.position,center=new T.Vector3(),velocity=new T.Vector2()
  const focus=new T.Vector3(),offset=new T.Vector3()
  const marks=new Map<string,{p:T.Vector3,zoom:number,pitch:number}>()
@@ -49,6 +49,7 @@ function boot(){
    $('task').textContent=returned?'Home again  ✓':reached?'Return to the cabin':'Reach the lookout'
  }
  function take(){
+   if(ui)return ui.action()
    const wood=nearest()
    if(!wood)return
    wood.visible=false;w.invalidate();count++;hud()
@@ -61,6 +62,7 @@ function boot(){
  }
  function jump(key:keyof typeof landmarks){
    const [x,z]=landmarks[key]
+   if(play)play.relocate(false,{x,z},Math.atan2(.45,1))
    player.set(x,floor(x,z),z);zoom=1;reset()
    step(0)
  }
@@ -81,7 +83,7 @@ function boot(){
  field('scale').oninput=resize
  const environment=legacy?new Environment():day.env
  const inspect=legacy?undefined:diagnostics(day)
- const fieldUpdate=legacy?undefined:fieldKit(day,player)
+ const ui=play?fieldKit(day,play,input.show):undefined
  if(!legacy){
    w.wood.forEach(o=>o.visible=false)
    for(const id of ['tasks','keys','light'])$(id).hidden=true
@@ -123,17 +125,19 @@ function boot(){
    })
  }
  function target(){
+   if(play&&day.inside)return offset.copy(play.room.center).lerp(focus.copy(player).setY(1),Math.max(0,1-1/zoom))
    if(free.checked)return focus
    const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))/Math.max(1,zoom)
    const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))
    return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*1.51+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
  }
  function step(dt:number){
-   if(!legacy&&(!$('panel').hidden||s.cause)){fieldUpdate?.();return}
+   if(!legacy&&(!$('panel').hidden||s.cause||ui?.paused)){ui?.update();return}
    elapsed+=dt
    const v=input.direction().rotateAround(origin,-yaw)
    if(!legacy&&!free.checked){
-     if(!s.canRun)v.clampLength(0,2.25)
+     if(!s.canRun||day.inside||day.stores.pack.log)v.clampLength(0,2.25)
+     if(day.stores.pack.log)v.multiplyScalar(.68)
      v.multiplyScalar(s.speedFactor)
    }
    const lastX=player.x,lastZ=player.z
@@ -145,8 +149,11 @@ function boot(){
      focus.y=floor(focus.x,focus.z)+1.3
      }
    } else {
-     const n=Math.ceil(dt*60)
-     for(let i=0;i<n;i++)nav.move(player,velocity.x*dt/n,velocity.y*dt/n)
+     if(play)play.move(dt,velocity)
+     else {
+       const n=Math.ceil(dt*60)
+       for(let i=0;i<n;i++)nav.move(player,velocity.x*dt/n,velocity.y*dt/n)
+     }
      focus.copy(player)
      // Guard against a foreground rise when walking below the escarpment.
      let steep=0
@@ -163,35 +170,33 @@ function boot(){
      }
    }
    const vx=(player.x-lastX)/(dt||1),vz=(player.z-lastZ)/(dt||1)
-   if(motion)motion.update(dt,vx,vz,floor,s,environment)
+   if(play)play.advance(dt,vx,vz)
    else w.player.update(dt,vx,vz,floor)
    $('collect').hidden=!nearest()
    center.lerp(target(),1-Math.exp(-dt*(free.checked?14:9)))
    zoom=T.MathUtils.damp(zoom,goalZoom,9,dt)
    if(legacy)environment.advance(dt)
    else {
-     day.fireDistance=Math.hypot(player.x-3,player.z-1.7)
-     const speed=Math.hypot(vx,vz)
-     day.advance(dt,speed>2.5?'run':speed>.1?'walk':'idle')
-     fieldUpdate?.()
+     ui?.update()
    }
  }
  const origin=new T.Vector2()
  function vistaFactor(){return free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
  function pitch(){
    const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
-   return free.checked?fixedPitch:Math.max(guard,40-6*vistaFactor()+15*climb)
+   return day.inside?40:free.checked?fixedPitch:Math.max(guard,40-6*vistaFactor()+15*climb)
  }
  function draw(){
    const aspect=innerWidth/innerHeight
    const vista=vistaFactor()
-   const h=Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
+   const h=day.inside&&play?Math.max(play.room.height,play.room.width/aspect)/zoom/2:Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
    camera.position.setFromSphericalCoords(50,(90-pitch())*Math.PI/180,yaw).add(center)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
    refresh();inspect?.()
-   w.render(elapsed,environment,camera,center,quality)
-   renderer.render(scene,camera)
+   play?.draw(elapsed,camera)
+   if(!day.inside)w.render(elapsed,environment,camera,center,quality,legacy?undefined:day)
+   renderer.render(day.inside&&play?play.room.scene:scene,camera)
  }
  let lab:Lab|undefined,opening=false
  async function openLab(){
@@ -227,7 +232,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{day,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{day,play,player,ui,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)

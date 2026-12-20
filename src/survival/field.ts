@@ -1,44 +1,78 @@
 import {$,message} from '../input'
-import {bank,onBridge} from '../land'
 import type {Day} from './day'
-import {canCook} from './sim'
+import type {Play} from './play'
+import {subjects,type Choice} from './activities'
+import type {Site} from './sites'
+import {food,type Food,type Item} from './supplies'
 
-export function fieldKit(day:Day,position:{x:number,z:number}){
+export function fieldKit(day:Day,play:Play,release:()=>void){
   const kit=document.createElement('div')
   kit.id='kit'
-  kit.innerHTML='<button id="drink">Drink</button><button id="fill">Fill canteen</button><button id="boil">Boil water</button><button id="rest">Rest 30m</button><button id="sleep">Sleep 8h</button><button id="morning">Sleep to dawn</button>'
-  $('tasks').after(kit)
-  const readout=document.createElement('div')
-  readout.id='readout'
-  kit.before(readout)
+  const summary=document.createElement('div')
+  summary.id='readout'
+  const list=document.createElement('div')
+  list.id='listing';list.hidden=true
+  $('tasks').after(kit,summary,list)
   const s=day.body
-  function advance(work:'rest'|'sleep',minutes:number){
-    day.advance(0,work,minutes)
-    message(s.danger||'You feel rested')
+  let paused=false,target:Site|undefined,choices:Choice[]=[]
+  function button(el:HTMLElement,label:string,fn:()=>void){
+    const btn=document.createElement('button')
+    btn.textContent=label;btn.onclick=fn;el.append(btn)
   }
-  $('rest').onclick=()=>advance('rest',30)
-  $('sleep').onclick=()=>advance('sleep',480)
-  $('morning').onclick=()=>advance('sleep',day.morning)
-  const nearWater=()=>!onBridge(position.x,position.z)&&bank(position.x,position.z)<1.35
-  $('drink').onclick=()=>{if(!day.drink(nearWater()))message('Empty canteen')}
-  $('fill').onclick=()=>day.fill()
-  $('boil').onclick=()=>{
-    if(day.advance(0,'warm',10)>=9.99&&canCook(day.fire))day.boiled=true
+  function close(){
+    paused=false;list.hidden=true;release()
   }
-  const end=document.createElement('div')
-  end.id='end';end.hidden=true
-  end.innerHTML='<h1>Winter takes its toll</h1><p></p><button>Begin again</button>'
-  end.querySelector('button')!.onclick=()=>location.reload()
-  kit.after(end)
-  return ()=>{
+  function open(name:string){
+    if(play.active&&!['sleep','chest'].includes(name))return
+    release()
+    paused=true;list.hidden=false
+    list.replaceChildren()
+    button(list,'Close',close)
+    if(name==='sleep'){
+      for(const n of [60,240,480,day.morning])button(list,n===day.morning?'Sleep to dawn':'Sleep '+n/60+' h',()=>{close();play.start(play.tools.sleep(n))})
+    }else if(name==='chest'){
+      for(const k of Object.keys(day.stores.chest) as Item[]){
+        if(day.stores.chest[k])button(list,k+' ×'+day.stores.chest[k],()=>{
+          day.stores.chest[k]--;day.stores.pack[k]++;open(name)
+        })
+      }
+    }else if(name==='satchel'){
+      for(const k of Object.keys(food) as Food[])if(day.stores.pack[k])button(list,k+' ×'+day.stores.pack[k],()=>{close();play.start(play.tools.meal(k))})
+      button(list,'Drink · '+day.water,()=>{close();play.start(play.tools.sip())})
+    }else for(const t of play.nearby())for(const c of play.tools.choices(t)){
+      button(list,subjects[t.kind]+' · '+c.name+(c.reason?' — '+c.reason:''),()=>{
+        if(c.reason)return message(c.reason)
+        close();play.start(c,t)
+      })
+    }
+  }
+  play.events.open=open
+  function action(){
+    if(paused||s.cause)return
+    if(play.active)return play.cancel()
+    if(!target)return
+    if(choices.length>1||play.nearby().length>1)open('action')
+    else if(choices[0])play.start(choices[0],target)
+  }
+  window.addEventListener('keydown',e=>{
+    if($('panel').hidden===false||document.getElementById('animation-lab'))return
+    if(e.code==='KeyI')paused?close():open('satchel')
+    if(e.code==='Escape'&&paused){e.stopImmediatePropagation();close()}
+  },true)
+  let prev=''
+  return {get paused(){return paused},action,open,close,update(){
     if(s.cause){
-      end.hidden=false
-      end.querySelector('p')!.textContent=s.cause+' · Survived '+Math.floor(s.minutes/60)+' hours'
+      if(!paused){open('death');list.textContent=s.cause+' after '+Math.floor(s.minutes/60)+' hours';button(list,'Start again',()=>location.reload())}
+      return
     }
     const text='Day '+day.days+' · '+s.thermal+' · Health '+Math.round(s.health)+' · Stamina '+Math.round(s.stamina)+'\nHunger '+Math.round(s.hunger)+' · Thirst '+Math.round(s.thirst)+' · Fatigue '+Math.round(s.fatigue)
-    if(readout.textContent!==text)readout.textContent=text
-    $('drink').textContent=nearWater()?'Drink from stream':'Canteen · '+day.water
-    $('fill').hidden=!nearWater()
-    $('boil').hidden=day.boiled||!day.water||day.fireDistance>2||!canCook(day.fire)
-  }
+    if(summary.textContent!==text)summary.textContent=text
+    target=play.nearby()[0]
+    choices=target?play.tools.choices(target):[]
+    const label=play.active?play.active.name+' · '+Math.floor(play.progress*100)+'%':target?subjects[target.kind]+' · '+choices[0]?.name:''
+    if(label===prev&&kit.childNodes.length)return
+    prev=label;kit.replaceChildren()
+    button(kit,'Satchel',()=>open('satchel'))
+    if(label)button(kit,'E · '+label,action)
+  }}
 }

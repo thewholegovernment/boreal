@@ -39,3 +39,7 @@ The bridge runs along X. Move its deck variables, landings, rails, trail and ins
 ## Change the starting region
 
 The landmark names, trail index 0, bundle list, goal coordinates, camera framing and automated route targets are specific to this composition. For a different region, supply new placement data, move the reset and goal checks in main.ts, and update the route assertions in tests/routes.mjs. Changing a seed affects several downstream placements. Inspect all the landmark views again. A new biome can reuse the height queries, tree species, building parts and water materials independently.
+
+## Working forest
+
+Resource placements live in `src/survival/resources.ts`. Additions need stable site IDs across saves. Standing dead spruces have split bare tips and stripped bark. Leave a working radius of 1.4 m and clearance for the trunk to fall. Preserve a walkable approach to the block, east eaves, porch and river banks. The entrance links two local coordinate spaces. Furniture, interior standing positions and collision footprints belong together in `interior.ts`.

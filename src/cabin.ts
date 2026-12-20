@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Environment} from './environment'
+import type {Fire} from './survival/sim'
 
 type V = [number, number, number]
 const vec = (a: V) => new T.Vector3(...a)
@@ -210,7 +211,7 @@ function pail(m:Joinery,x:number,y:number,z:number){
   }
 }
 
-function house(parent:T.Group) {
+function house(parent:T.Group,survival:boolean) {
   const m=new Joinery(), lights=new Joinery(), growth=new Joinery()
   const pole=(x:number,y:number,z:number,top:number,w:number,c=bark)=>m.beam([x,y,z],[x,top,z],w,w,c)
   const bar=(x:number,y:number,z:number,width:number,h:number,c=bark)=>m.beam([x-width/2,y,z],[x+width/2,y,z],h,h,c)
@@ -292,8 +293,17 @@ function house(parent:T.Group) {
     window(-1.95,true)
     window(1.78,true)
     window(.66,false)
-    // Firewood under the side eaves.
-    for(let j=0;j<5;j++) for(let k=0;k<9-j;k++){
+    // The walk's original piles remain fixed. In survival, two skids and
+    // stakes keep the actual wood supply off the wet earth under the eaves.
+    if(survival){
+      if(s===1){
+        for(const x of [3.27,3.68]){
+          m.beam([x,.065,-2.06],[x,.065,-.12],.093,.125,bark,5)
+          for(const z of [-2.03,-.15])m.beam([x,-.032,z],[x,.75+.14*m.r(),z],.089,.09,0x815634,6,0,heart)
+        }
+        for(const z of [-2.03,-.15])m.beam([3.19,.64,z],[3.75,.64,z],.073,.087,heart)
+      }
+    }else for(let j=0;j<5;j++) for(let k=0;k<9-j;k++){
       const z=-1.8+.205*k+j*.105
       m.beam([3.12*s,.13+j*.174,z],[s*(3.69+.12*m.r()),.13+j*.174,z+.04*m.r()],.201,.2,bark,7,0,heart,.13)
     }
@@ -306,7 +316,8 @@ function house(parent:T.Group) {
   pole(.86,2.24,2.79,2.45,.037,iron)
   pole(.86,2.18,2.79,2.26,.28,iron)
   pole(.86,1.78,2.79,1.86,.28,iron)
-  lights.beam([.86,1.84,2.79],[.86,2.19,2.79],.23,.23,0xffdb74)
+  const lantern=survival?new Joinery():lights
+  lantern.beam([.86,1.84,2.79],[.86,2.19,2.79],.23,.23,0xffdb74)
   for(const u of [-1,1])for(const v of [-1,1])pole(.86+u*.11,1.82,2.79+.11*v,2.22,.026,iron)
   for(let i=0;i<6;i++)pole(-.69+.191*i,.36,2.48,2.56,.19,0xae6f3c)
   bar(-.2,2.635,2.5,1.64,.19)
@@ -341,7 +352,26 @@ function house(parent:T.Group) {
   m.beam([.23,1.34,2.65],[.424,1.378,2.68],.043,.05,iron)
   m.add(parent,false,'house')
   growth.add(parent,false,'house')
+  if(survival)lantern.add(parent,true)
   return lights.add(parent,true)
+}
+
+// Reveal the cut pieces from the bottom up in a single draw. The end grain
+// faces the yard, with a little variation in how far each split projects.
+function woodpile(parent:T.Group){
+  const m=new Joinery(),count=[0]
+  for(let tier=0;tier<8;tier++)for(let piece=0;piece<8-tier;piece++){
+    const z=-1.09+.218*(3.5-piece-.5*tier)
+    const y=.23+.181*tier+.006*m.r()
+    m.beam([3.13,y,z],[3.77+.084*m.r(),y,z+.015*m.r()],.211,.216,
+      piece%3?bark:0x855431,7,.54*m.r(),piece%2?0xd29b66:0xdab077,.097)
+    count.push(m.p.length/3)
+  }
+  const pile=m.add(parent,false,'house')
+  return (woods:number)=>{
+    pile.visible=woods>0
+    pile.geometry.setDrawRange(0,count[Math.min(count.length-1,Math.max(0,Math.floor(woods)))])
+  }
 }
 
 // The lower envelope sits inside the cedar decking. As the pack thickens,
@@ -440,7 +470,7 @@ function runoff(parent:T.Group){
   }
 }
 
-function hearth(parent:T.Group) {
+function hearth(parent:T.Group,survival:boolean) {
   const m=new Joinery(), coals=new Joinery()
   for(let i=0;i<15;i++){
     const theta=i*tau/15
@@ -454,9 +484,13 @@ function hearth(parent:T.Group) {
   }
   for(let i=0;i<7;i++){
     const theta=i*tau/7
-    m.beam([.57*Math.cos(theta),.1,.57*Math.sin(theta)],[.1*Math.cos(theta),.43+.16*m.r(),.1*Math.sin(theta)],.16,.16,0x482317,7,0,heart,.26)
+    // A low bed of charred wood leaves room for the pot and lets the first
+    // small flames show through while starting the fire.
+    const top=survival ? .23+.11*m.r() : .43+.16*m.r()
+    m.beam([.57*Math.cos(theta),.1,.57*Math.sin(theta)],[.1*Math.cos(theta),top,.1*Math.sin(theta)],.16,.16,0x482317,7,0,heart,.26)
   }
-  m.add(parent,false,'warm'); coals.add(parent,true)
+  m.add(parent,false,'warm')
+  const bed=coals.add(parent,true)
 
   // Curling tongues of fire, hot core rising into tips of red-orange.
   const fire=new T.BufferGeometry()
@@ -477,7 +511,8 @@ function hearth(parent:T.Group) {
   const pos=new T.Float32BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage)
   fire.setAttribute('position',pos);fire.setAttribute('color',new T.Float32BufferAttribute(colors,3));fire.setIndex(indices)
   fire.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.5)
-  parent.add(new T.Mesh(fire,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
+  const flames=new T.Mesh(fire,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+  parent.add(flames)
   const sparks=new T.BufferGeometry()
   const dust=new T.BufferAttribute(new Float32Array(36),3).setUsage(T.DynamicDrawUsage)
   const heat=new T.BufferAttribute(new Float32Array(48),4).setUsage(T.DynamicDrawUsage)
@@ -501,14 +536,23 @@ function hearth(parent:T.Group) {
   const light=new T.PointLight(0xff812d,2.8,7,1.5)
   const coalTint=new T.Color(0xff812d),flameTint=new T.Color(0xff993e)
   parent.add(light)
-  return (t:number,night:number,e:Environment)=>{
+  return (t:number,night:number,e:Environment,camp?:Fire)=>{
+    const strength=camp?Math.sqrt(camp.intensity):1
+    const heatLight=camp ? .91*camp.intensity+.09*camp.embers : 1
+    flames.visible=embers.visible=strength>0
+    bed.visible=camp?camp.embers>0:true
+    bed.material.color.setScalar(camp?camp.embers*(.46+.54*strength):1)
     // A low, broad pool catches the bench and the traveler's clothes. Keep the
     // source near the tips so the inner stones still read against the flames.
     const pulse=1+.044*Math.sin(6.1*t)+.029*Math.sin(9.3*t+.75*Math.sin(2*t))+.018*Math.sin(17.1*t)
     light.color.copy(coalTint).lerp(flameTint,night)
-    light.intensity=(2.8+11.6*night)*pulse
-    light.distance=7+1.8*night
-    light.position.set(.05*night*Math.sin(t*3.6),.9+night*(.17+.36*(pulse-1)),.039*night*Math.cos(t*4.2))
+    light.intensity=(2.8+11.6*night)*pulse*heatLight
+    light.distance=2+(5+1.8*night)*strength
+    light.position.set(.05*night*Math.sin(t*3.6),.36+(.54+night*(.17+.36*(pulse-1)))*strength,.039*night*Math.cos(t*4.2))
+    if(!strength)return pulse
+    flames.scale.set(.77+.23*strength,strength,.77+.23*strength)
+    flames.position.y=.135*(1-strength)
+    sparks.setDrawRange(0,Math.ceil(12*strength))
     for(const {x,z,h,offset,phase} of tongues) {
       const f=t*8+phase
       for(let k=0;k<=4;k++){
@@ -524,7 +568,7 @@ function hearth(parent:T.Group) {
     for(let i=0;i<12;i++){
       const p=(t*(.45+.165*Math.cos(i*3))+i/12)%1
       dust.setXYZ(i,Math.sin(i)*.27+.12*Math.cos(t*6+i)+p*p*1.8*e.windX,
-        .2+p*(1.45+.64*Math.sin(i))*(1-.14*e.wind),
+        .2+p*(1.45+.64*Math.sin(i))*(1-.14*e.wind)*strength,
         .24*Math.cos(i*17)+Math.sin(t*5+i)*.09+p*p*1.8*e.windZ)
       const glow=T.MathUtils.smoothstep(p,0,.18)*(1-T.MathUtils.smoothstep(p,.56,1))
       heat.setXYZW(i,1,.63-.5*p,.064-.055*p,glow)
@@ -590,33 +634,34 @@ function smoke(scene:T.Scene,lodge:T.Group,pit:T.Group) {
     [-1.95,1.9,2.83,2.65,.135],[1.78,1.9,2.83,2.65,.135],
     [3.46,1.9,.66,2.1,.11],[.86,2.08,3.02,1.3,.32]
   ]
-  return (t:number,night:number,pulse:number,e:Environment)=>{
+  return (t:number,night:number,pulse:number,e:Environment,houseHeat:number,campHeat:number)=>{
     const base=lodge.position, camp=pit.position
-    for(let i=0;i<12;i++){
+    plume.mesh.visible=houseHeat+campHeat>0
+    if(plume.mesh.visible)for(let i=0;i<12;i++){
       const p=(i/12+t*.163)%1
       plume.centers.setXYZW(i,base.x+2+p*p*7.9*e.windX+p*.3*Math.sin(t*2+p*11),base.y+6.1+p*(4.2-1.8*e.wind),
         base.z-1.18+p*.48*Math.sin(p*8+t)+p*p*7.9*e.windZ,.96+3.65*p)
       const fade=T.MathUtils.smoothstep(p,0,.06)*Math.pow(1-p,1.42)
-      plume.tints.setXYZW(i,.93-.48*night,.87-.4*night,.79-.25*night,.34*fade)
+      plume.tints.setXYZW(i,.93-.48*night,.87-.4*night,.79-.25*night,.34*fade*houseHeat)
     }
-    for(let i=0;i<8;i++){
+    if(plume.mesh.visible)for(let i=0;i<8;i++){
       const p=(i/8+t*.39)%1
       plume.centers.setXYZW(i+12,camp.x+.1+(p+p*p)*2.1*e.windX+.12*Math.sin(t*3+p*10),
-        camp.y+.66+(2.44-.95*e.wind)*p,camp.z+.15*Math.sin(p*14+t*2)+(p+p*p)*2.1*e.windZ,.57+1.5*p)
+        camp.y+.25+.41*campHeat+(2.44-.95*e.wind)*p,camp.z+.15*Math.sin(p*14+t*2)+(p+p*p)*2.1*e.windZ,.57+1.5*p)
       const warm=night*(1-p)**2
       plume.tints.setXYZW(i+12,.59-.32*night+.72*warm,.53-.25*night+.19*warm,
-        .46-.14*night,.107*Math.sin(p*Math.PI)*(1-p*.7))
+        .46-.14*night,.107*Math.sin(p*Math.PI)*(1-p*.7)*campHeat)
     }
-    plume.finish()
+    if(plume.mesh.visible)plume.finish()
     halo.mesh.visible=night>.001
     if(!halo.mesh.visible)return
     for(let i=0;i<sources.length;i++){
       const [x,y,z,size,alpha]=sources[i]
       halo.centers.setXYZW(i,base.x+x,base.y+y,base.z+z,size)
-      halo.tints.setXYZW(i,1,.56,.18,alpha*night)
+      halo.tints.setXYZW(i,1,.56,.18,alpha*night*(i===3?1:houseHeat))
     }
-    halo.centers.setXYZW(4,camp.x+.14,camp.y+.83,camp.z+.18,2.74*pulse)
-    halo.tints.setXYZW(4,1,.39,.076,night*.22*pulse)
+    halo.centers.setXYZW(4,camp.x+.14,camp.y+.28+.55*campHeat,camp.z+.18,2.74*pulse*campHeat)
+    halo.tints.setXYZW(4,1,.39,.076,night*.22*pulse*campHeat)
     halo.finish()
   }
 }
@@ -641,13 +686,16 @@ function yard(parent:T.Group) {
   }
   m.add(parent,false,'bench')
 }
-function block(parent:T.Group) {
+function block(parent:T.Group,survival:boolean) {
   const m=new Joinery()
-  m.beam([0,-.06,0],[0,.51,0],.71,.69,0x503223,11,0,heart,.175)
-  m.beam([0,.507,0],[0,.516,0],.54,.56,0xd69b68,10)
-  m.beam([-.03,.6,0],[.36,1.34,.18],.07,.073,heart,7)
-  m.beam([-.23,.52,0],[.1,.67,.035],.11,.17,iron)
-  m.beam([-.22,.504,0],[-.12,.69,0],.123,.08,0xa9a49a)
+  const top=survival ? .433 : .516
+  m.beam([0,-.06,0],[0,top-.006,0],.71,.69,0x503223,11,0,heart,.175)
+  m.beam([0,top-.009,0],[0,top,0],.54,.56,0xd69b68,10)
+  if(!survival){
+    m.beam([-.03,.6,0],[.36,1.34,.18],.07,.073,heart,7)
+    m.beam([-.23,.52,0],[.1,.67,.035],.11,.17,iron)
+    m.beam([-.22,.504,0],[-.12,.69,0],.123,.08,0xa9a49a)
+  }
   for(let i=0;i<15;i++){
     const t=tau*m.r(),r=.4+.5*m.r()
     const x=Math.cos(t)*r,z=Math.sin(t)*r
@@ -663,10 +711,15 @@ export const cabinShadows:[number,number,number,number][]=[
   [3.6,3.39,1.73,.74],[2.82,3.62,.55,.47],[4.38,3.16,.55,.47],
 ]
 
-export function cabin(scene:T.Scene) {
+function radiance(f?:Fire){
+  return f ? .88*Math.sqrt(f.intensity)+.12*f.embers : 1
+}
+
+export function cabin(scene:T.Scene,survival=false) {
   const building=new T.Group()
   building.position.set(-4,0,-4)
-  const glow=house(building)
+  const glow=house(building,survival)
+  const stack=survival?woodpile(building):undefined
   const cover=snowRoof(building),drip=runoff(building)
   // Share a source between the lantern and the neighboring pane. These short
   // range lights also illuminate passing characters, without extra shadow maps.
@@ -685,32 +738,37 @@ export function cabin(scene:T.Scene) {
   stump.position.set(-.28,0,-1.55)
   scene.add(pit,bench,stump)
   yard(bench)
-  block(stump)
-  const flame=hearth(pit)
+  block(stump,survival)
+  const flame=hearth(pit,survival)
   const plume=smoke(scene,building,pit)
   const obstacles=[
     {x:-4,z:-4,w:6.4,d:5},
     {x:-4.17,z:-.91,w:2.69,d:1.2},
-    {x:-4,z:-5.09,w:7.46,d:2},
+    survival?{x:-.53,z:-5.09,w:.74,d:2}:{x:-4,z:-5.09,w:7.46,d:2},
     {x:-.28,z:-1.55,w:.61,d:.61},
     {x:3,z:1.7,w:1.42,d:1.42},
-    {x:3.07,z:3.55,w:1.15,d:.51},
-    {x:4.13,z:3.23,w:1.15,d:.51},
   ]
-  return {building,obstacles,update:(t:number,e:Environment)=>{
+  // Keep the bench legs solid, allowing the sitter's root just under
+  // the front edge of the seat, as in the bench clip.
+  if(survival)obstacles.push(
+    {x:2.85,z:3.62,w:.70,d:.40},{x:3.6,z:3.53,w:.8,d:.18},{x:4.35,z:3.18,w:.70,d:.4})
+  else obstacles.push({x:3.07,z:3.55,w:1.15,d:.51},{x:4.13,z:3.23,w:1.15,d:.51})
+  return {building,obstacles,update:(t:number,e:Environment,camp?:Fire,hearthFire?:Fire,woods=0)=>{
+    stack?.(woods)
     precipitation.value.set(e.snow,e.wetness)
     cover(e.snow)
     drip(t,e)
     const night=T.MathUtils.smoothstep(e.dusk+.15*e.cloud+.075*e.snowfall,.06,.96)
-    const pulse=flame(t,night,e)
-    plume(t,night,pulse,e)
+    const pulse=flame(t,night,e,camp)
+    const home=radiance(hearthFire),outside=radiance(camp)
+    plume(t,night,pulse,e,home,outside)
     lamp.position.set(.86+.19*night,2.01,2.97+.4*night)
     lamp.distance=4+1.68*night
     lamp.intensity=.28+6.92*night*(1+.023*Math.sin(t*4.2)+.012*Math.sin(t*8.9))
-    const firelight=night*(1+.018*Math.sin(t*2.3)+.007*Math.sin(t*7.19))
+    const firelight=home*night*(1+.018*Math.sin(t*2.3)+.007*Math.sin(t*7.19))
     west.intensity=3.64*firelight
     east.intensity=3.18*firelight
-    glow.material.color.setRGB(1,.89-.044*night,.75-.27*night)
+    glow.material.color.setRGB(1,.89-.044*night,.75-.27*night).multiplyScalar(.24-.18*night+(.76+.18*night)*home)
   }}
 }
 

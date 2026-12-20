@@ -1,0 +1,131 @@
+import type {Day} from './day'
+import {canCook,ignite,extinguish,refuel,type Work} from './sim'
+import {food,type Food,type Item} from './supplies'
+import type {Site} from './sites'
+
+export const subjects={
+  bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
+  branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
+}
+
+export interface Choice {
+  id:string
+  name:string
+  reason?:string
+  clip?:string
+  cue?:string
+  speed?:number
+  repeats?:number
+  minutes?:number
+  work?:Work
+  height?:number
+  effect?:()=>string
+}
+type Hooks={harvest:(site:Site)=>void,enter:(inside:boolean)=>void,open:(screen:'sleep'|'chest')=>void}
+export function activities(day:Day,hooks:Hooks){
+  const {body,stores}=day
+  const tool=(id:Item,label:string)=>stores.pack[id]?undefined:'Bring '+label
+  const room=(item:Item,n=1)=>stores.room(item,n)?undefined:'Make room in your satchel'
+  const labor=()=>body.canWork?undefined:'Catch your breath'
+  function meal(item:Food):Choice{
+    const f=food[item]
+    return {id:item,name:'Eat '+f.name.toLowerCase(),clip:item==='berries'||item==='mushrooms'?'eat-berries':item==='cooked'?'eat-stew':'eat-bread',
+      cue:item==='cooked'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
+      effect:()=>{
+        if(!stores.pack[item])return 'None left'
+        stores.pack[item]--;body.eat(f.nutrition,f.water)
+        return f.name+' eaten'
+      }}
+  }
+  function sip():Choice{
+    return {id:'canteen',name:'Drink',clip:'drink-canteen',cue:'sip',speed:1.3,
+      reason:tool('canteen','your canteen')||(!day.water?'Empty canteen':undefined),
+      effect:()=>day.drink()?'Drank from the canteen':'Empty canteen'}
+  }
+  function sleep(minutes:number):Choice{
+    return {id:'sleep',name:'Sleeping',clip:'rest-bed',minutes,work:'sleep',
+      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>'You wake in the cabin'}
+  }
+  function choices(site:Site):Choice[]{
+    const {kind}=site,{pack}=stores,fire=day.fire
+    const axe=tool('axe','your axe')||labor()
+    const hit=()=>hooks.harvest(site)
+    if(pack.log&&kind!=='block')return []
+    switch(kind){
+      case 'door':case 'exit':return [{id:kind,name:kind==='door'?'Enter cabin':'Step outside',effect:()=>{hooks.enter(kind==='door');return ''}}]
+      case 'bench':return [{id:'rest',name:'Sit · 30 min',work:'rest',clip:'rest-bench',minutes:30,effect:()=>'You rested for a while'}]
+      case 'bed':return [
+        {id:'bed',name:'Sleep',effect:()=>{hooks.open('sleep');return ''}},
+        {id:'rest',name:'Rest · 1 hour',work:'rest',clip:'rest-edge',minutes:60,effect:()=>'You rested for an hour'}]
+      case 'chest':return [{id:'chest',name:'Open chest',effect:()=>{hooks.open('chest');return ''}}]
+      case 'water':return [
+        {id:'water',name:'Drink',clip:'drink-stream',cue:'sip',speed:1.25,effect:()=>{day.drink(true);return 'Drank fresh water'}},
+        {id:'fill',name:'Fill canteen',clip:'fill-canteen',cue:'lift',reason:tool('canteen','your canteen'),
+          effect:()=>{day.fill();return 'Canteen filled · Untreated'}}]
+      case 'tree':return [{id:'chop',name:'Chop',clip:'chop',work:'labor',cue:'wood-impact',minutes:2,reason:axe,
+        effect:()=>{hit();return site.disabled?'Timber falling':''}}]
+      case 'trunk':return [{id:'buck',name:'Cut into logs',clip:'trim',cue:'wood-impact',work:'labor',minutes:4,height:.41,
+        reason:tool('hatchet','your hatchet')||labor(),effect:()=>{hit();return 'Cut two logs'}}]
+      case 'log':return [{id:'log',name:'Lift log',clip:'lift-log',work:'labor',cue:'Lift off',reason:labor()||room('log')||(stores.round?'Split the wood on the block first':undefined),
+        effect:()=>{hit();pack.log=1;return 'Carry to the chopping block by the cabin'}}]
+      case 'block':
+        if(stores.round)return [{id:'split',name:'Split firewood',clip:'split',cue:'wood-impact',work:'labor',minutes:4,reason:axe||room('wood',4),
+          effect:()=>{stores.round=false;pack.wood+=4;return 'Split four pieces of firewood'}}]
+        return [{id:'place',name:'Place log',reason:pack.log?undefined:'Bring a log',clip:'place-round',cue:'Set down',
+          effect:()=>{stores.round=true;pack.log=0;return 'Log on the block'}}]
+      case 'berries':case 'branches':case 'mushrooms':{
+        const branch=kind==='branches',n=branch?3:2
+        return [{id:kind,name:branch?'Gather kindling':'Gather',clip:branch?'pick-branches':kind==='berries'?'pick-berries':'pick-mushroom',
+          cue:branch?'Lift fork':'pluck',reason:room(kind,n)||(branch?room('tinder'):undefined),
+          effect:()=>{
+            hit();pack[kind]+=n
+            if(branch)pack.tinder++
+            return branch?'Gathered 3 sticks and dry tinder':'Gathered '+n+' '+food[kind].name.toLowerCase()
+          }}]
+      }
+      case 'rack':case 'pile':{
+        const amount=kind==='rack'?stores.chest.wood:stores.pile
+        const change=(n:number)=>{
+          pack.wood-=n
+          if(kind==='rack')stores.chest.wood+=n
+          else stores.pile+=n
+        }
+        const n=Math.min(pack.wood,4)
+        return [{id:'take',name:'Take firewood · '+amount,clip:'take-firewood',cue:'Take',reason:amount?room('wood'):'Empty',
+          effect:()=>{change(-1);return 'Took a piece of firewood'}},
+          {id:'store',name:'Stack firewood'+(n?' · '+n:''),clip:'stack-firewood',cue:'Release',reason:n?undefined:'Bring firewood',
+            effect:()=>{change(n);return 'Stored '+n+' pieces of firewood'}}]
+      }
+      case 'fire':{
+        const options:Choice[]=[]
+        if(!fire.fuel)options.push({id:'light',name:'Light fire',clip:'fire-flint',cue:'catch',
+          reason:tool('steel','flint and steel')||(!pack.tinder||!pack.branches?'Gather branches for tinder and sticks':undefined),
+          effect:()=>{
+            if(!ignite(fire))return ''
+            pack.tinder--;pack.branches--;return 'The kindling catches'
+          }})
+        if(fire.fuel||fire.embers){
+          options.push({id:'fuel',name:fire.fuel?'Add firewood':'Rekindle embers',clip:'fire-log',cue:'log-lands',
+            reason:!pack.wood?'Bring firewood':fire.fuel>600?'Fire is full':undefined,
+            effect:()=>{if(!refuel(fire))return 'No more fuel needed';pack.wood--;return 'Firewood added'}})
+        }
+        if(fire.fuel){
+          const weak=canCook(fire)?undefined:'Build up the fire'
+          options.push(
+            {id:'warm',name:'Warm hands · 20 min',work:'warm',clip:'fire-palms',minutes:20,effect:()=>'You warmed your hands'},
+            {id:'cook',name:'Roast venison · 15 min',work:'idle',clip:'cook-roast',minutes:15,cue:'check roast',
+              reason:weak||(!pack.raw?'Bring raw venison from the chest':undefined),
+              effect:()=>{pack.raw--;pack.cooked++;return 'Venison roasted'}},
+            {id:'boil',name:'Boil water · 10 min',work:'idle',clip:'cook-stir',minutes:10,cue:'scrape rim',
+              reason:weak||tool('pot','a cooking pot')||tool('canteen','your canteen')||(!day.water?'Fill your canteen':day.boiled?'Water already boiled':undefined),
+              effect:()=>{day.boiled=true;return 'Water boiled'}},
+            {id:'sit',name:'Sit by fire · 30 min',work:'rest',clip:'fire-sit',minutes:30,effect:()=>'You rested beside the fire'})
+        }
+        if(fire.fuel||fire.embers)options.push({id:'out',name:'Extinguish',clip:'fire-stir',cue:'roll-brand',effect:()=>{extinguish(fire);return 'Fire extinguished'}})
+        return options
+      }
+    }
+  }
+  return {meal,sip,sleep,choices}
+}

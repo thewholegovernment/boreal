@@ -64,7 +64,7 @@ Give each surface a broad silhouette, a middle scale of brushwork or constructio
 
 **Water.** Read depth from the bank inward. Move from damp brown gravel through transparent green shallows into deeper teal. Use current streaks along the channel, small ripples around exposed stones and a broken white edge at the falls. Leave large calm areas on the pool and mere. Use pale shallows for tributary fords. The plank bridge remains the main crossing even when the water freezes. Preserve a visible contrast between ice and walkable ground.
 
-**Timber and shelter.** Give logs exposed end grain, overlapping joints and a grounded stone course. Break up roof edges with individual shakes. Keep the door and window proportions tied to the figure. Group objects by use, such as the axe with the chopping block and the bench by the fire. The cabin is an exterior landmark in this milestone.
+**Timber and shelter.** Give logs exposed end grain, overlapping joints and a grounded stone course. Break up roof edges with individual shakes. Keep the door and window proportions tied to the figure. Group objects by use, such as the axe with the chopping block and the bench by the fire. Use the same timber and textile palette in the cabin cutaway. The hearth and daylight through the windows should tell the player when to seek warmth.
 
 ## The traveller
 

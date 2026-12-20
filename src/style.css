@@ -83,3 +83,5 @@ select{background:var(--ink)}
 .mobile #kit{bottom:auto;top:70px;font-size:13px}
 #end{position:absolute;inset:0;background:#0d1514de;display:grid;place-content:center;justify-items:center;pointer-events:auto}
 #diagnostics label{text-transform:capitalize}
+#listing{position:absolute;right:var(--r);top:var(--t);pointer-events:auto;background:var(--ink);max-height:85%;overflow:auto}
+#listing,#listing *{touch-action:pan-y}

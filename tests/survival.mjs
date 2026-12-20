@@ -1,3 +1,4 @@
+import {chores} from './chores.mjs'
 import {chromium} from 'playwright-core'
 import {strict as assert} from 'node:assert'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
@@ -39,6 +40,7 @@ try{
    g.draw()
  })
  if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/autumn.jpg'})
+ await chores(page)
  assert.deepEqual(errors,[])
  console.log('Survival movement, clock, fatigue, pause and cold idle passed')
 }finally{await browser.close()}

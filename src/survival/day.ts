@@ -1,8 +1,10 @@
+import {Stores} from './supplies'
 import {Survival,type Work} from './sim'
 import {Environment} from '../environment'
 
 export class Day {
   readonly body=new Survival()
+  readonly stores=new Stores()
   readonly env=new Environment()
   inside=false
   water=2
