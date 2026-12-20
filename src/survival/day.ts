@@ -7,9 +7,10 @@ export class Day {
   readonly stores=new Stores()
   readonly env=new Environment()
   inside=false
-  water=2
+  get water(){return this.stores.water}
+  set water(n:number){this.stores.water=n}
   boiled=true
-  load=0
+  get load(){return this.stores.weight/this.stores.capacity}
   fireDistance=Infinity
   constructor(){
     this.env.speed=.45

@@ -1,15 +1,136 @@
 import {$,field} from '../input'
+import {applyPreset} from '../presets'
+import {Survival,extinguish,ignite,refuel} from './sim'
+import {items,type Item} from './supplies'
 import type {Day} from './day'
+import type {Play} from './play'
+import type {Journal} from './save'
 
-export function diagnostics(day:Day){
-  const {body}=day
+export function diagnostics(day:Day,play:Play,save:Journal){
+  const {body,stores,env}=day
   const details=document.createElement('details')
   details.id='diagnostics'
   const stats=['health','hunger','thirst','warmth','fatigue','stamina','wetness','insulation','rate'] as const
-  details.innerHTML='<summary>Survival simulation</summary>'+stats.map(k=>
-    '<label>'+ (k==='rate'?'Depletion':k)+'<input type="range" id="sim-'+k+'" min="0" step="0.01" max="'+(k==='rate'?12:k==='insulation'?1:100)+'"><output></output></label>').join('')+
-    '<label>Unlimited stamina<input id="unlimited" type="checkbox"></label><label>Invulnerable<input id="invulnerable" type="checkbox"></label><small id="diagnosis"></small>'
+  details.innerHTML=`
+    <summary style="cursor:pointer;line-height:44px;color:var(--gold)">Survival simulation</summary>
+    <small>Edits affect the current game and its autosave. Scenarios reset conditions, weather and fires. Winter clears all loose firewood.</small>
+    <div style="display:grid;gap:8px;margin-block:10px">
+      <div class="row"><select id="scenario" aria-label="Test scenario"></select><button id="applyScenario">Apply</button></div>
+      <div class="row"><select id="locationTest" aria-label="Destination"></select><button id="relocateTest">Travel</button></div>
+      <div class="row"><select id="spawnItem" aria-label="Spawn item"></select><button id="spawn">Add one</button></div>
+      <div class="row"><select id="fireTest" aria-label="Fire"><option value="hearth">Hearth</option><option value="camp">Campfire</option></select>
+        <select id="testFlame" aria-label="Fire state">
+          <option value="0">Out</option><option value="1">Embers</option><option value="2">Kindling</option>
+          <option value="3">Burning</option><option value="4">Full</option>
+        </select><button id="applyFire">Set</button>
+      </div>
+      <button id="restoreWild">Restore all harvested resources</button>
+      <small id="testResult" role="status"></small>
+    </div>
+    ${stats.map(k=>
+      '<label>'+ (k==='rate'?'Depletion':k)+'<input type="range" id="sim-'+k+'" min="0" step="0.01" max="'+(k==='rate'?12:k==='insulation'?1:100)+'"><output></output></label>').join('')}
+    <label>Unlimited stamina<input id="unlimited" type="checkbox"></label>
+    <label>Invulnerable<input id="invulnerable" type="checkbox"></label>
+    <small id="diagnosis" style="display:block;white-space:pre-line;line-height:1.7;margin:8px 0"></small>
+    <button id="inspectSave">Inspect local save</button>
+    <pre id="testSave" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:32dvh;overflow:auto;font-size:12px;user-select:text"></pre>`
   $('openLab').after(details)
+  for(const input of details.querySelectorAll('input[type=range]'))(input as HTMLElement).style.touchAction='none'
+  details.querySelectorAll('select').forEach(select=>select.style.cssText='width:64%;min-width:0;padding:0 5px;font-size:14px')
+  function result(text:string){
+    $('testResult').textContent=text
+    play.events.changed()
+  }
+  const destinations:Record<string,()=>void>={
+    'Cabin door':()=>play.relocate(false),
+    'Campfire':()=>play.relocate(false,{x:2,z:1.5},Math.PI/2),
+    'Chopping block':()=>play.relocate(false,{x:-.28,z:-.31},Math.PI),
+    'Woodpile':()=>play.relocate(false,{x:.4,z:-5.09},-Math.PI/2),
+    'Standing timber':()=>play.relocate(false,{x:4,z:-2.75},Math.PI),
+    'Hearth':()=>indoor('fire'),
+    'Bed':()=>indoor('bed'),
+    'Chest':()=>indoor('chest')
+  }
+  function indoor(id:string){
+    const p=play.room.sites.find(s=>s.id===id)!.stand!
+    play.relocate(true,p,p.yaw)
+  }
+  function setFire(key:'hearth'|'camp',state:number){
+    const f=body[key]
+    extinguish(f)
+    if(state===1)f.embers=.8
+    if(state>=2)ignite(f)
+    if(state>=3){
+      for(let i=0;i<(state===3?2:5);i++)refuel(f)
+      f.intensity=state===3 ? .75 : 1
+    }
+  }
+  const scenarios:Record<string,()=>void>={
+    'Summer morning':()=>{applyPreset(env,'summer');env.setHour(8);env.temperature=19},
+    'Hungry & dehydrated':()=>{applyPreset(env,'summer');body.hunger=90;body.thirst=93},
+    'Cold & wet in autumn':()=>{
+      applyPreset(env,'mist');env.setWeather('downpour');env.setHour(17.5)
+      body.warmth=29;body.wetness=87
+    },
+    'Exhausted after work':()=>{applyPreset(env,'sunset');body.fatigue=94;body.stamina=0},
+    'Winter · clear wood':()=>{
+      applyPreset(env,'moon');indoor('fire')
+      setFire('hearth',2);body.warmth=46;body.indoorTemp=3
+      stores.pack.wood=stores.chest.wood=stores.pile=0
+    },
+    'Blizzard at the door':()=>{applyPreset(env,'blizzard');body.warmth=53;body.wetness=24},
+    'Recovery at the hearth':()=>{
+      applyPreset(env,'dusk');indoor('fire');setFire('hearth',4)
+      body.warmth=21;body.wetness=83;body.indoorTemp=17;body.health=74
+    }
+  }
+  for(const key of Object.keys(scenarios))$('scenario').append(new Option(key,key))
+  for(const key of Object.keys(destinations))$('locationTest').append(new Option(key,key))
+  for(const [key,item] of Object.entries(items))$('spawnItem').append(new Option(item.name,key))
+  $('applyScenario').onclick=()=>{
+    if(stores.pack.log)return result('Set the log on the block first.')
+    const scenario=field('scenario').value
+    Object.assign(body,new Survival(),{minutes:body.minutes,insulation:body.insulation})
+    play.relocate(false)
+    scenarios[scenario]()
+    if(!day.inside)body.indoorTemp=env.temperature+3
+    env.speed=.45
+    body.stamina=Math.min(body.stamina,body.maxStamina)
+    result('Applied · '+scenario)
+  }
+  $('relocateTest').onclick=()=>{
+    const place=field('locationTest').value
+    if(stores.pack.log&&place!=='Chopping block')return result('Travel to the chopping block with the log.')
+    destinations[place]()
+    result('At '+place)
+  }
+  $('spawn').onclick=()=>{
+    const key=field('spawnItem').value as Item
+    if(key==='log'&&day.inside)return result('Spawn logs outdoors.')
+    if(stores.canEquip(key)&&stores.pack[key])return result('Already in the pack.')
+    if(!stores.room(key))return result('No room in the pack.')
+    play.cancel(true)
+    if(stores.canEquip(key)&&stores.chest[key])return result(stores.transfer(key,1,false))
+    stores.pack[key]++
+    result(items[key].name+' × '+stores.pack[key]+' in pack')
+  }
+  $('applyFire').onclick=()=>{
+    play.cancel(true)
+    setFire(field('fireTest').value==='hearth'?'hearth':'camp',Number(field('testFlame').value))
+    result('Fire updated.')
+  }
+  $('restoreWild').onclick=()=>{
+    play.cancel(true)
+    for(const id of Object.keys(stores.records))delete stores.records[id]
+    play.wild.restore()
+    result('Restored trees, branches, berries and mushrooms.')
+  }
+  $('inspectSave').onclick=()=>{
+    const box=$('testSave')
+    box.hidden=!box.hidden
+    if(!box.hidden)box.textContent=save.inspect()
+    $('inspectSave').textContent=box.hidden?'Inspect local save':'Hide local save'
+  }
   const sliders=stats.map(k=>{
     const input=field('sim-'+k),output=input.nextElementSibling!
     input.oninput=()=>body[k]=input.valueAsNumber
@@ -18,12 +139,22 @@ export function diagnostics(day:Day){
       output.textContent=body[k].toFixed(k==='rate'||k==='insulation'?2:0)
     }
   })
-  for(const k of ['unlimited','invulnerable'] as const)field(k).onchange=()=>body[k]=field(k).checked
+  const flags=['unlimited','invulnerable'] as const
+  for(const k of flags)field(k).onchange=()=>body[k]=field(k).checked
   let stamp=-100
   return ()=>{
     if(!details.open||$('panel').hidden||performance.now()-stamp<90)return
     stamp=performance.now()
     for(const refresh of sliders)refresh()
-    $('diagnosis').textContent=body.thermal+' · Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2)+' · Interior '+Math.round(body.indoorTemp)+'°C · '+Math.floor(body.minutes)+' min survived'
+    for(const k of flags)field(k).checked=body[k]
+    const {x,z}=play.root.position
+    $('diagnosis').textContent=[
+      [body.thermal,body.danger].filter(Boolean).join(' · '),
+      'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
+      'Air '+Math.round(env.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
+      'Load '+stores.weight+' / '+stores.capacity+' kg',
+      'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel),
+      (day.inside?'Cabin':'Woods')+' · '+x.toFixed(2)+', '+z.toFixed(2)+' · '+Math.floor(body.minutes)+' min survived'
+    ].join('\n')
   }
 }

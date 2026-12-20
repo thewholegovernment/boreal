@@ -2,7 +2,7 @@
 
 ## Entry and frame
 
-Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and one region. All artwork is local. There is no service, account or persistence layer. The animation playground loads a separate local script and stylesheet on demand.
+Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and one region. All artwork is local. Versioned local saves are scoped to this browser and origin. No service or account is required. The animation playground loads a separate local script and stylesheet on demand.
 
 The frame advances simulation and renders the new state. Time is measured in seconds and capped at 0.1 per frame to prevent large jumps on tab changes. Travel subdivides into steps of at most 1/60 s. The player slows if sustained frame times exceed the cap. Position and velocity are separate from the animation rig. The rig receives actual distance travelled after collision resolution. `src/player.ts` builds tailored cross sections, hierarchical joints, a gait clock and a two-link solve per leg. The root is anchored to the walking surface.
 
@@ -64,3 +64,9 @@ The ordinary URL runs requestAnimationFrame. Appending `?test` exposes `window.b
 The survival entry creates one Day and its Environment. The legacy circuit is available via `?legacy` or the developer panel. Standard `?test` keeps exercising this circuit. Use `?test&survival` to step the playable world deterministically. Run `node tests/simulation.mjs` for simulation checks and `node tests/survival.mjs` against the preview server.
 
 `Survival.step` advances weather, calendar, indoor temperature, both fires, clothing moisture, body heat, needs and health together. Regular play spends 0.45 game minutes per second. Fast activities specify elapsed game minutes, with integration intervals of at most one minute and checks for danger between intervals. The caller must use the actual elapsed amount returned by step. Sprint and carry stamina during ordinary movement use real seconds so that day length can change independently. Concentrate balance changes in `src/survival/sim.ts`. Hunger, thirst and fatigue measure unmet need. All three rise toward 100. Stamina is bounded by the current physical condition.
+
+## Interactions and persistence
+
+`play.ts` owns approach, orientation and action playback. `activities.ts` defines requirements, work cost, clip and transfer cue per action. For new resources use the same ID on the site and its ledger entry. Run effects at one named Director cue or once on completion. Collision-aware approach routes are local to each target. Cancellation discards uncommitted effects. Sleep and cooking advance the same clock used for weather and burning fuel. `supplies.ts` owns the item catalog and capacity rules. Gear condition travels with each unique tool, even while stored.
+
+`save.ts` stores a versioned snapshot at `boreal.survival`. Save when state changes, on hiding the page and every 15 seconds of play. Keep the last living save on death and archive the previous snapshot locally when starting over. Snapshots contain the results of completed cues. The transient pose, camera, debug flags, time multiplier and action queue reset on resume. Load into the existing instances and restore the resource ledger in place. The test route uses a separate save key. When evolving the schema add migrations before shape validation and preserve old site IDs or migrate their ledger entries.

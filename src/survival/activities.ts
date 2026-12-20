@@ -61,7 +61,7 @@ export function activities(day:Day,hooks:Hooks){
       case 'chest':return [{id:'chest',name:'Open chest',effect:()=>{hooks.open('chest');return ''}}]
       case 'water':return [
         {id:'water',name:'Drink',clip:'drink-stream',cue:'sip',speed:1.25,effect:()=>{day.drink(true);return 'Drank fresh water'}},
-        {id:'fill',name:'Fill canteen',clip:'fill-canteen',cue:'lift',reason:tool('canteen','your canteen'),
+        {id:'fill',name:'Fill canteen',clip:'fill-canteen',cue:'lift',reason:tool('canteen','your canteen')||(!stores.fits(.25*(3-day.water))?'Make room in your satchel':undefined),
           effect:()=>{day.fill();return 'Canteen filled · Untreated'}}]
       case 'tree':return [{id:'chop',name:'Chop',clip:'chop',work:'labor',cue:'wood-impact',minutes:2,reason:axe,
         effect:()=>{hit();return site.disabled?'Timber falling':''}}]
@@ -77,7 +77,7 @@ export function activities(day:Day,hooks:Hooks){
       case 'berries':case 'branches':case 'mushrooms':{
         const branch=kind==='branches',n=branch?3:2
         return [{id:kind,name:branch?'Gather kindling':'Gather',clip:branch?'pick-branches':kind==='berries'?'pick-berries':'pick-mushroom',
-          cue:branch?'Lift fork':'pluck',reason:room(kind,n)||(branch?room('tinder'):undefined),
+          cue:branch?'Lift fork':'pluck',reason:branch&&!stores.fits(n*stores.amount(kind)+stores.amount('tinder'))?'Make room in your satchel':room(kind,n),
           effect:()=>{
             hit();pack[kind]+=n
             if(branch)pack.tinder++

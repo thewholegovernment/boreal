@@ -1,3 +1,4 @@
+import {continueChecks} from './continue.mjs'
 import {chores} from './chores.mjs'
 import {chromium} from 'playwright-core'
 import {strict as assert} from 'node:assert'
@@ -41,6 +42,7 @@ try{
  })
  if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/autumn.jpg'})
  await chores(page)
+ await continueChecks(page)
  assert.deepEqual(errors,[])
  console.log('Survival movement, clock, fatigue, pause and cold idle passed')
 }finally{await browser.close()}

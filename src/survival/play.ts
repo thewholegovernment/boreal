@@ -37,6 +37,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let committed=false,elapsed=0,fraction=0
   let phase:'approach'|'prepare'|'work'|'rise'|'done'='done'
   const events={open:(_screen:'sleep'|'chest')=>{},changed:()=>{}}
+  let coat=stores.equipped.coat
   const tools=activities(day,{
     harvest:site=>{wild.hit(site,root.rotation.y);w.invalidate()},
     open:screen=>events.open(screen),enter:inside=>relocate(inside)
@@ -78,6 +79,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   }
   function start(choice:Choice,target?:Site){
     if(body.cause||request||target?.disabled)return false
+    if(!target&&stores.pack.log){message('Place the log on the chopping block first');return false}
     if(choice.reason){message(choice.reason);return false}
     if(target?.kind==='block')target={...target,stand:{x:-.28,z:-1.55+(stores.round?1.195:.70),yaw:pi}}
     const path=target?approach(pos,target,day.inside?room.open:nav.open):[]
@@ -165,6 +167,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   }
   function advance(dt:number,vx:number,vz:number){
     wild.advance(dt)
+    if(coat!==stores.equipped.coat){
+      coat=stores.equipped.coat
+      body.insulation=coat?.65:.17
+    }
+    w.player.bag.visible=!!stores.equipped.satchel
     const fire=day.inside?room.sites.find(s=>s.kind==='fire')!:yard[2]
     day.fireDistance=Math.hypot(pos.x-fire.x,pos.z-fire.z)
     const speed=Math.hypot(vx,vz),haul=stores.pack.log>0
@@ -183,7 +190,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       }
     }else day.advance(dt,active)
     if(body.cause){cancel(true);return}
-    motion.update(dt,vx,vz,day.inside?flat:floor,body,env,day.inside,haul?'log':stores.pack.wood>=4?'firewood':undefined)
+    motion.update(dt,vx,vz,day.inside?flat:floor,body,env,day.inside,haul?'log':stores.equipped.axe?'axe':stores.pack.wood>=4?'firewood':undefined)
     if(request)elapsed+=dt
   }
   function draw(t:number,camera:T.OrthographicCamera){

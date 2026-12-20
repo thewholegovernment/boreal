@@ -1,4 +1,5 @@
 import type {Lab} from './animation/lab'
+import {journal} from './survival/save'
 import {Day} from './survival/day'
 import {diagnostics} from './survival/diagnostics'
 import {fieldKit} from './survival/field'
@@ -82,8 +83,9 @@ function boot(){
  field('quality').onchange=()=>preset(field('quality').value as Quality)
  field('scale').oninput=resize
  const environment=legacy?new Environment():day.env
- const inspect=legacy?undefined:diagnostics(day)
- const ui=play?fieldKit(day,play,input.show):undefined
+ const saves=play?journal(day,play):undefined
+ const inspect=play&&saves?diagnostics(day,play,saves):undefined
+ const ui=play&&saves?fieldKit(day,play,saves,input.show):undefined
  if(!legacy){
    w.wood.forEach(o=>o.visible=false)
    for(const id of ['tasks','keys','light'])$(id).hidden=true
@@ -137,8 +139,8 @@ function boot(){
    const v=input.direction().rotateAround(origin,-yaw)
    if(!legacy&&!free.checked){
      if(!s.canRun||day.inside||day.stores.pack.log)v.clampLength(0,2.25)
-     if(day.stores.pack.log)v.multiplyScalar(.68)
-     v.multiplyScalar(s.speedFactor)
+     if(day.stores.pack.log)v.multiplyScalar(.85)
+     v.multiplyScalar(s.speedFactor*day.stores.slow)
    }
    const lastX=player.x,lastZ=player.z
    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
@@ -177,6 +179,7 @@ function boot(){
    zoom=T.MathUtils.damp(zoom,goalZoom,9,dt)
    if(legacy)environment.advance(dt)
    else {
+     saves?.tick(dt)
      ui?.update()
    }
  }
@@ -207,7 +210,7 @@ function boot(){
      input.show()
      main.hidden=true
      lab=new Lab({world:scene,renderer,player:w.player.root,
-       render:(camera,center)=>w.render(elapsed,environment,camera,center,quality),
+       render:(camera,center)=>w.render(elapsed,environment,camera,center,quality,legacy?undefined:day),
        leave(){
          lab=undefined;main.hidden=false;w.invalidate()
          input.show();last=performance.now()
@@ -218,6 +221,10 @@ function boot(){
    main.hidden=false;w.player.root.visible=true;message('Animation library unavailable. Try reloading.');console.error(err)
  })
  jump('Cabin')
+ if(ui){
+   if(test&&!query.has('title'))saves?.begin()
+   else ui.open('title')
+ }
  let last=performance.now(),frames=0,stamp=last
  function frame(now:number){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
@@ -232,7 +239,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{day,play,player,ui,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{day,play,player,ui,saves,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)

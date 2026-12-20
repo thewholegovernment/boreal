@@ -61,6 +61,10 @@ export async function chores(page){
    check(day.stores.pile===7&&pack.wood===2,'Store firewood')
    doWork(pile,'take')
    check(day.stores.pile===6&&pack.wood===3,'Take firewood')
+   play.relocate(false,{x:12,z:1.8})
+   const stream=play.nearby().find(t=>t.kind==='water')
+   doWork(stream,'water')
+   doWork(stream,'fill')
    play.relocate(false,{x:-3.08,z:.35})
    doWork(find('door'),'door')
    check(day.inside,'Not in cabin')
@@ -71,10 +75,10 @@ export async function chores(page){
    check(day.fire.fuel>0&&pack.tinder===2,'Light')
    doWork(fire,'fuel')
    check(day.fire.fuel>100&&pack.wood===2,'Fuel')
-   day.fill()
+   check(!day.boiled&&day.water===3,'Untreated water')
    doWork(fire,'boil')
    check(day.boiled,'Boil')
-   pack.raw++;day.stores.chest.raw--
+   day.stores.transfer('raw',1,false)
    doWork(fire,'cook')
    check(pack.cooked===1&&!pack.raw,'Cook')
    day.body.hunger=67
