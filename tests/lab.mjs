@@ -151,6 +151,30 @@ async function checkPlayback(){
   assert(changes>50,'Scrubbing should change the pose on screen')
 }
 
+async function checkSequence(){
+  await library()
+  await page.fill('#lab-search','rifle')
+  assert.equal(await page.textContent('#lab-all'),'▶ Play 14')
+  await click('#lab-all')
+  const played=await page.evaluate(()=>{
+    const {lab}=window.boreal,ids=[]
+    for(let i=0;i<14;i++){
+      ids.push(lab.clip.id)
+      lab.tick(lab.clip.duration+.01)
+    }
+    return ids
+  })
+  assert.equal(new Set(played).size,14)
+  assert(played.includes('gun-reload')&&!(await lab()).playing)
+  if(await page.isHidden('#lab-desk'))await click('#lab-settings')
+  await page.selectOption('#lab-gear','long-gun')
+  await click('#lab-rifle')
+  assert.equal((await lab()).id,'gun-carry')
+  await library()
+  await page.selectOption('#lab-category','')
+  await click(clip('stand'))
+}
+
 async function checkEvents(){
   await library()
   await page.fill('#lab-search','wood-impact')
@@ -257,6 +281,7 @@ try{
   await capture('studio')
   await checkLibrary()
   await checkPlayback()
+  await checkSequence()
   await checkEvents()
   await checkCamera()
   assert.deepEqual(await game(),before,'Previewing clips cannot advance gameplay')

@@ -49,7 +49,10 @@ const layout=`
     </div>
     <div class="lab-catalogue"><h2>Animation lab</h2><output id="lab-count"></output></div>
     <div class="lab-query">${icon('search')}<input type="search" placeholder="Find a motion" id="lab-search" aria-label="Search motions" autocomplete="off" spellcheck="false"></div>
-    <select id="lab-category" aria-label="Category"><option value="">All categories</option></select>
+    <div class="lab-filter">
+      <select id="lab-category" aria-label="Category"><option value="">All categories</option></select>
+      <button id="lab-all" title="Play matching motions once with automatic equipment"></button>
+    </div>
     <div id="lab-actions"></div>
   </aside>
   <aside id="lab-desk" aria-label="Camera and equipment">
@@ -64,6 +67,7 @@ const layout=`
     <div class="lab-caption lab-divider">Character</div>
     <label for="lab-gear">Equipment</label>
     <select id="lab-gear"></select>
+    <button id="lab-rifle" hidden>Play all rifle motions</button>
     ${toggle('blend','Blend transitions','Blend the current pose into the next motion')}
     ${toggle('debug','Skeleton & targets','Show joints and pose targets')}
     <label for="lab-jump">Inspect event</label>
@@ -209,6 +213,19 @@ export function controls(lab:Lab) {
     const selected=rows.get(lab.clip.id)
     if(selected && library)selected.scrollIntoView({block:'nearest'})
   }
+  const all=el<HTMLButtonElement>('all'),rifle=el('rifle')
+  function playResults(){
+    lab.sequence([...rows.keys()])
+    if(small.matches)dismiss()
+    refresh()
+  }
+  all.onclick=playResults
+  rifle.onclick=()=>{
+    category.value='Flintlock'
+    search.value=''
+    catalogue()
+    playResults()
+  }
   function catalogue(){
     rows.clear()
     const words=search.value.toLowerCase().trim().split(/\s+/)
@@ -216,7 +233,7 @@ export function controls(lab:Lab) {
     for(const [name,clips] of groups){
       if(category.value && category.value!==name)continue
       const matches=clips.filter(c=>{
-        const text=[c.name,c.category,c.id,...(c.events??[]).map(e=>e.name)].join(' ').toLowerCase()
+        const text=[c.name,c.category,c.id,c.category==='Flintlock'?'rifle long gun':'',...(c.events??[]).map(e=>e.name)].join(' ').toLowerCase()
         return words.every(word=>text.includes(word))
       })
       if(!matches.length)continue
@@ -251,6 +268,8 @@ export function controls(lab:Lab) {
       clear.onclick=()=>{search.value=category.value='';catalogue();revealSelection()}
       list.append(none,clear)
     }
+    all.disabled=!rows.size
+    all.textContent='▶ Play '+rows.size
     actions.replaceChildren(list);actions.scrollTop=0
     write(el('count'),rows.size===lab.clips.length?rows.size+' motions':rows.size+' of '+lab.clips.length)
   }
@@ -261,7 +280,7 @@ export function controls(lab:Lab) {
   }
   for(const name of lab.gear){
     const label=name.replace(/[-_]/g,' ').replace(/^./,c=>c.toUpperCase())
-    gear.add(new Option(label,name))
+    gear.add(new Option(name==='long-gun'?'Long gun (rifle)':label,name))
   }
   gear.onchange=()=>{lab.equip(gear.value);refresh()}
   for(const v of [.1,.25,.5,.75,1,1.25,1.5,2])speed.add(new Option(v+'×',String(v)))
@@ -384,7 +403,7 @@ export function controls(lab:Lab) {
       rows.get(active)?.setAttribute('aria-current','false')
       active=lab.clip.id
       rows.get(active)?.setAttribute('aria-current','true')
-      write(kind,lab.clip.category);write(title,lab.clip.name)
+      write(title,lab.clip.name)
       const cues=lab.clip.events??[]
       jump.disabled=!cues.length
       jump.replaceChildren(new Option(cues.length?'Jump to cue':'No events',''))
@@ -410,7 +429,10 @@ export function controls(lab:Lab) {
     write(stats,lab.stats);write(miniStats,lab.stats);write(event,lab.event)
     write(elapsed,timeText(lab.time))
     range(time,lab.time)
-    if(lab.loop)lab.nextClip=''
+    if(lab.loop&&lab.total+lab.queue.length)lab.nextClip=''
+    const progress=lab.total?(lab.total-lab.queue.length)+' / '+lab.total+' · ':''
+    write(kind,progress+lab.clip.category)
+    if(rifle.hidden===(lab.equipment==='long-gun'))rifle.hidden=lab.equipment!=='long-gun'
     if(follow.value!==lab.nextClip)follow.value=lab.nextClip
     if(gear.value!==lab.equipment)gear.value=lab.equipment
     if(Number(speed.value)!==lab.speed)speed.value=String(lab.speed)

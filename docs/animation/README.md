@@ -6,6 +6,7 @@
 
 Open **Menu → Developer → Animation playground**. On a keyboard the backtick opens Developer directly. The left drawer groups motions and filters names and IDs. The right drawer controls camera, equipment, blending and joint visualization. In landscape on smaller screens use the library and sliders icons in the top bar.
 
+- To watch a sequence, filter the library and press **▶ Play** beside the category selector. Search **rifle** for all 14 flintlock motions or choose **Long gun (rifle)** under Equipment and tap **Play all rifle motions**. Playback uses automatic equipment and runs each match once in library order. The heading shows progress. Choose an individual clip to leave the sequence.
 - Drag the stage to orbit, pinch or scroll to zoom. **Gameplay** restores ordinary camera scale and pitch. **Close-up** restores the inspection framing.
 - Switch between the lit **Studio** and the **Woodland** at your current location. Find level, open ground when assessing a furniture pose. Hills can raise the woodland camera for visibility.
 - Press Space to pause or play. Drag the playhead or step with the arrow buttons in 1/30 second increments. Change speed and loop independently. Select another clip with blending enabled to study transitions.

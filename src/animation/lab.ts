@@ -42,7 +42,21 @@ export class Lab extends Director {
   equipment='Auto'
   stats=''
   blend=true
-  nextClip=''
+  queue:string[]=[]
+  total=0
+  get nextClip(){return this.queue[0]??''}
+  set nextClip(id:string){
+    this.queue=id?[id]:[]
+    this.total=0
+  }
+  sequence(ids:string[]){
+    if(!ids.length)return
+    this.equipment='Auto'
+    this.choose(ids[0])
+    this.queue=ids.slice(1)
+    this.total=ids.length
+    this.loop=false
+  }
   debug=false
   woodland=false
   angle=52
@@ -72,8 +86,11 @@ export class Lab extends Director {
   }
   viewport(x:number,y:number,width:number,height:number){this.rect=[x,y,width,height]}
   choose(id:string){
-    const framed=this.angle===(this.clip.view??52)&&this.zoom!==1
     this.nextClip=''
+    this.loadClip(id)
+  }
+  private loadClip(id:string){
+    const framed=this.angle===(this.clip.view??52)&&this.zoom!==1
     this.start({action:id,equipment:this.equipment,speed:this.speed},this.blend?.28:0)
     if(framed)this.angle=this.clip.view??52
   }
@@ -86,7 +103,10 @@ export class Lab extends Director {
   tick(dt:number){
     const active=this.playing
     this.advance(dt)
-    if(active&&!this.playing&&this.nextClip)this.choose(this.nextClip)
+    if(active&&!this.playing&&this.queue.length){
+      this.loadClip(this.queue.shift()!)
+      if(this.total)this.loop=false
+    }
     this.ui.refresh()
   }
   private skeleton(p:Pose){
