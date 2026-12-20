@@ -72,8 +72,10 @@ export class Lab extends Director {
   }
   viewport(x:number,y:number,width:number,height:number){this.rect=[x,y,width,height]}
   choose(id:string){
+    const framed=this.angle===(this.clip.view??52)&&this.zoom!==1
     this.nextClip=''
     this.start({action:id,equipment:this.equipment,speed:this.speed},this.blend?.28:0)
+    if(framed)this.angle=this.clip.view??52
   }
   equip(id:string){
     const {time,playing,loop}=this

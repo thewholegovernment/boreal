@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {createPlayer} from '../player'
 import type {Pose,V} from './types'
+import {elbowR,elbowL} from './motion'
 
 export type Rig=ReturnType<typeof createPlayer>
 const a=new T.Vector3(),b=a.clone(),pole=a.clone(),line=a.clone(),joint=a.clone()
@@ -42,7 +43,6 @@ function limb(first:T.Group,second:T.Group,parent:T.Quaternion,end:V,hint:V,leng
   first.quaternion.copy(parent).invert().multiply(q)
   second.quaternion.copy(q).invert().multiply(q2)
 }
-const elbowR:V=[-.78,-.86,-.55],elbowL:V=[.78,-.86,-.55]
 export function solve(player:Rig,p:Pose){
   const {pelvis,body,head,tail,bag}=player
   pelvis.position.fromArray(p.pelvis)

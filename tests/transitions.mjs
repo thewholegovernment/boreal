@@ -85,3 +85,17 @@ for(const chain of chains){
 }
 console.log('World socket and hand-offs',checks,'grips, peak error',(worst*1000).toFixed(2),'mm',where)
 assert(worst<.003)
+
+// Construct every demonstration model without a browser. A bad builder
+// should fail here even when the corresponding action is deep in a drawer.
+for(const [id,buildProp] of Object.entries(models)){
+  const object=new Group()
+  buildProp(object)
+  assert(object.children.length,'Empty prop '+id)
+  object.updateMatrixWorld(true)
+  object.traverse(node=>{
+    assert(node.matrixWorld.elements.every(Number.isFinite),'Bad matrix '+id)
+    if(node.geometry)assert(node.geometry.attributes.position.array.every(Number.isFinite),'Bad vertices '+id)
+  })
+}
+console.log(Object.keys(models).length,'model builders passed')

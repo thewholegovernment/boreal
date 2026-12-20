@@ -1,12 +1,16 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Full-resolution gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A short, single-player wilderness walk made with TypeScript, Three.js, WebGL 2 and Vite. All of the meshes, materials, textures and animation come from code in this repository.
 
 ![The cabin during a December snowfall at dusk](docs/seasons/winter-dusk.png)
 
 Gather three wood bundles tied with yellow cord. Take the bridge east of the fire, follow the red cloth on the stone cairns uphill, then find the cabin again. You can also follow the water upstream to the falls or explore the western forest loops. Beyond the trail, look for the western fen, the old pine stand, the burn scar and the northern lake. The woods are open to exploration. Time passes without a deadline. Reloading starts a fresh walk in late summer.
+
+## Animation playground
+
+Choose **Menu → Developer → Animation playground** or open Developer with the backtick key. Search the [catalog](docs/animation/catalog.md) for “split firewood” and pause on **wood-impact** using **Inspect event**. Drag around the actor or switch to **Woodland**. The regular walk pauses and resumes on exit. See the [illustrated guide](docs/animation) for playback controls, contact sheets and animation authoring.
 
 ## Controls
 
@@ -71,7 +75,7 @@ Use `OUT=docs/seasons node tests/play.mjs summer,Cabin,summer winter-dusk,Cabin,
 
 ## Pages
 
-The [workflow](.github/workflows/pages.yml) installs locked dependencies on Node 22, type-checks, builds and publishes only `dist` on pushes to main. After deployment it opens the published URL in Chromium, checks rendered pixels and plays the touch and keyboard tests. For a new repository, enable Actions and select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Push to main or choose **Actions → Publish Boreal → Run workflow**. Check build, deploy and verify separately. The target here is `https://thewholegovernment.github.io/boreal/`.
+The [workflow](.github/workflows/pages.yml) installs locked dependencies on Node 22, type-checks, builds and publishes only `dist` on pushes to main. After deployment it opens the published URL in Chromium, checks rendered pixels, plays the touch and keyboard tests and checks the animation playground. For a new repository, enable Actions and select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Push to main or choose **Actions → Publish Boreal → Run workflow**. Check build, deploy and verify separately. The target here is `https://thewholegovernment.github.io/boreal/`.
 
 ## Original prototype captures
 

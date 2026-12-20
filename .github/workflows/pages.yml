@@ -21,6 +21,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Verify animation poses, handoffs and catalog
+        run: |
+          node tests/director.mjs
+          node tests/rig.mjs --summary
+          node tests/transitions.mjs
+          node tests/catalog.mjs
+          git diff --exit-code -- docs/animation/catalog.md
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -49,11 +56,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check published WebGL scene and objectives
+      - name: Check published WebGL scene, objectives and animation lab
         env:
           URL: ${{ needs.deploy.outputs.site }}
           CHROME: /usr/bin/google-chrome
           W: 844
           H: 390
           MOBILE: 1
-        run: npm test
+        run: |
+          npm test
+          node tests/lab.mjs

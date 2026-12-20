@@ -76,6 +76,8 @@ The cabin returns obstacle rectangles with centres `x, z` and full dimensions `w
 
 `Tailor.loft(dye, rings, folds, sides)` shapes the linen shirt, rust waistcoat, trousers, boots, face and hair. Each elliptical ring is `[height, xRadius, zRadius, zOffset, xOffset, brightness]`. The last three fields are optional. `band()` adds narrow details such as straps. Attach new pieces to the appropriate joint with `stitch()`. The rig animates rigid parts with overlapping cuffs and hems. Check joins at full stride and on slopes after changing proportions.
 
+The [animation catalog](docs/animation/catalog.md) lists props by action, including period tools, clothing work, furniture, farm animals and field dressing models. [Equipment authoring](docs/animation#creating-compatible-equipment) explains grip and placement conventions. Build one model per tool, store the grips in local space and reuse it across poses. The demonstration assets stay in the on-demand lab bundle.
+
 ## Trail craft, light and weather
 
 `waymarks(scene, sites, ground)` uses X, Z and scale from each cairn record. Keep the stake inside its stone footprint. Update the cloth with `(seconds, environment)` for wind and rain. `trailWork(scene, trail, ground)` embeds shallow split risers and pegs on ascending segments. Supply an uphill path. Keep risers shallow enough for the underlying terrain to remain the walking surface.

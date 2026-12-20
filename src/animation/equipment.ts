@@ -5,6 +5,8 @@ import {grips,point,put} from './motion'
 // still own the pose, supporting hand and all transfers in Auto mode.
 type Fit={grip:V,rotation:V,left?:V,anchor?:(pose:Pose)=>V}
 const fit:Record<string,Fit>={
+  lantern:{grip:[0,0,0],rotation:[0,0,0]},
+  'farm-pail':{grip:[0,.452,0],rotation:[0,1.571,0],anchor:p=>point(p.pelvis,p.body,[-.45,-.059,.142])},
   axe:{grip:[0,-.396,-.164],rotation:[.5,0,.11]},
   hatchet:{grip:[0,-.26,-.164],rotation:[.5,0,.11]},
   'mess-cup':{grip:[-.121,-.068,.064],rotation:[0,-1.6,0]},
@@ -14,7 +16,7 @@ const fit:Record<string,Fit>={
     anchor:p=>point(p.pelvis,p.body,[-.215,.121,.342])
   }
 }
-const paired=new Set(['flint-rod','gun-flash','gun-smoke'])
+const paired=new Set(['candle-light','wick-smoke','pail-water','taper-tip','flint-rod','gun-flash','gun-smoke'])
 export const gear=['Auto','None','stick','satchel','crate',...Object.keys(fit)]
 
 export function equip(p:Pose,id:string){

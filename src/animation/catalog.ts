@@ -1,3 +1,11 @@
+import * as exertion from './exertion'
+import * as lantern from './lantern'
+import * as objects from './objects'
+import * as gestures from './gestures'
+import * as dairy from './dairy'
+import * as farm from './farm'
+import * as textile from './textile'
+import * as workshop from './workshop'
 import * as animals from './animals'
 import * as fish from './fish'
 import * as pelts from './pelts'
@@ -41,6 +49,20 @@ for(const from of ['sit','bench','edge','lie'] as const){
     sample(p,t){rise(p,from,t);if(support[from])put(p,support[from]!,[0,0,-.26])}
   })
 }
-export const clips:Clip[]=[...poses,...animals.actions,...fish.actions,...pelts.actions,...traps.actions,...reload.actions,...gun.actions,...rest.actions,...cooking.actions,...meals.actions,...warmth.actions,...timber.actions,...axe.actions]
-export const models:Record<string,Builder>={...foundations,...animals.props,...fish.props,...pelts.props,...traps.props,...reload.props,...gun.props,...rest.props,...cooking.props,...meals.props,...warmth.props,...timber.props,...axe.props}
+// One registration per family keeps the gallery and live library in sync.
+const library:{actions:Clip[],props:Record<string,Builder>}[]=[
+  axe,timber,warmth,cooking,meals,rest,
+  gun,reload,traps,animals,pelts,fish,
+  textile,workshop,farm,dairy,objects,lantern,
+  gestures,exertion
+]
+export const clips:Clip[]=[...poses]
+export const models:Record<string,Builder>={...foundations}
+for(const family of library){
+  clips.push(...family.actions)
+  for(const [id,builder] of Object.entries(family.props)){
+    if(Object.hasOwn(models,id))throw Error('Duplicate model '+id)
+    models[id]=builder
+  }
+}
 export {gear} from './equipment'

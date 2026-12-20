@@ -2,11 +2,17 @@
 
 ## Entry and frame
 
-Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and one region. All artwork is local. There is no service, runtime asset fetch, account or persistence layer.
+Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and one region. All artwork is local. There is no service, account or persistence layer. The animation playground loads a separate local script and stylesheet on demand.
 
 The frame advances simulation and renders the new state. Time is measured in seconds and capped at 0.1 per frame to prevent large jumps on tab changes. Travel subdivides into steps of at most 1/60 s. The player slows if sustained frame times exceed the cap. Position and velocity are separate from the animation rig. The rig receives actual distance travelled after collision resolution. `src/player.ts` builds tailored cross sections, hierarchical joints, a gait clock and a two-link solve per leg. The root is anchored to the walking surface.
 
 `src/input.ts` maps keys, wheel, joystick, pinch and independent action touches into movement and actions. The joystick captures its own pointer. The collect button accepts a second pointer without waiting for a synthetic click. The movement vector is rotated through the negative camera yaw. Focus loss clears held input. Running is a hold on keyboard and a toggle with the stick.
+
+## Animation playback
+
+Opening the [animation playground](docs/animation) pauses the main loop's world step. The same renderer presents a second instance of the traveller on a studio stage or in the paused woodland. The original character is hidden until the lab returns control. Its pose, goals, weather and gameplay camera remain intact. Closing the lab disposes the inspection geometry, lights and controls. It invalidates the world shadow cache for the first resumed frame.
+
+`Director` in `src/animation/director.ts` samples the current clip, blends the previous pose during a transition and emits timed cues. `rig.ts` solves limbs after tool transforms produce hand targets. The [catalog](docs/animation/catalog.md) lists actions, stances, props, durations and cue names. The controller has no dependencies on survival or resource logic.
 
 ## World contract
 

@@ -57,9 +57,9 @@ for (const clip of clips) {
     }
   }
   const modelsUsed = [...related].sort().map(code).join(', ')
-  const markers = events.map(e => code(e.name) + ' ' + e.at).join(', ')
+  const markers = events.map(e => code(e.name) + ' ' + Number(e.at.toFixed(6))).join(', ')
   if (!groups.has(category)) groups.set(category, [])
-  groups.get(category).push([code(id), plain(name), code(stance), duration, plain(mode), modelsUsed || '—', markers || '—'])
+  groups.get(category).push([code(id), plain(name), code(stance), Number(duration.toFixed(4)), plain(mode), modelsUsed || '—', markers || '—'])
 }
 
 const totals = `${clips.length} clips in ${groups.size} categories, ${props.size} distinct props and ${cues} event cues`

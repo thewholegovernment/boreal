@@ -30,9 +30,12 @@ export function grips(p:Pose){
     if(item.l)p.left=point(item.pos,item.rot,item.l)
   }
 }
+export const elbowR:V=[-.78,-.86,-.55],elbowL:V=[.78,-.86,-.55]
 const joints=['pelvis','body','head','right','left','footR','footL','bootR','bootL','kneeR','kneeL'] as const
 const qA=new T.Quaternion(),qB=new T.Quaternion()
 export function blend(p:Pose,from:Pose,k:number){
+  p.elbowR=lerp(from.elbowR??elbowR,p.elbowR??elbowR,k)
+  p.elbowL=lerp(from.elbowL??elbowL,p.elbowL??elbowL,k)
   for(const joint of joints)p[joint]=lerp(from[joint],p[joint],k)
   for(const item of p.props){
     const prev=from.props.find(a=>a.key===item.key&&a.id===item.id)

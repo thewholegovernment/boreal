@@ -6,6 +6,8 @@ The northern wilderness now extends well beyond the original homestead, mixed wo
 
 The strongest composition is [the clearing at dusk](docs/screens/dusk.png). Window light and fire form a pair of warm anchors around the figure. The traveller’s pale sleeves still read against the ground. In the [lookout view](docs/screens/lookout.png), the same cabin, fire and bridge establish how far the traveller has climbed. The [forest](docs/screens/woodland.png) gets its depth from overlapping sprays of leaves and needles, varied heights and a darker floor under the trees. The local foliage cutaway preserves a small walking corridor through that density.
 
+The [animation library](docs/animation) is available in Developer. The studio stages chores, hunting, rest and reactions independently of game state. Use its joint and interaction markers to check new clothing and tools against a range of poses. Before connecting actions to gameplay, check target alignment on slopes, safe interruptions, handedness and clothing clearance on a physical phone. Keep event consumers outside the rig.
+
 ## Original visual review and changes
 
 Early camera tests compared a 35° view from the opposite side of the cabin, a 43° oblique view and a steep 52° view. The first crowded the door with trees, the last flattened the façade. The default settles near 40°. The actual clearance from roofs, trees and hills matters more than one pitch everywhere. Iteration on the scene included the following passes after the initial playthrough.

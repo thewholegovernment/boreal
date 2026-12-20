@@ -1,7 +1,7 @@
 import type {Group} from 'three'
 export type V=[number,number,number]
 export type Stance='stand'|'crouch'|'kneel'|'knees'|'sit'|'bench'|'edge'|'lie'|'sleep'|'walk'|'run'|'sneak'|'stalk'|'wade'|'snow'|'laden'|'tired'|'limp'
-export type Prop={id:string,key:string,pos:V,rot:V,r?:V,l?:V,scale?:V}
+export type Prop={id:string,key:string,pos:V,rot:V,r?:V,l?:V,scale?:V,illumination?:number}
 export interface Pose {
   pelvis:V; body:V; head:V; right:V; left:V; footR:V; footL:V
   bootR:V; bootL:V; kneeR:V; kneeL:V
@@ -34,6 +34,7 @@ export interface Clip {
   breaks?:number[]
   focus?:V
   zoom?:number
+  view?:number
   equipment?:string
   entry?:string
   exit?:string

@@ -289,7 +289,7 @@ export function controls(lab:Lab) {
     lab.angle=24;lab.pitch=40;lab.zoom=1;refresh()
   }
   el('reset').onclick=reset
-  el('closeup').onclick=()=>{Object.assign(lab,initial);refresh()}
+  el('closeup').onclick=()=>{Object.assign(lab,initial);lab.angle=lab.clip.view??initial.angle;refresh()}
   const sliders=(['angle','pitch','zoom'] as const).map(key=>{
     const node=input(key),read=el(key+'-read')
     node.oninput=()=>{lab[key]=Number(node.value);refresh()}

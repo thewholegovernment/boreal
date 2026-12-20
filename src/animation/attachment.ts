@@ -42,6 +42,10 @@ export function attachments(root:T.Group,builders:Record<string,Builder>){
       if(!item.parent)root.add(item)
       active.push(item)
       item.visible=true;item.position.fromArray(prop.pos);item.rotation.set(...prop.rot)
+      if(prop.illumination!==undefined){
+        const light=item.getObjectByProperty("isPointLight",true) as T.PointLight|undefined
+        if(light)light.intensity=prop.illumination
+      }
       if(prop.scale)item.scale.fromArray(prop.scale)
       else item.scale.setScalar(1)
     }
