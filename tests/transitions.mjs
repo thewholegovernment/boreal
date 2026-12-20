@@ -68,7 +68,7 @@ for(const chain of chains){
       solve(player,p);show(p)
       stage.updateMatrixWorld(true)
       for(const [index,leg] of player.legs.entries()){
-        const wrist=leg.elbow.localToWorld(new Vector3(0,-.336,0))
+        const wrist=leg.grip.getWorldPosition(new Vector3())
         for(const item of p.props){
           const grip=index===0?item.r:item.l
           if(!grip)continue

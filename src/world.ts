@@ -44,7 +44,7 @@ export function world(scene:T.Scene){
     contact.position.y=.035;w.add(contact)
     scene.add(w);return w
   })
-  const player=createPlayer(scene)
+  const player=createPlayer(scene,false)
   const wind=forest(scene,trees)
   const stoneMeshes=new T.Group()
   const stone=rocks(stoneMeshes,stones)

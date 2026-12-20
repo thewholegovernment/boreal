@@ -28,7 +28,7 @@ const { Scene, Vector3, Quaternion, Euler } = await import('three')
 const player = createPlayer(new Scene())
 player.root.rotation.y = 0
 const joints = [player.pelvis,player.body,player.head,...player.legs.flatMap(
-  l => [l.hip,l.knee,l.heel,l.shoulder,l.elbow]
+  l => [l.hip,l.knee,l.heel,l.shoulder,l.elbow,l.wrist]
 )]
 const restShoulders = player.legs.map(l => l.shoulder.position.clone())
 const world = node => new Vector3().setFromMatrixPosition(node.matrixWorld)
@@ -68,6 +68,7 @@ function check(clip) {
   const tools = new Map()
   let samples=0, contacts=0, t, seam=0, angle=0, start
   const failure = new Set()
+  let maxBend=0
   function peak(key, value, part) {
     assert(Number.isFinite(value), 'Nonfinite '+key)
     if(value>maxima[key]){
@@ -110,11 +111,15 @@ function check(clip) {
       for(const [i,leg] of player.legs.entries()){
         const side=i===0?'R':'L'
         const shoulder=world(leg.shoulder), elbow=world(leg.elbow)
-        const hand=new Vector3(0,-.336,0).applyMatrix4(leg.elbow.matrixWorld)
+        const wrist=world(leg.wrist), hand=world(leg.grip)
         const hip=world(leg.hip), knee=world(leg.knee), ankle=world(leg.heel)
         hands.push(hand)
         peak('bone',Math.abs(shoulder.distanceTo(elbow)-.313),side+' upper arm')
-        peak('bone',Math.abs(elbow.distanceTo(hand)-.336),side+' forearm')
+        peak('bone',Math.abs(elbow.distanceTo(wrist)-.263),side+' forearm')
+        peak('bone',Math.abs(wrist.distanceTo(hand)-.073),side+' palm')
+        const bend=wrist.clone().sub(elbow).angleTo(hand.clone().sub(wrist))
+        assert(bend<.821,'excess wrist flexion')
+        if(i===0)maxBend=Math.max(maxBend,bend)
         peak('bone',Math.abs(hip.distanceTo(knee)-.443),side+' thigh')
         peak('bone',Math.abs(knee.distanceTo(ankle)-.443),side+' shin')
         peak('shoulder',leg.shoulder.position.distanceTo(restShoulders[i]),side)
@@ -162,6 +167,9 @@ function check(clip) {
     }
   }catch(error){
     failure.add('t='+phase(t)+' '+error.message)
+  }
+  if(['chop','split','trim','skin-deer','skin-hare','fish-clean','cook-cut'].includes(clip.id)){
+    if(maxBend<.25)failure.add('rigid tool wrist')
   }
   if(maxima.bone>1e-6)failure.add('bone length')
   if(maxima.shoulder>.070001)failure.add('shoulder translation')

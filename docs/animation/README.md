@@ -1,5 +1,7 @@
 # Boreal animation playground
 
+[Wrist study · axe](wrist-axe.png) · [Hatchet and knife](wrist-blades.png)
+
 [Play Boreal](https://thewholegovernment.github.io/boreal/) · [All motions and cues](catalog.md) · [Contact sheets](gallery) · [Authoring](#adding-a-motion) · [Measurements](#measured-results)
 
 ![A complete splitting stroke in the inspection studio](gallery/split.gif)
@@ -107,6 +109,7 @@ The same clearing at 23:30, with both ends of `lantern-snuff` viewed from the sa
 ## Creating compatible equipment
 
 - Use `models.ts` primitives or authored geometry. `fixed` bakes opaque meshes into a shared vertex-coloured draw. Add animated subparts separately. Each builder receives a group in model coordinates. The attachment cache shares geometry and materials among repeated instances and removes inactive items from scene traversal.
+- For a blade or haft, register the local unit vector toward the working end in `shafts` in `rig.ts`. The solver rolls the forearm to put the thumb toward that end and bends the wrist up to 47°. It recomputes elbow reach for a 263 mm forearm and a 73 mm wrist-to-grip offset. Ramp the prop’s `gripWeight` from zero to one while taking hold. The lab skeleton shows both segments. Ordinary walking keeps the hand and sleeve in one mesh.
 - Choose a useful reference point such as the edge of a tool or the rim of a vessel. Define the right and left grips relative to it. Supply the **model transform first**, then derive the two hands. Avoid reading a solved bone to compute a tool that positions that bone.
 - `put(p,id,pos,rot,rightGrip,leftGrip,key)` registers the prop. Omit a grip for a free hand. Give repeated parts different stable keys. A hand should have one active grip. Keep held models at unit scale. For a release, match the last held transform precisely before dropping the grip. A non-held prop can keep moving independently.
 - Register commonly swappable props in `equipment.ts` with their generic wrist offsets. Keep the authored fit for tool-specific actions. A fitted garment should be built on the shared joints in `player.ts`. Check the underarm, neck, belt and knee in bent, stretched and prone poses.

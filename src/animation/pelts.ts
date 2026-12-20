@@ -110,11 +110,11 @@ function draw(p:Pose,t:number){
   put(p,'knife-sheath',origin,beltTurn)
   const tip=keys(t,[0,origin],[.247,origin],
     [.446,point(origin,beltTurn,[0,.19,0])],[.668,[-.422,1.059,.352]],[1,[-.226,.991,.458]])
-  const angle=keys(t,[0,beltTurn],[.446,beltTurn],[.727,[-1.78,.25,.289]],[1,[-1.121,.068,.258]])
+  const angle=keys(t,[0,beltTurn],[.446,beltTurn],[.727,[-1.78,.25,.289]],[1,[-1.121,.068,-.12]])
   p.target=origin
   const handle=point(tip,angle,knifeGrip)
   p.right=lerp(p.right,handle,ease(t/.221))
-  put(p,'hunting-knife',tip,angle,t<.221?undefined:knifeGrip)
+  put(p,'hunting-knife',tip,angle,t<.221?undefined:knifeGrip).gripWeight=ease((t-.221)/.167)
 }
 
 type Size='deer'|'hare'

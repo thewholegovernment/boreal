@@ -80,7 +80,7 @@ function equip(p:Pose,t:number){
   p.body=[.05+.12*sin(PI*t),-.299*sin(PI*t),.03]
   p.head=[.36*sin(PI*t),-.48*sin(PI*t),0]
   p.right=hand
-  put(p,'axe',offset(held?hand:[-.336,.924,-.06],q,r),rot(q),held?r:undefined)
+  put(p,'axe',offset(held?hand:[-.336,.924,-.06],q,r),rot(q),held?r:undefined).gripWeight=ease((t-.27)/.15)
 }
 type Stroke='down'|'up'|'split'|'trim'
 const hit=.578

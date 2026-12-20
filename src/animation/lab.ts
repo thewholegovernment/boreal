@@ -121,7 +121,7 @@ export class Lab extends Director {
     }
     for(const l of this.actor.legs){
       line(at(l.hip),at(l.knee));line(at(l.knee),at(l.heel))
-      line(at(l.shoulder),at(l.elbow));line(at(l.elbow),at(l.elbow,-.336))
+      line(at(l.shoulder),at(l.elbow));line(at(l.elbow),at(l.wrist));line(at(l.wrist),at(l.grip))
       line(at(l.shoulder),at(this.actor.head))
     }
     line(at(this.actor.pelvis),at(this.actor.head))

@@ -328,6 +328,7 @@ function gear(draw:boolean):Clip{
       const pos=lerp(free,[-.245,1.204,.417],show)
       pos[0]-=.105*sin(PI*show)
       const blade=put(p,'obj-knife',pos,rot)
+      blade.gripWeight=ease((u-.24)/.15)
       p.target=touch(p,blade,'r',[0,.08,0],ease(u/.24))
     }}
 }

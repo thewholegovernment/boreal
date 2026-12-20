@@ -131,16 +131,32 @@ function joint(parent:T.Group,x:number,y:number,z:number) {
   return g
 }
 
-function makeArm(body:T.Group, side:number, mat:T.Material) {
+function makeArm(body:T.Group, side:number, mat:T.Material, articulated:boolean) {
   const shoulder=joint(body,side*.23,.432,-.012)
   const elbow=joint(shoulder,0,-.313,0)
   new Tailor().loft(shirt,[[-.334,.063,.068],[-.303,.076,.078],[-.278,.068,.074],[-.214,.091,.094,-.003,0,.86],[-.168,.079,.092],[-.108,.093,.099],[-.018,.091,.099],[.042,.065,.08],[.065,.027,.039]],.04)
     .stitch(shoulder,mat)
-  new Tailor().loft(skin,[[-.4,.028,.027,.019],[-.371,.051,.053,.018],[-.314,.047,.056,.013],[-.263,.037,.038],[-.136,.059,.062],[.017,.046,.054]])
-    .loft(skin,[[-.363,.013,.018,.062,-side*.024],[-.326,.023,.022,.052,-side*.027],[-.308,.016,.018,.04,-side*.024]])
+  const wrist=joint(elbow,0,-.263,0)
+  const grip=joint(wrist,0,-.073,0)
+  const sleeve=new Tailor()
+  // Keep the walking mesh batched. The articulated palm overlaps the cuff
+  // with a rounded heel so the wrist stays closed even in a deep bend.
+  const palm=articulated?new Tailor():sleeve
+  const offset=articulated?.263:0
+  const profile:Ring[]=[[-.4,.028,.027,.019],[-.371,.051,.053,.018],[-.314,.047,.056,.013],[-.263,.037,.038]]
+  if(articulated)profile.push([-.242,.029,.03],[-.23,.011,.011])
+  else profile.push([-.136,.059,.062],[.017,.046,.054])
+  for(const ring of profile)ring[0]+=offset
+  palm.loft(skin,profile)
+    .loft(skin,[[offset-.363,.013,.018,.062,-side*.024],[offset-.326,.023,.022,.052,-side*.027],[offset-.308,.016,.018,.04,-side*.024]])
+  if(articulated){
+    palm.stitch(wrist,mat)
+    sleeve.loft(skin,[[-.263,.037,.038],[-.136,.059,.062],[.017,.046,.054]])
+  }
+  sleeve
     .loft(shirt,[[-.145,.065,.069],[-.128,.081,.085],[-.099,.086,.089],[-.084,.079,.079,0,0,.77],[-.059,.086,.084],[-.018,.07,.074],[.024,.068,.071]],.032)
     .loft(leather,[[-.268,.043,.044],[-.229,.049,.052]]).stitch(elbow,mat)
-  return {shoulder,elbow}
+  return {shoulder,elbow,wrist,grip}
 }
 
 const boneLength=.443
@@ -194,7 +210,7 @@ function contactShadow(parent:T.Group) {
  * the ground speed while the free foot clears the uphill tread. Two-link IK
  * bends each knee towards the current heading to meet the local ground.
  */
-export function createPlayer(scene:T.Scene) {
+export function createPlayer(scene:T.Scene,articulated=true) {
   const root=new T.Group()
   scene.add(root)
   const mat=new T.MeshLambertMaterial({vertexColors:true,color:new T.Color(1.19,1.14,1.09)})
@@ -206,7 +222,7 @@ export function createPlayer(scene:T.Scene) {
   const tail=joint(head,0,.085,-.165)
   makeHead(head,tail,mat)
   const bag=satchel(body,mat)
-  const legs=[-1,1].map(side=>({...makeLeg(pelvis,side,mat), ...makeArm(body,side,mat)}))
+  const legs=[-1,1].map(side=>({...makeLeg(pelvis,side,mat), ...makeArm(body,side,mat,articulated)}))
   root.userData.boots=legs.map(leg=>leg.heel)
   root.userData.head=head
   const shadow=contactShadow(root)
