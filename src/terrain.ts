@@ -1,0 +1,83 @@
+import {cabinShadows} from "./cabin"
+import * as T from 'three'
+import {smooth,ground,slope,bank,pathDistance,rng} from './land'
+import type {Tree} from './trees'
+import type {Rock} from './rocks'
+const rand=rng(286)
+const cells=Float32Array.from({length:65536},()=>rand()-.5)
+export function noise(x:number,y:number){
+  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=i+j*256
+  return (cells[a&65535]*(1-u)+cells[(a+1)&65535]*u)*(1-v)+(cells[(a+256)&65535]*(1-u)+cells[(a+257)&65535]*u)*v
+}
+const extent=76
+export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
+  const canvas=document.createElement('canvas'), n=canvas.width=canvas.height=2048, scale=n/(2*extent)
+  const c=canvas.getContext('2d',{willReadFrequently:true})!, img=c.createImageData(n,n)
+  // Paint a continuous material map. Coarse fields drive the palette; finer noise cuts into edges.
+  const density=new Float32Array(512*512)
+  function shade(x:number,z:number,r:number){
+    const u=(x+extent)*scale/4,v=(z+extent)*scale/4,h=r*scale/4
+    for(let i=Math.floor(u-h);i<u+h;i++)for(let j=Math.floor(v-h);j<v+h;j++){
+      density[i+j*512]+=.7*smooth(h,0,Math.hypot(i-u,j-v))
+    }
+  }
+  for(const t of trees)shade(t.x,t.z,t.height*.52)
+  const fields=new Float32Array(512*512*3)
+  for(let j=0;j<512;j++)for(let i=0;i<512;i++){
+    const x=i*4/scale-extent,z=j*4/scale-extent,k=(i+j*512)*3
+    fields[k]=pathDistance(x,z)
+    fields[k+1]=bank(x,z)
+    fields[k+2]=slope(x,z)
+  }
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i/scale-extent,z=j/scale-extent,k=(i+j*n)*4,a=(i>>2)+(j>>2)*512
+    const u=(i&3)*.25,v=(j&3)*.25
+    const sample=(k:number)=>(fields[k]*(1-u)+fields[k+3]*u)*(1-v)+(fields[k+1536]*(1-u)+fields[k+1539]*u)*v
+    const fine=noise(x*6,z*6),mid=noise(x*1.3,z*1.3),big=noise(x*.29,z*.29)
+    const patch=mid*.52+fine*.27+big*.8, light=1+patch*.29+fine*.14
+    const woods=smooth(.12,1.16,density[a]+patch*.65)
+    const soil=smooth(.12,.5,patch+woods*.34)
+    let r=146-woods*54+soil*8,g=148-woods*54-soil*24,b=70-woods*23-soil*3
+    const route=sample(a*3)
+    const worn=Math.min(route,Math.hypot(x-2.1,z-1.9)-2.55,Math.hypot(x+3,z+2)-2)
+    const path=smooth(.52,-.64,worn+patch*1.26)
+    const edge=sample(a*3+1), wet=smooth(1.16,.28,edge+patch*.74), cliff=smooth(.85,1.48,sample(a*3+2)+patch*.43)
+    const gravel=smooth(-.25,.6,edge)
+    const blend=(t:number,R:number,G:number,B:number)=>{r+=(R-r)*t;g+=(G-g)*t;b+=(B-b)*t}
+    blend(path,186-woods*30,144-woods*26,93-woods*22)
+    blend(wet,76+gravel*71,72+gravel*53,58+gravel*38)
+    blend(cliff,97,94,86)
+    img.data[k]=r*light;img.data[k+1]=g*light;img.data[k+2]=b*light;img.data[k+3]=255
+  }
+  c.putImageData(img,0,0)
+  c.scale(scale,scale);c.translate(extent,extent)
+  for(let i=0;i<22000;i++){
+    const x=rand()*120-60,z=rand()*120-60,w=rand()*.105
+    c.fillStyle=['#49372655','#dca64c80','#efd39f72','#352d2866'][i%4]
+    c.beginPath();c.ellipse(x,z,w,w*.49,rand()*6.28,0,Math.PI*2);c.fill()
+  }
+  function ao(x:number,z:number,w:number,d:number){
+    c.save();c.translate(x,z);c.scale(w,d)
+    const g=c.createRadialGradient(0,0,0,0,0,1)
+    g.addColorStop(0,'#100f14ce');g.addColorStop(.45,'#1f17205e');g.addColorStop(1,'#271c2100')
+    c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  for(const t of trees)ao(t.x,t.z,t.height*.16,t.height*.16)
+  for(const t of stones)ao(t.x,t.z,t.rx*1.68,t.rz*1.68)
+  ao(-4,-4,6.8,5);ao(3,1.7,1.85,1.85)
+  for(const shadow of cabinShadows)ao(...shadow)
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const mat=new T.MeshLambertMaterial({map})
+  for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){
+    const g=new T.PlaneGeometry(19,19,62,62).rotateX(-Math.PI/2).translate(i*19+9.5,0,j*19+9.5)
+    const p=g.attributes.position
+    for(let k=0;k<p.count;k++){
+      const x=p.getX(k),z=p.getZ(k)
+      p.setY(k,ground(x,z));g.attributes.uv.setXY(k,.5+x/152,.5-z/152)
+    }
+    g.computeVertexNormals()
+    const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)
+  }
+  return (x:number,z:number,r:number)=>{ao(x,z,r,r);map.needsUpdate=true}
+}

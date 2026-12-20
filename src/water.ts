@@ -1,0 +1,243 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { ground, bank, riverX, riverWidth, level } from './land'
+
+type Stone = { x: number; z: number; rx: number; rz: number }
+const lip = -24.6, toe = -23.4, impact = -22.55
+const { sin, cos, min, sqrt } = Math
+
+// A periodic brush field shared between the water, plunging ribbons and spray.
+// Construct it once here instead of evaluating several octaves of noise per pixel.
+function brushField() {
+  const size = 256, data = new Uint8Array(size * size)
+  let seed = 522
+  const smooth = (t: number) => t * t * (3 - 2 * t)
+  for (let n = 8, gain = 138; n <= 128; n *= 2, gain *= .46) {
+    const grid = Float32Array.from({ length: n * n }, () => ((seed = Math.imul(48271, seed) >>> 0) / 4294967296))
+    for (let i = 0; i < data.length; i++) {
+      const x = (i % size) * n / size, z = Math.floor(i / size) * n / size
+      const x0 = x | 0, x1 = (x0 + 1) % n, z0 = (z | 0) * n, z1 = (z0 + n) % grid.length
+      const u = smooth(x - x0), v = smooth(z - (z | 0))
+      data[i] += gain * ((grid[z0+x0]*(1-u) + grid[z0+x1]*u)*(1-v) + (grid[z1+x0]*(1-u) + grid[z1+x1]*u)*v)
+    }
+  }
+  const texture = new T.DataTexture(data, size, size, T.RedFormat)
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.magFilter = T.LinearFilter
+  texture.minFilter = T.LinearMipMapLinearFilter
+  texture.generateMipmaps = texture.needsUpdate = true
+  return texture
+}
+
+// Shared indexed strip construction. The fall uses arc length along each jet
+// in place of depth and bank distance.
+function grid(w: number, h: number, sample: (u: number, v: number) => number[]) {
+  const positions: number[] = [], field: number[] = [], index: number[] = []
+  for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
+    const [x,y,z,a,b,c,d] = sample(i / w, j / h)
+    positions.push(x, y, z)
+    field.push(a,b,c,d)
+    if (j < h && i < w) {
+      const k = j * (w+1) + i
+      index.push(k,k+w+1,k+1, k+1,k+w+1,k+w+2)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions,3))
+  geo.setAttribute('field', new T.Float32BufferAttribute(field,4))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return geo
+}
+
+const declarations = /* glsl */`
+  uniform sampler2D grain;
+  uniform float seconds;
+  uniform float twilight;
+  uniform vec2 source;
+  varying vec3 pos;
+  varying vec4 f;
+  float brush(vec2 p) {return texture2D(grain, p).r;}
+`
+
+const current = /* glsl */`
+  vec2 p = pos.xz;
+  float t = seconds;
+  vec2 lane = vec2(f.w,p.y);
+  float shift = brush((p+vec2(t*.04,-t*.42))*.13) - .5;
+  vec2 flow = lane + vec2(shift*.45,-t*.78);
+  float bands = brush(flow*vec2(.26,.049));
+  float wash = brush(flow*.17 + shift*.1);
+  // Shallow edges pick up reflected greens, the quiet pool reflects more sky.
+  float depth = smoothstep(.0,1.1,f.x*.55+f.y*.27+shift*.28);
+  vec3 albedo = mix(vec3(.225,.47,.33),vec3(.035,.305,.292),smoothstep(.0,.48,depth));
+  albedo = mix(albedo,vec3(.015,.16,.211),smoothstep(.45,1.,depth));
+  albedo *= .79 + .35*bands + .42*shift;
+  vec2 horizon = vec2(p.x-.45*p.y,p.y+.45*p.x);
+  vec2 chop = horizon + vec2(0.,shift*.25 - t*.17);
+  float wave = brush(chop*vec2(.14,.8) + vec2(-t*.019,0.));
+  float wave2 = brush(horizon*vec2(.18,.56)+vec2(.0,t*.085));
+  float sky = smoothstep(.35,.74,wave*.38+wash*.42+wave2*.2);
+  albedo += mix(vec3(.095,.19,.19),vec3(.22,.13,.23),twilight)*sky*.65;
+  float streak = smoothstep(.627,.74,bands+shift*.18) * smoothstep(.5,.79,wash) * (.5+wave);
+  albedo += vec3(.122,.16,.14)*streak;
+
+  // Broken rings at the foot of the drop and around midstream boulders.
+  vec2 plunge = p-source;
+  plunge.x = max(0.,abs(plunge.x)-1.06);
+  float d = length(plunge)+shift*.55+(wash-.5)*.32;
+  float bore = (1.-smoothstep(.27,2.7,d))*smoothstep(-.85,.0,plunge.y);
+  float mist = smoothstep(.78,1.32,bore*.87+wash+wave*.26) * bore;
+  float ring = smoothstep(.77,1.,sin(d*12.-t*6.4)) * bore * smoothstep(.34,.58,wave);
+  float spill = smoothstep(-3.67,-2.0,plunge.y+.65*shift) * (1.-smoothstep(-1.9,-1.12,plunge.y));
+  float ripple = f.z+.21*shift+.09*(wave2-.5);
+  float curl = (1.-smoothstep(.0,.68,ripple))*smoothstep(.25,.82,wash);
+  float eddy = smoothstep(.62,1.,sin(ripple*27.-t*3.7)) * curl * smoothstep(.21,.59,wave);
+  float froth = max(1.-smoothstep(.045,.19,ripple),1.-smoothstep(.01,.14,f.y+shift*.22));
+  float foam = clamp(froth*smoothstep(.27,.69,wave)*.7 + eddy + ring + mist*.91 + curl*.28 + spill*smoothstep(.26,.81,bands)*.76,0.,1.);
+  float flash = smoothstep(.64,.741,wave*.59+wave2*.41);
+  albedo = mix(albedo,vec3(.81,.95,.88),max(foam,flash*.86));
+  diffuseColor = vec4(albedo, min(.994,.41+.64*smoothstep(.0,.65,depth)+foam+flash));
+  totalEmissiveRadiance += (.064*albedo+.48*vec3(1.,.94,.73)*flash)*(1.-twilight*.72);
+`
+
+const cascade = /* glsl */`
+  float k = f.x;
+  vec2 uv = vec2(pos.x,k*1.7-seconds*1.21);
+  float veil = brush(uv*vec2(.48,.6));
+  float jet = brush(uv*vec2(1.23,.36) + veil*.08);
+  float droplets = brush(uv*vec2(.87,1.3) + jet*.14);
+  float white = smoothstep(.29,.83,jet*.54+veil*.37+droplets*.13)
+    + .27*smoothstep(.6,.86,droplets+k*.07);
+  float rim = min(f.y,1.-f.y);
+  float broken = smoothstep(.025,.17,rim+jet*.11-.067);
+  float coverage = mix(.77,1.,white)*broken;
+  if(coverage<.04) discard;
+  vec3 waterColor = mix(vec3(.038,.279,.288),vec3(.84,.97,.93),white);
+  waterColor += vec3(.23,.25,.26)*smoothstep(.71,.97,k+veil*.08);
+  waterColor += vec3(.08,.13,.11)*smoothstep(.52,.65,veil)*max(.0,.83-k);
+  diffuseColor = vec4(waterColor,coverage);
+  totalEmissiveRadiance += waterColor*(.29-twilight*.17);
+`
+
+export function water(scene: T.Scene, stones: Stone[] = []) {
+  const x = riverX(lip), base = level(impact), top = level(lip)
+  const uniforms = {
+    seconds: {value: 0}, twilight: {value: 0}, grain: {value: brushField()},
+    source: {value: new T.Vector2(x, impact)}
+  }
+  function material(fall: boolean) {
+    const mat = new T.MeshLambertMaterial({transparent:true, depthWrite:true})
+    mat.customProgramCacheKey = () => fall ? 'cascade' : 'current'
+    mat.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms,uniforms)
+      shader.vertexShader = declarations + 'attribute vec4 field;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', /* glsl */`
+          #include <begin_vertex>
+          pos = position;
+          f = field;
+          ${fall ? `
+            transformed.x += .054*f.x*sin(pos.x*4.7+f.x*18.-seconds*5.);
+            transformed.z += .077*f.x*cos(pos.x*6.+f.x*19.-seconds*5.);
+            transformed.y += .06*(1.-f.x)*sin(pos.x*4.6+f.x*10.-seconds*3.8);
+          ` : `
+            transformed.y += .018*sin(pos.x*2.3+pos.z*3.4-seconds*2.)*smoothstep(.0,.6,f.y);
+          `}
+        `)
+      shader.fragmentShader = declarations + shader.fragmentShader.replace('#include <color_fragment>',fall ? cascade : current)
+    }
+    return mat
+  }
+  const surface = material(false), falling = material(true)
+  const add = (geo:T.BufferGeometry, mat:T.Material, order:number) => {
+    const mesh = new T.Mesh(geo,mat)
+    mesh.receiveShadow = true
+    mesh.renderOrder = order
+    scene.add(mesh)
+  }
+  // Split into reaches so the camera can cull upstream and downstream.
+  const knots = [-77,-57,-37,lip,toe,-5,15,35,55,77]
+  for (let i=1; i<knots.length; i++) {
+    const a=knots[i-1], b=knots[i]
+    const nearby = stones.filter(s => s.z+s.rz+2 > a && s.z-s.rz-2 < b)
+    // Only the broad pool needs extra lateral samples. Keep shorelines
+    // and boulder wakes legible without tessellating the entire riverbed.
+    const columns = a===toe ? 48 : 24
+    add(grid(columns,Math.ceil((b-a)*5),(u,v) => {
+      const z=a+(b-a)*v, y=level(z), lateral=(u*2-1)*(riverWidth(z)+.36), x=riverX(z)+lateral
+      let dist=1.5
+      for(const rock of nearby){
+        const dx=(x-rock.x)/rock.rx, dz=(z-rock.z)/rock.rz
+        // A narrow trailing wake stretches the rings downstream.
+        const wake=dz>0 ? .76 : 1
+        dist=min(dist,(sqrt(dx*dx+dz*dz*wake)-1)*min(rock.rx,rock.rz))
+      }
+      return [x,y,z,y-ground(x,z),-bank(x,z),dist,lateral]
+    }),surface,-3)
+  }
+  // Jets leave the lip together, then separate into tapered flumes. Project
+  // the turbulent streams farther out than the quiet silvery filaments.
+  const width = riverWidth(lip), jets:T.BufferGeometry[] = []
+  for(const [c,w,reach] of [[-.74,.11,1.67],[-.46,.21,2.14],[-.18,.21,1.94],[.09,.27,2.38],[.42,.11,2.04],[.68,.18,1.79],[.88,.065,2.06]]){
+    jets.push(grid(14,28,(u,v) => {
+      const phase = c*22+u*3
+      const lateral = c*(1+.15*v) + .055*sin(5*v+3*c) + (2*u-1)*w*(1-.2*v+.23*sin(v*5+c*7))
+      return [x+width*lateral,top+.03-(top-base+.14)*v*v,
+        lip+v*(reach+.14*sin(phase)+.04*cos(phase*4))+.16*sin(c*8.)*(1-v),v,u,0,0]
+    }))
+  }
+  add(mergeGeometries(jets),falling,-2)
+  const mist = spray(x,base,impact,uniforms)
+  mist.renderOrder=-1
+  scene.add(mist)
+  return (timeSeconds:number,dusk:number) => {
+    uniforms.seconds.value=timeSeconds
+    uniforms.twilight.value=dusk
+  }
+}
+
+// Instanced camera-facing quads. A dense scatter of short ballistic droplets
+// and a few much slower, diffusing puffs share the same emitter.
+function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
+  const mat = new T.ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false,
+    vertexShader:/* glsl */`
+      uniform float seconds;
+      varying vec2 corner;
+      varying vec3 seed;
+      void main(){
+        float id = float(gl_InstanceID)+1.;
+        float phase = fract(id*.618033);
+        float haze = step(id,30.);
+        float age = fract(phase+seconds*mix(1.48,.46,haze));
+        float radius = mix(.017+.024*fract(id*.321),.35+age*.92,haze);
+        vec3 p = vec3(3.83*(fract(id*.153)-.5),.08,.33*sin(id*19.));
+        p.x += age*(.46*sin(id*7.)+haze*.72);
+        p.y += mix(age*(1.-age)*(1.3+phase*2.6),age*1.43,haze);
+        p.z += age*(.54+.59*fract(id*.713));
+        vec4 mv = modelViewMatrix*vec4(p,1.);
+        mv.xy += position.xy*radius;
+        corner = position.xy;
+        seed = vec3(id,age,haze);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader:/* glsl */`
+      uniform float twilight;
+      uniform sampler2D grain;
+      varying vec2 corner;
+      varying vec3 seed;
+      void main(){
+        float fleck = texture2D(grain,corner*.17+seed.x*.123+seed.y*.04).r;
+        float opacity = (1.-smoothstep(.1,1.,length(corner)))*sin(3.14159*seed.y);
+        opacity *= mix(.95,.22*fleck,seed.z);
+        gl_FragColor = vec4(mix(vec3(.92,1.,.98),vec3(.24,.4,.55),twilight),opacity);
+        #include <colorspace_fragment>
+      }
+    `
+  })
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(2,2),mat,164)
+  mesh.position.set(x,y,z)
+  mesh.boundingSphere = new T.Sphere(new T.Vector3(),5)
+  return mesh
+}

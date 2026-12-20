@@ -1,0 +1,438 @@
+import * as T from 'three'
+
+type V = [number, number, number]
+const vec = (a: V) => new T.Vector3(...a)
+const tau = Math.PI * 2
+const bark = 0x654331, heart = 0xbc8657, iron = 0x363536, stone = 0x897969
+const up = new T.Vector3(0,1,0)
+
+
+// Brush-strokes run along the grain. Timber UVs are scaled in metres so short shakes
+// and long wall logs have a similar grain width. The tint is supplied per beam.
+let timberMap: T.DataTexture | undefined
+function grain() {
+  if(timberMap) return timberMap
+  const size=192, data=new Uint8Array(size*size*4)
+  for(let i=0;i<size*size;i++){
+    const x=(i%size)*tau/size, y=Math.floor(i/size)*tau/size
+    const t=y+.062*Math.sin(x+3*y)+.011*Math.sin(3*x-7*y)
+    const cut=Math.sin(17*t+x)+.66*Math.sin(25*t-x)+.84*Math.sin(42*t+3*x)
+    const v=214+12*Math.sin(4*t+x)+10*cut+(cut>1.3 ? 11 : 0)-(cut< -1.55 ? 49:0)
+    data.set([Math.min(v,255),Math.min(v,255),Math.min(v,255),255],i*4)
+  }
+  const map=new T.DataTexture(data,size,size)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=map.needsUpdate=true
+  timberMap=map
+  return map
+}
+
+// Batch each static construction, including the orientation and wear of individual timbers.
+class Joinery {
+  seed = 3428
+  p: number[] = []
+  c: number[] = []
+  uv: number[] = []
+  r() { this.seed = Math.imul(this.seed, 16807) >>> 0; return this.seed / 4294967296 }
+  face(a:T.Vector3,b:T.Vector3,c:T.Vector3,d:T.Vector3,color:T.Color, wood=false) {
+    const corners=c===d ? [a,b,c] : [a,b,c,a,c,d]
+    if(wood) {
+      const x=this.p.length*.0113%1, y=this.p.length*.00817%1
+      const u=x+a.distanceTo(d)*.58, v=y+a.distanceTo(b)*1.55
+      this.uv.push(x,y,x,v,u,v,x,y,u,v,u,y)
+    } else for(let i=0;i<corners.length;i++) this.uv.push(0,0)
+    for (const v of corners) {
+      this.p.push(v.x,v.y,v.z)
+      this.c.push(color.r,color.g,color.b)
+    }
+  }
+  // Local y follows the length. Walls, handrails and logs all use these hewn sections.
+  beam(a:V,b:V,w:number,h:number,color:number, sides=4, roll=0, ends=color, rough=0.03) {
+    const v=vec(b).sub(vec(a)).normalize()
+    const u=(Math.abs(v.y)>.999 ? new T.Vector3(1,0,0) : up.clone().cross(v).normalize()).applyAxisAngle(v,roll)
+    const t=v.clone().cross(u)
+    const col = new T.Color(color).multiplyScalar(.8+.36*this.r())
+    const ring=(p:V)=>Array.from({length:sides},(_,i)=>{
+      const theta = (i+.5)*tau/sides, mod=(1+rough*(this.r()-.5))*(sides===4 ? .70711 : .5)
+      return vec(p).addScaledVector(u,Math.cos(theta)*w*mod).addScaledVector(t,Math.sin(theta)*h*mod)
+    })
+    const base=ring(a), tip=ring(b)
+    const endcol=color===ends ? col : new T.Color(ends).multiplyScalar(.82+.36*this.r())
+    for(let i=0;i<sides;i++) {
+      const j=(i+1)%sides
+      this.face(base[i],base[j],tip[j],tip[i],col.clone().multiplyScalar(1-.12*this.r()),true)
+      if(i>0&&j>0){
+        this.face(base[0],base[j],base[i],base[i],endcol)
+        this.face(tip[0],tip[i],tip[j],tip[j],endcol)
+      }
+    }
+  }
+  rock(x:number,y:number,z:number,w:number,h:number,d:number, color=stone) {
+    const c=new T.Color(color).multiplyScalar(.66+.64*this.r())
+    let ring:T.Vector3[]=[]
+    for(const level of [-.5,.2,.5]) {
+      const radius=level===.5 ? .43 : .57
+      const next=Array.from({length:8},(_,i)=>{
+        const theta=(i+.5)*tau/8
+        const notch=radius*(.91+.18*this.r())
+        return new T.Vector3(x+w*notch*Math.cos(theta), y+h*(level+.12*(this.r()-.5)),z+d*notch*Math.sin(theta))
+      })
+      if(ring.length)for(let i=0;i<8;i++){
+        const j=(i+1)%8
+        this.face(ring[j],ring[i],next[i],next[j],c.clone().multiplyScalar(level===.5 ? .98 : .77))
+      }
+      ring=next
+    }
+    for(let i=1;i<7;i++)this.face(ring[0],ring[i+1],ring[i],ring[i],c)
+  }
+  add(parent:T.Group, unlit=false) {
+    const g=new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p,3))
+    g.setAttribute('color', new T.Float32BufferAttribute(this.c,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
+    g.computeVertexNormals()
+    const mat=unlit ? new T.MeshBasicMaterial({vertexColors:true}) : new T.MeshLambertMaterial({vertexColors:true,map:grain(),color:new T.Color(1.18,1.18,1.18)})
+    const mesh=new T.Mesh(g,mat)
+    mesh.receiveShadow=mesh.castShadow=!unlit
+    parent.add(mesh)
+    return mesh
+  }
+}
+
+function house(parent:T.Group) {
+  const m=new Joinery(), lights=new Joinery(), growth=new Joinery()
+  const pole=(x:number,y:number,z:number,top:number,w:number,c=bark)=>m.beam([x,y,z],[x,top,z],w,w,c)
+  const bar=(x:number,y:number,z:number,width:number,h:number,c=bark)=>m.beam([x-width/2,y,z],[x+width/2,y,z],h,h,c)
+  for(const s of [-1,1]){
+    for(let i=0;i<10;i++) m.rock(-2.79+i*.62,.13,2.29*s,.81,.44,.53)
+    for(let i=0;i<8;i++) m.rock(3*s,.13,-2.08+i*.59,.55,.42,.72)
+    for(let i=0;i<12;i++){
+      const y=.44+i*.225
+      const e=3.22+.13*m.r(), f=2.5+.13*m.r()
+      m.beam([-e,y,2.3*s],[e,y,2.3*s],.3,.263,0x885236,9,0,heart,.065)
+      m.beam([3*s,y+.106,-f],[3*s,y+.106,f],.3,.27,0x7c4930,9,0,heart,.06)
+    }
+    // Vertical siding on the gable with a king post and angled braces.
+    for(let i=-12;i<=12;i++){
+      const x=i*.244
+      pole(x,3,2.3*s,5.33-Math.abs(x)*.737,.247,0x925c3d)
+    }
+    bar(0,3,2.49*s,6.53,.18,0x4f3024)
+    pole(0,3,2.48*s,5.27,.21)
+    for(const side of [-1,1]){
+      m.beam([0,3,2.48*s],[side*1.72,4,2.48*s],.16,.16,bark)
+      m.beam([0,5.36,2.84*s],[side*3.54,2.76,2.84*s],.2,.21,0x533425)
+    }
+    for(let i=0;i<8;i++){
+      const z=i*.77-2.68
+      m.beam([0,5.3,z],[s*3.51,2.72,z],.18,.19,bark)
+    }
+    // Overlapping split cedar shakes, irregular but laid in courses. Moss gathers at the eaves.
+    const slope=(x:number)=>5.46-x*.735
+    m.beam([0,5.4,0],[s*3.55,2.79,0],5.9,.13,0x452c24)
+    for(let i=0;i<12;i++){
+      const x=i*.293
+      for(let j=0;j<18;j++){
+        const z=-2.8+j*.33+(.06*(i%2))
+        const end=x+.37+.095*m.r()
+        const moss=(.49*Math.sin(z*4+x*3)+.3*Math.sin(z*7-x*2)+m.r()>.98&&i>=7)
+        const c=moss?0x6c5538:[0x7a4a38,0x754733,0x694232,0x83503b,0x70432f][Math.floor(m.r()*5)]
+        m.beam([s*x,slope(x),z],[s*end,slope(end)+.076,z+.014*(m.r()-.5)],.324,.083,c,4,.06*(m.r()-.5))
+        if(moss){
+          // Feather the edges of each patch into the lower shake. Keep a few gaps
+          // open between clumps of moss, even in the densest part of the patch.
+          for(let tuft=0;tuft<11;tuft++) {
+            const dx=.32+(growth.r()-.5)*.25
+            const d=z+(growth.r()-.5)*.305
+            const w=.04+.133*growth.r()
+            const pt=(a:number,b:number)=> new T.Vector3(
+              s*(x+a),slope(x+a)+.078+.171*a+.012*growth.r(),d+b)
+            const tint=new T.Color(growth.r()<.28 ? 0x99a447 : 0x717e3d).multiplyScalar(.55+.51*growth.r())
+            growth.face(pt(dx-w*.46,0),pt(dx,s*w*.56),pt(dx+w*.51,-s*w*.28),pt(dx-w*.27,-s*w*.61),tint)
+          }
+        }
+        if(m.r()>.46){
+          const q=z+.21*(m.r()-.5)
+          m.beam([s*(x+.15),slope(x+.15)+.08,q],[s*(end-.02),slope(end-.02)+.127,q],.02,.008,moss?0x715839:0x99644b)
+        }
+      }
+    }
+    m.beam([s*.12,5.495,-3.07],[s*.12,5.495,3.07],.35,.1,0x492c21,4,-s*.64)
+    // Glass, deep reveals, wood trim and mullions. Frames wrap onto both side walls.
+    function window(at:number,front:boolean) {
+      const p=(a:number,y:number,d:number):V=>front ? [a+at,y,s*d] : [s*(d+.7),y,a+at]
+      const rod=(a:number,y:number,b:number,y2:number,d:number,w:number,c:number)=>m.beam(p(a,y,d),p(b,y2,d),w,w,c)
+      m.beam(p(-.62,1.85,2.45),p(.62,1.85,2.45),.08,1.24,0x40271e)
+      const panes=lights.c.length
+      lights.beam(p(-.52,1.85,2.52),p(.52,1.85,2.52),.05,1.04,0xffc564,4,0,0xffc564,0)
+      for(let i=panes;i<lights.c.length;i+=3){
+        const q=lights.p[i+1]>1.85
+        lights.c[i]=1
+        lights.c[i+1]=q?.31:.77
+        lights.c[i+2]=q?.037:.25
+      }
+      for(const k of [-1,1]) {
+        rod(k*.56,1.26,k*.56,2.45,2.57,.108,0xaf7544)
+        rod(-.67,1.85+.58*k,.67,1.85+.58*k,2.57,.135,heart)
+      }
+      rod(0,1.33,0,2.4,2.57,.05,bark)
+      rod(-.54,1.85,.54,1.85,2.57,.05,bark)
+    }
+    window(-1.95,true)
+    window(1.78,true)
+    window(.66,false)
+    // Firewood under the side eaves.
+    for(let j=0;j<5;j++) for(let k=0;k<9-j;k++){
+      const z=-1.8+.205*k+j*.105
+      m.beam([3.12*s,.13+j*.174,z],[s*(3.69+.12*m.r()),.13+j*.174,z+.04*m.r()],.201,.2,bark,7,0,heart,.13)
+    }
+  }
+  // A hanging oil lamp by the entrance and a small loft vent.
+  m.beam([-.245,3.905,2.62],[.245,3.905,2.62],.244,.65,0x342219)
+  for(let i=0;i<4;i++) bar(0,3.61+i*.155,2.75,.55,.083,0x996749)
+  bar(0,4.26,2.75,.63,.11,bark)
+  m.beam([.86,2.43,2.4],[.86,2.43,2.86],.058,.061,iron)
+  pole(.86,2.24,2.79,2.45,.037,iron)
+  pole(.86,2.18,2.79,2.26,.28,iron)
+  pole(.86,1.78,2.79,1.86,.28,iron)
+  lights.beam([.86,1.84,2.79],[.86,2.19,2.79],.23,.23,0xffdb74)
+  for(const u of [-1,1])for(const v of [-1,1])pole(.86+u*.11,1.82,2.79+.11*v,2.22,.026,iron)
+  for(let i=0;i<6;i++)pole(-.69+.191*i,.36,2.48,2.56,.19,0xae6f3c)
+  bar(-.2,2.635,2.5,1.64,.19)
+  for(const x of [-.9,.56])pole(x,.34,2.51,2.6,.18)
+  for(const y of [.78,2.15])bar(-.48,y,2.6,.61,.061,iron)
+  pole(.23,1.2,2.63,1.41,.065,iron)
+  for(let j=0;j<6;j++)m.beam([-1.55,.285,2.51+j*.193],[1.22,.285,2.51+j*.193],.18,.14,heart)
+  m.beam([-1.51,.184,3.35],[1.2,.184,3.35],.19,.127,bark)
+  for(const x of [-1.35,1.03])for(const z of [2.53,3.46]){
+    m.beam([x,.35,z],[x,.36,z],.048,.048,iron,7)
+  }
+  for(const x of [-1.35,1.03])pole(x,-.07,3.4,.28,.2)
+  m.beam([-1.36,.09,3.74],[1,.09,3.74],.46,.165,0x92603b)
+  // Dry-stone chimney and cap.
+  pole(2,1.6,-1.18,5.82,.81,0x534945)
+  for(let i=0;i<11;i++){
+    const y=3.35+i*.239
+    for(const s of [-1,1])for(const k of [-1,1]){
+      m.rock(2+s*.244,y,-1.18+k*.252,.645,.286,.66,i%4===0 ? 0x948478 : stone)
+    }
+  }
+  bar(2,5.97,-1.18,1.25,.18,0x504a47)
+  m.beam([1.38,5.94,-1.18],[2.62,5.94,-1.18],1.2,.18,0x706258)
+  m.beam([1.6,6.04,-1.18],[2.4,6.04,-1.18],.77,.02,0x24211e)
+  m.add(parent)
+  growth.add(parent)
+  return lights.add(parent,true)
+}
+
+function hearth(parent:T.Group) {
+  const m=new Joinery(), coals=new Joinery()
+  for(let i=0;i<15;i++){
+    const theta=i*tau/15
+    const radius=.705+.085*m.r()
+    m.rock(radius*Math.cos(theta),.09,radius*Math.sin(theta),.29+.145*m.r(),.184+.183*m.r(),.258+.153*m.r(),0x716562)
+  }
+  m.beam([0,-.05,0],[0,.04,0],1.49,1.49,0x322520,14)
+  for(let i=0;i<19;i++){
+    const theta=i*tau/19,d=.5*m.r()
+    coals.rock(Math.cos(theta)*d,.075,Math.sin(theta)*d,.17,.08,.15,0xff4d13)
+  }
+  for(let i=0;i<7;i++){
+    const theta=i*tau/7
+    m.beam([.57*Math.cos(theta),.1,.57*Math.sin(theta)],[.1*Math.cos(theta),.43+.16*m.r(),.1*Math.sin(theta)],.16,.16,0x482317,7,0,heart,.26)
+  }
+  m.add(parent); coals.add(parent,true)
+
+  // Curling tongues of fire, hot core rising into tips of red-orange.
+  const fire=new T.BufferGeometry()
+  const coords:number[]=[],colors:number[]=[],indices:number[]=[]
+  const tongues=Array.from({length:15},(_,i)=>{
+    const theta=i*tau/15, dist=.25*Math.sqrt(m.r())
+    const offset=coords.length/3
+    for(let k=0;k<=4;k++)for(let j=0;j<5;j++){
+      const idx=offset+k*5+j,next=offset+k*5+(j+1)%5
+      coords.push(0,0,0)
+      const hot = dist<.17
+      const color=new T.Color((hot?[0xff8321,0xfff7ba,0xffda51,0xff971c,0xff731a]:[0xff4720,0xffa620,0xff8d17,0xff6915,0xe63c17])[k])
+      colors.push(color.r,color.g,color.b)
+      if(k<4)indices.push(idx,idx+5,next,next,idx+5,next+5)
+    }
+    return {x:dist*Math.cos(theta),z:dist*Math.sin(theta),h:.72+m.r()*.47-dist,offset,phase:tau*m.r()}
+  })
+  const pos=new T.Float32BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage)
+  fire.setAttribute('position',pos);fire.setAttribute('color',new T.Float32BufferAttribute(colors,3));fire.setIndex(indices)
+  fire.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.5)
+  parent.add(new T.Mesh(fire,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
+  const sparks=new T.BufferGeometry()
+  const dust=new T.BufferAttribute(new Float32Array(36),3)
+  sparks.setAttribute('position',dust)
+  sparks.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2)
+  const embers=new T.Points(sparks,new T.PointsMaterial({size:2,color:0xffb942,sizeAttenuation:false}))
+  parent.add(embers)
+  const light=new T.PointLight(0xff812d,4,7,1.5)
+  light.position.set(0,.9,0); parent.add(light)
+  return (t:number,dusk:number)=>{
+    light.intensity=(2.8+6*dusk)*(1+Math.sin(11*t)*.065+Math.sin(19*t)*.033)
+    for(const {x,z,h,offset,phase} of tongues) {
+      const f=t*8+phase
+      for(let k=0;k<=4;k++){
+        const p=k/4
+        const r=.139*(1-p)*(k===0?.6:1)
+        const drift=p*p*(.105+.11*Math.cos(6*t+phase+p))
+        for(let j=0;j<5;j++){
+          const theta=j*tau/5
+          pos.setXYZ(offset+k*5+j,x+drift+r*Math.cos(theta), .135+p*h*(1+Math.sin(f)*.18+Math.sin(f*1.51)*.09),z+r*Math.sin(theta)+Math.sin(f+p)*.065*p)
+        }
+      }
+    }
+    for(let i=0;i<12;i++){
+      const p=(t*(.45+.165*Math.cos(i*3))+i/12)%1
+      dust.setXYZ(i,Math.sin(i)*.27+.12*Math.cos(t*6+i)+p*p*.78,.2+p*(1.45+.64*Math.sin(i)),.24*Math.cos(i*17)+Math.sin(t*5+i)*.09)
+    }
+    pos.needsUpdate=dust.needsUpdate=true
+  }
+}
+
+function smoke(parent:T.Group) {
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=96
+  const ctx=canvas.getContext('2d')!
+  const gradient=ctx.createRadialGradient(48,48,0,48,48,48)
+  gradient.addColorStop(0,'white')
+  gradient.addColorStop(.6,'rgba(255,255,255,.4)')
+  gradient.addColorStop(1,'rgba(255,255,255,0)')
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96)
+  const map=new T.CanvasTexture(canvas)
+  const puffs=Array.from({length:12},()=>{
+    const s=new T.Sprite(new T.SpriteMaterial({map,color:0xeedfc9,transparent:true,depthWrite:false}))
+    parent.add(s)
+    return s
+  })
+  return (t:number)=>{
+    puffs.forEach((s,i)=>{
+      const p=(i/puffs.length+t*.163)%1
+      s.scale.setScalar(.74+2.45*p)
+      s.position.set(2+p*p*4+p*.3*Math.sin(t*2+p*11),6.1+p*3.6,-1.18+p*.48*Math.sin(p*8+t))
+      s.material.opacity=.34*Math.pow(1-p,1.42)
+    })
+  }
+}
+
+function yard(parent:T.Group) {
+  const m=new Joinery()
+  // Rough-hewn bench, low to the ground, stands clear of the trail.
+  for(const x of [-.81,.81])m.beam([x,-.06,.05],[x,.39,-.05],.32,.32,bark,8)
+  m.beam([-1.1,.43,0],[1.14,.43,0],.45,.17,0x98623a)
+  for(const x of [-.8,.8])for(const z of [-.095,.095]){
+    m.beam([x,.482,z],[x,.521,z],.054,.054,iron,6)
+  }
+  m.beam([-1.095,.514,.081],[-.41,.514,.09],.026,.008,0x805234)
+  m.beam([.215,.514,-.156],[1.084,.514,-.129],.022,.008,0xb27e4b)
+  m.add(parent)
+}
+function block(parent:T.Group) {
+  const m=new Joinery()
+  m.beam([0,-.06,0],[0,.51,0],.71,.69,0x503223,11,0,heart,.175)
+  m.beam([0,.507,0],[0,.516,0],.54,.56,0xd69b68,10)
+  m.beam([-.03,.6,0],[.36,1.34,.18],.07,.073,heart,7)
+  m.beam([-.23,.52,0],[.1,.67,.035],.11,.17,iron)
+  m.beam([-.22,.504,0],[-.12,.69,0],.123,.08,0xa9a49a)
+  for(let i=0;i<15;i++){
+    const t=tau*m.r(),r=.4+.5*m.r()
+    const x=Math.cos(t)*r,z=Math.sin(t)*r
+    m.beam([x,.015,z],[x+.12*Math.cos(t*3),.018,z+.117*Math.sin(t*3)],.045,.031,heart)
+  }
+  m.add(parent)
+}
+
+// Additional footprints to bake into the terrain albedo. Width and depth are radii.
+export const cabinShadows:[number,number,number,number][]=[
+  [-.28,-1.55,.76,.76],[-4.17,-.91,2.63,1.55],
+  [-.59,-5.09,.89,1.78],[-7.41,-5.09,.89,1.78],
+  [3.6,3.39,1.73,.74],[2.82,3.62,.55,.47],[4.38,3.16,.55,.47],
+]
+
+export function cabin(scene:T.Scene) {
+  const building=new T.Group()
+  building.position.set(-4,0,-4)
+  const glow=house(building)
+  const plume=smoke(building)
+  const lamp=new T.PointLight(0xff932e,0,4,1.5)
+  lamp.position.set(.86,2.01,2.97)
+  building.add(lamp)
+  scene.add(building)
+
+  const pit=new T.Group(), bench=new T.Group(), stump=new T.Group()
+  pit.position.set(3,0,1.7)
+  bench.position.set(3.6,0,3.39)
+  bench.rotation.y=.29
+  stump.position.set(-.28,0,-1.55)
+  scene.add(pit,bench,stump)
+  yard(bench)
+  block(stump)
+  const flame=hearth(pit)
+  const obstacles=[
+    {x:-4,z:-4,w:6.4,d:5},
+    {x:-4.17,z:-.91,w:2.69,d:1.2},
+    {x:-4,z:-5.09,w:7.46,d:2},
+    {x:-.28,z:-1.55,w:.61,d:.61},
+    {x:3,z:1.7,w:1.42,d:1.42},
+    {x:3.07,z:3.55,w:1.15,d:.51},
+    {x:4.13,z:3.23,w:1.15,d:.51},
+  ]
+  return {building,obstacles,update:(t:number,dusk:number)=>{
+    flame(t,dusk)
+    plume(t)
+    lamp.intensity=.28+dusk*4.4
+    glow.material.color.setRGB(1,.89-.08*dusk,.75-.38*dusk)
+  }}
+}
+
+export function firewood() {
+  const bundle=new T.Group()
+  const m=new Joinery()
+  for(let i=0;i<3;i++){
+    const z=i===2?0:(i-.5)*.225,y=i===2?.306:.116
+    m.beam([-.556-m.r()*.09,y,z],[.51+m.r()*.15,y,z],.24,.23,0x9f5329,7,.15,0xffce83,.2)
+    m.beam([-.54,y+.068,z],[.492,y+.068,z],.169,.063,0xe5a453,4,.03)
+  }
+  for(const s of [-1,1]){
+    const x=s*.31
+    for(const side of [-1,1])m.beam([x,.088,.237*side],[x,.44,.065*side],.091,.05,0xffc544)
+    m.beam([x,.437,-.073],[x,.437,.073],.091,.05,0xffc544)
+  }
+  m.add(bundle)
+  bundle.rotation.y=.58
+  return bundle
+}
+
+export function bridge(length:number,width:number) {
+  const span=new T.Group(),m=new Joinery()
+  const count=Math.ceil(length/.317), plank=length/count
+  const half=length/2
+  for(let i=0;i<count;i++){
+    const x=-half+(i+.5)*plank
+    m.beam([x,-.069,-width/2-.06*m.r()],[x+.02*m.r(),-.067,width/2+.102*m.r()],plank-.014,.132,0x9c6b43,4,.023*(m.r()-.5))
+    for(const s of [-1,1]){
+      const z=s*(width/2-.23)
+      m.beam([x,-.012,z],[x,.012,z],.041,.041,iron,6)
+      if(m.r()>.4)m.beam([x+.07,.004,z],[x+.065,.004,z*.37],.012,.009,0x784a33)
+    }
+  }
+  const n=Math.ceil(length/2.34)
+  for(const side of [-1,1]){
+    const z=side*(width/2-.076)
+    m.beam([-half,-.26,z*.8],[half,-.26,z*.8],.32,.34,bark,8,0,heart)
+    for(let i=0;i<=n;i++){
+      const x=-half+.13+i*(length-.26)/n
+      m.beam([x,-1.82,z],[x,1.02+m.r()*.08,z],.198,.202,bark,8,0,heart)
+      for(const y of [.7,.75,.8,.97])m.beam([x,y,z],[x,y+.056,z],.224,.223,0xb08753,8)
+    }
+    m.beam([-half,.89,z],[half,.89,z],.148,.16,0x8d5e36,7,0,heart)
+    m.beam([-half,.42,z],[half,.42,z],.096,.094,0x74452e)
+  }
+  m.add(span)
+  return span
+}

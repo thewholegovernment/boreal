@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#142822">
+<title>Boreal · The Woodland</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="peaks" viewBox="0 0 32 24"><path d="M1 21 12 4l6 10 5-7 8 14H1zm7-11 4 3 3-4m3 5 2 3m1-6 3 2 1-3"/></symbol>
+  <symbol id="logs" viewBox="0 0 32 24"><ellipse cx="6" cy="16" rx="4" ry="5"/><ellipse cx="14" cy="17" rx="4" ry="5"/><ellipse cx="11" cy="8" rx="4" ry="5"/><path d="m11 3 10-2q6 1 4 8 7 .5 4 9l-15 4M25 9l-11 2M5 15l1 2m7-1 1 2M10 7l1 2"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M10 2a10 10 0 1 0 12 12A10 10 0 0 1 10 2Z"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+  <symbol id="lines" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="stride" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m3 11 4-4 6 1-3 6 5 3-2 6m-3-9-4 5H1m12-11 3 5h5"/></symbol>
+</svg>
+<div id="load"><svg><use href="#peaks"/></svg><h1>BOREAL</h1><p>Entering the woodland</p></div>
+<main hidden>
+ <div id="tasks">
+   <div><svg><use href="#logs"/></svg><span id="wood">Fallen wood</span><b id="count">0 / 3</b></div>
+   <div><svg><use href="#peaks"/></svg><span id="task">Reach the lookout</span></div>
+ </div>
+ <nav>
+  <button id="light" title="Switch to dusk" aria-label="Switch to dusk"><svg><use href="#sun"/></svg></button>
+  <button id="full" title="Fullscreen landscape (F)" aria-label="Toggle fullscreen landscape"><svg><use href="#expand"/></svg></button>
+  <button id="menu" title="Field guide (Esc)" aria-label="Field guide"><svg><use href="#lines"/></svg></button>
+ </nav>
+ <div id="message" role="status"></div>
+ <div id="keys"><kbd>WASD</kbd> Move　 <kbd>Shift</kbd> Run　 <kbd>E</kbd> Collect　 <kbd>Esc</kbd> Guide</div>
+ <div id="touch">
+   <div id="stick" aria-label="Move"><i></i></div>
+   <button id="run" aria-label="Toggle running" aria-pressed="false"><svg><use href="#stride"/></svg></button>
+ </div>
+ <button id="collect" hidden><kbd>E</kbd> Collect wood</button>
+ <output id="fps" hidden></output>
+</main>
+<aside id="panel" hidden>
+ <header><svg><use href="#peaks"/></svg>Boreal<button id="close" aria-label="Close">✕</button></header>
+ <div class="tabs"><button id="guide">Field guide</button><button id="dev">Developer</button></div>
+ <section id="help">
+  <p>Gather three bundles of fallen wood tied with yellow cord. Find the bridge east of the fire, follow the stone cairns up the ridge and return to your cabin.</p>
+  <p id="touchHelp">Drag the stick to move. Tap the runner to change pace. Pinch with two fingers to zoom.</p>
+  <p id="keyboardHelp">Move with WASD or arrows. Hold Shift to run and press E to collect. Scroll or use + and − to zoom. R resets the camera. F toggles fullscreen. H hides the interface and backtick opens developer tools.</p>
+  <label>Graphics<select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
+  <label>Render scale<input id="scale" type="range" min=".5" max="1.5" step=".1" value="1"></label>
+  <button id="clean">Hide interface</button>
+  <small>Tap the scene or press H to restore.</small>
+  <button id="photo">Capture PNG</button>
+ </section>
+ <section id="tools" hidden>
+  <label>Travel to<select id="place"></select></label>
+  <button id="travel">Go to landmark</button>
+  <label>Afternoon<input type="range" id="hour" min="0" max="1" step=".01" value="0">Dusk</label>
+  <label>Free camera<input id="free" type="checkbox"></label>
+  <small>Use movement controls to pan and pinch or scroll to zoom.</small>
+  <button id="resetCam">Reset camera</button>
+  <label>Bookmark<select id="slot"><option>1</option><option>2</option><option>3</option></select></label>
+  <div class="row"><button id="store">Set view</button><button id="recall">Recall</button></div>
+  <label>Touch controls<input id="mobile" type="checkbox"></label>
+  <label>Collision overlay<input id="collisions" type="checkbox"></label>
+  <label>Performance<input id="stats" type="checkbox"></label>
+  <button id="reset">Reset objectives</button>
+ </section>
+</aside>
+<script type=module src="/src/main.ts"></script></body></html>

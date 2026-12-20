@@ -1,0 +1,178 @@
+import './style.css'
+import * as T from 'three'
+import {world,type Quality} from './world'
+import {navigation} from './travel'
+import {floor,landmarks,smooth,trails} from './land'
+import {controls,$,field,mobile,message} from './input'
+
+const test=new URLSearchParams(location.search).has('test')
+const yaw=24*Math.PI/180
+const clamp=T.MathUtils.clamp
+const scene=new T.Scene(),camera=new T.OrthographicCamera()
+const main=document.querySelector('main')!
+function boot(){
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ const canvas=renderer.domElement
+ document.body.append(canvas)
+ const w=world(scene)
+ const nav=navigation(w.circles,w.stones,w.lodge.obstacles)
+ const player=w.player.root.position,center=new T.Vector3(),velocity=new T.Vector2()
+ const focus=new T.Vector3(),offset=new T.Vector3()
+ const marks=new Map<string,{p:T.Vector3,zoom:number}>()
+ let elapsed=0,dusk=0,goalDusk=0,zoom=1,goalZoom=1,quality:Quality=mobile?'balanced':'high'
+ let count=0,reached=false,returned=false,debug:T.LineSegments|undefined
+ const free=field('free')
+ const state=()=>({x:player.x,z:player.z,count,reached,returned,zoom,dusk})
+ function nearest(){
+   if(count>=3||free.checked)return
+   return w.wood.find(o=>o.visible&&o.position.distanceTo(player)<2.1)
+ }
+ function hud(){
+   $('count').textContent=count+' / 3'
+   $('wood').textContent=count===3?'Wood gathered':'Fallen wood'
+   $('task').textContent=returned?'Home again  ✓':reached?'Return to the cabin':'Reach the lookout'
+ }
+ function take(){
+   const wood=nearest()
+   if(!wood)return
+   wood.visible=false;count++;hud()
+   message(count===3?'All three bundles collected':'Fallen wood  +1')
+   $('collect').hidden=true
+ }
+ function reset(){
+   goalZoom=1;free.checked=false;velocity.set(0,0)
+   focus.copy(player);center.copy(target())
+ }
+ function jump(key:keyof typeof landmarks){
+   const [x,z]=landmarks[key]
+   player.set(x,floor(x,z),z);reset();zoom=1
+   step(0)
+ }
+ const input=controls(canvas,take,f=>{goalZoom=clamp(goalZoom*f,.6,2.45)},reset)
+ function resize(){
+   renderer.setPixelRatio(Math.min(devicePixelRatio*Number(field('scale').value),{high:2,balanced:1.35,low:1}[quality]))
+   renderer.setSize(innerWidth,innerHeight)
+ }
+ function preset(q:Quality){
+   quality=q;field('quality').value=q
+   field('scale').value=String({high:1,balanced:.9,low:.65}[q])
+   w.shadows(q)
+   resize()
+ }
+ preset(quality)
+ window.onresize=resize
+ field('quality').onchange=()=>preset(field('quality').value as Quality)
+ field('scale').oninput=resize
+ function timeOfDay(value:number){
+   goalDusk=value;field('hour').value=String(value)
+   $('light').querySelector('use')!.setAttribute('href',value<.5?'#sun':'#moon')
+   $('light').title=value<.5?'Switch to dusk':'Switch to afternoon'
+   $('light').setAttribute('aria-label',$('light').title)
+ }
+ $('light').onclick=()=>timeOfDay(goalDusk<.5?1:0)
+ field('hour').oninput=()=>timeOfDay(+field('hour').value)
+ Object.keys(landmarks).forEach(k=>$('place').append(new Option(k,k)))
+ $('travel').onclick=()=>{jump(field('place').value as keyof typeof landmarks);input.show()}
+ $('resetCam').onclick=()=>{reset();input.show()}
+ $('store').onclick=()=>{
+   marks.set(field('slot').value,{p:focus.clone(),zoom})
+   message('View saved');input.show()
+ }
+ $('recall').onclick=()=>{
+   const mark=marks.get(field('slot').value)
+   input.show()
+   if(!mark){message('Empty bookmark');return}
+   free.checked=true;focus.copy(mark.p);center.copy(focus);goalZoom=zoom=mark.zoom
+ }
+ free.onchange=()=>{if(!free.checked)reset();input.show()}
+ field('collisions').onchange=()=>{
+   debug??=nav.debug(scene);debug.visible=field('collisions').checked
+ }
+ field('stats').onchange=()=>{$('fps').hidden=!field('stats').checked}
+ $('reset').onclick=()=>{
+   count=0;returned=reached=false;w.wood.forEach(o=>o.visible=true)
+   hud();jump('Cabin');input.show()
+ }
+ $('photo').onclick=()=>{
+   input.show();draw()
+   canvas.toBlob(blob=>{
+     if(!blob)return message('PNG unavailable')
+     const a=document.createElement('a')
+     a.href=URL.createObjectURL(blob);a.download='Boreal.png';a.click()
+     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   })
+ }
+ function target(){
+   if(free.checked)return focus
+   const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))
+   const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))
+   return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*.9+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
+ }
+ function step(dt:number){
+   elapsed+=dt
+   const v=input.direction().rotateAround(origin,-yaw)
+   const lastX=player.x,lastZ=player.z
+   velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
+   if(free.checked){
+     focus.x=clamp(focus.x+v.x*dt*3,-52,52)
+     focus.z=clamp(focus.z+v.y*dt*3,-52,52)
+     focus.y=floor(focus.x,focus.z)+1.3
+   } else {
+     const n=Math.ceil(dt*60)
+     for(let i=0;i<n;i++)nav.move(player,velocity.x*dt/n,velocity.y*dt/n)
+     focus.copy(player)
+     if(!reached&&Math.hypot(player.x-14,player.z-27)<2.65){
+       reached=true;hud();message('Lookout reached · Return to the cabin')
+     }else if(reached&&!returned&&Math.hypot(player.x,player.z-1)<4){
+       returned=true;hud();message('Back at the cabin')
+     }
+   }
+   w.player.update(dt,(player.x-lastX)/(dt||1),(player.z-lastZ)/(dt||1),floor)
+   $('collect').hidden=!nearest()
+   center.lerp(target(),1-Math.exp(-dt*(free.checked?14:9)))
+   zoom=T.MathUtils.damp(zoom,goalZoom,9,dt)
+   dusk=T.MathUtils.damp(dusk,goalDusk,1.7,dt)
+ }
+ const origin=new T.Vector2()
+ function draw(){
+   const aspect=innerWidth/innerHeight
+   const vista=free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))
+   const climb=smooth(23,35,center.x)
+   const pitch=40-6*vista+13*climb
+   const h=Math.max(12,Math.min(23,14.9*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
+   camera.position.setFromSphericalCoords(50,(90-pitch)*Math.PI/180,yaw).add(center)
+   Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
+   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   w.render(elapsed,dusk,camera,center,quality)
+   renderer.render(scene,camera)
+ }
+ jump('Cabin')
+ let last=performance.now(),frames=0,stamp=last
+ function frame(now:number){
+   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+   step(dt);draw()
+   frames++
+   if(now-stamp>800){
+     const {calls,triangles}=renderer.info.render
+     $('fps').textContent=(1000*frames/(now-stamp)).toFixed(1)+' fps · '+calls+' draws · '+Math.round(triangles/1000)+'k tris · '+canvas.width+'×'+canvas.height
+     stamp=now;frames=0
+   }
+   requestAnimationFrame(frame)
+ }
+ if(test){
+   Object.assign(window,{boreal:{state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+     view(key:keyof typeof landmarks,light=0,size=1){
+       jump(key);timeOfDay(light);dusk=light;goalZoom=zoom=size;draw()
+     }}})
+ }else frame(last)
+ $('load').hidden=true;main.hidden=false
+ setTimeout(()=>$('keys').style.opacity='0',9000)
+}
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ try{boot()}catch(err){
+   $('load').querySelector('p')!.textContent='Could not start. Check WebGL 2 support and reload.'
+   throw err
+ }
+}))

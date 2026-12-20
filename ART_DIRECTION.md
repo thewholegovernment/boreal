@@ -1,0 +1,73 @@
+# Boreal art direction
+
+The cabin should feel small in the woods and generous when you come home. A pair of amber windows, smoke above the shingles and the gap between two trees can make that return legible from a distance. Give each place a few such identifying features. Leave room for the player to notice them.
+
+The setting borrows materials and working clothes from the eighteenth century. Keep its geography, history and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream. Keep the generators and placement decisions editable.
+
+## Composing a playable view
+
+Use a fixed orthographic view from the southeast, roughly 40° below horizontal and 24° east of south. A vertical span near 15 metres gives room for the next bend while keeping hands, boots and shoulder movement visible. Shallower views let tall crowns cover too much trail. Steeper views flatten the cabin façade and foreshorten the figure. Judge new assets at gameplay zoom before inspecting them up close.
+
+In the starting view, the cabin anchors the upper left. The fire and bench sit to the lower right. A patch of worn ground connects them, leaving the figure silhouetted against a quiet midtone. The triangle works because the three subjects have different sizes, values and shapes. Keep the exits visible around them.
+
+Build subsequent views in this order.
+
+1. Find the player. The dark head, light sleeves and rust vest should separate at a glance in sun and shade.
+2. Trace the walkable ground to the next decision. Show where it narrows, climbs, meets a wall or changes to planks. Keep a landing visible at both ends of a crossing.
+3. Check that a useful object can be recognized before its prompt appears. Reserve pale split ends and paired yellow bindings for collectible wood. Leave loose twigs and fallen trunks irregular and dark.
+4. Look back along the route. A patch of gold canopy, a rock shoulder or a glimpse of water can cue a turn on the return trip. At the lookout, leave a gap that reveals the drop to the valley.
+5. Add detail in groups around these shapes. Avoid permanent markers and bright outlines. If navigation needs explanation, revise the view first.
+
+## Colour and light
+
+The woods are just beginning to turn. Cool firs hold the composition together, with warmer pine, pale birch and occasional amber aspen. Concentrate the brightest warm colours in small areas. These sRGB values are useful starting tints before texture variation and lighting.
+
+| Material | Reference | Role in the view |
+| --- | --- | --- |
+| Fir and pine | `#498672`, `#839b62` | Deep blue-green recesses and softer olive shoulders |
+| Birch and aspen leaves | `#b7c454`, `#eaaa3d` | Light-catching edges and distinctive groups at bends |
+| Meadow and dry earth | `#929446`, `#ba905d` | Broad, low-contrast areas around the figure |
+| Cedar shingles | `#694232` to `#83503b` | A warm roof mass broken by seams, age and moss |
+| Waistcoat and linen | `#c44b1c`, `#ffebbf` | A small, high-contrast silhouette in motion |
+| Leather and trousers | `#542d20`, `#394143` | Dark accents that separate the limbs from the trail |
+
+In the afternoon, rake warm light across the scene from screen left. Keep cool skylight in the hollows. Broken tree shadows should reveal the grade of a slope while the trail remains traceable under them. Keep contact darkening under trunks, stones, feet and the cabin even when dynamic shadows are reduced.
+
+At dusk, cool the ambient light and soften the sun. Bring out the window panes and the pool of flickering light around the fire. Retain separation between mud, rock and tree trunks. Reserve atmospheric haze for distance, especially the valley seen from above. The near bank and the player's face still need local contrast.
+
+## Forest density and sightlines
+
+Design the forest in depth. First place the tall trunks that frame a turn or opening. Lay a second line of overlapping crowns behind them and vary the distance to the next stand. Alternate long views beneath high pine branches with shorter views between low fir skirts. Place the occasional pale trunk or bare snag where it can be remembered from both directions.
+
+- Vary the spread, height, lean and age of a stand. Mature trees can reach 9–15 metres, several times the roof height. Break their rhythm with 2–5 metre saplings and gaps where light can reach the floor.
+- Give each species a distinct outline. Use staggered, curved sprays for evergreens and overlapping leaf clusters for broadleaf crowns. Keep a few branch gaps and an uneven outer edge. Stagger heights and azimuths so the camera never sees a wheel of branches.
+- Let the floor change under the canopy. Use darker needle litter, leaves and soft contact shadows under trunks. Put grasses and flowers in sunny pockets, ferns by damp edges and moss on sheltered stone. Preserve bare tread through these groups.
+- Check the sightline from the camera through the figure to the next few steps. A tree can stand well clear of a route and still project over it. Shift a foreground trunk along the edge, raise its lowest branch or narrow its crown before thinning the stand.
+- Use the selective foreground cutaway in `src/trees.ts` as a final safeguard. Keep the background canopy solid. Inspect the approach, overlap and exit in motion. A wall of stippling over the bridge or a sudden clearing around the player calls for a placement change.
+
+## Surface language
+
+Give each surface a broad silhouette, a middle scale of brushwork or construction and restrained fine marks. Preserve broad shapes on lower quality presets. Keep natural surfaces predominantly matte. Use sRGB for painted colour maps and let the renderer handle light in linear space.
+
+**Ground and stone.** Blend the colour of the trail into the surrounding soil with uneven margins. Weather the middle of a path less than its edges so it remains continuous on a small screen. Group fractured stone by bedding direction. Set the bases into the slope, scatter a few smaller pieces at the foot and carry lichen across facets. A high, steep face should correspond to an actual barrier. Keep visual gaps consistent with collision.
+
+**Water.** Read depth from the bank inward. Move from damp brown gravel through transparent green shallows into deeper teal. Use current streaks along the channel, small ripples around exposed stones and a broken white edge at the falls. Leave large calm areas on the pool. The lighter, continuous deck of the bridge should be the obvious way across.
+
+**Timber and shelter.** Give logs exposed end grain, overlapping joints and a grounded stone course. Break up roof edges with individual shakes. Keep the door and window proportions tied to the figure. Group objects by use, such as the axe with the chopping block and the bench by the fire. The cabin is an exterior landmark in this milestone.
+
+## The traveller
+
+Aim for about 1.85 metres in boots and a little over five head heights including hair. The broad linen sleeves carry more visual weight than the face from above. Keep the hands separate from the torso and use a diagonal strap, satchel and tied hair to make the back view distinctive. Use practical cloth, leather and a little brass. Avoid uniforms, national insignia and exaggerated accessories.
+
+The sections in `src/player.ts` taper and shift to form clothing, folds and hair. Check the silhouette from front, side and back after changing a section. The shoulder should counter the advancing thigh. A planted boot should hold its position through the weight transfer, including on a grade. Test the transition into a run and the turn back downhill. Keep secondary motion in the satchel and hair smaller than movement in the limbs.
+
+## Visual review
+
+Capture the running game without external image enhancement. Compare the same view after each substantial revision. Include both times of day at the cabin, deep shade, a forest edge, the bridge approaches, waterfall, steep trail and lookout. Repeat on a phone-sized landscape viewport with controls visible. Check the following while moving.
+
+- Can you recognize the figure at the edge of a shadow and predict where the next step will land?
+- Can you identify a bundle and a crossing without the HUD?
+- Do grass, leaves, water and smoke move at different rates without shimmering or distracting from the route?
+- Does the return journey make sense from ground colour, canopy gaps and familiar landmarks?
+
+If a smaller display loses a detail, simplify the shapes around it before increasing its saturation or size.

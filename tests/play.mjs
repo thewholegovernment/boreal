@@ -1,0 +1,35 @@
+import { chromium } from 'playwright-core'
+import {walk} from './routes.mjs'
+import {strict as assert} from 'node:assert'
+import {writeFileSync} from 'node:fs'
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
+const mobile=Boolean(process.env.MOBILE)
+const page=await browser.newPage({viewport:{width:Number(process.env.W||1050),height:Number(process.env.H||620)},hasTouch:mobile,isMobile:mobile})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));errors.push(m.text())}})
+page.setDefaultTimeout(120000)
+try{
+ console.time('startup')
+ await page.goto((process.env.URL||'http://localhost:4173/')+'?test')
+ await page.waitForFunction(()=>!!window.boreal)
+ console.timeEnd('startup')
+ console.log(await page.evaluate(()=>{
+   const {nav,landmarks}=window.boreal
+   return Object.entries(landmarks).filter(([,p])=>!nav.open(...p)).map(([k])=>k+' blocked')
+ }))
+ if(!process.argv[2])console.log(await walk(page))
+ for(const str of process.argv.slice(2)){
+  const [file,key='Cabin',light=0,zoom=1]=str.split(',')
+  console.time(file)
+  const data=await page.evaluate(([key,light,zoom,q])=>{
+    const game=window.boreal
+    if(q)game.preset(q)
+    game.view(key,+light,+zoom)
+    return document.querySelector('canvas').toDataURL()
+  },[key,light,zoom,process.env.Q])
+  writeFileSync((process.env.OUT||'/workspace/scratch')+'/'+file+'.png',Buffer.from(data.split(',')[1],'base64'))
+  console.timeEnd(file)
+ }
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}
