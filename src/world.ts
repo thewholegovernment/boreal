@@ -1,19 +1,21 @@
 import {air,cutaway} from './air'
 import * as T from 'three'
-import {compose,bundles} from './region'
+import {compose,bundles,cairns} from './region'
 import {terrain} from './terrain'
 import {forest} from './trees'
 import {rocks} from './rocks'
-import {cabin,firewood,bridge} from './cabin'
+import {cabin,firewood,bridge,waymarks,trailWork} from './cabin'
 import {flora} from './flora'
 import {water} from './water'
 import {createPlayer} from './player'
-import {floor,deck,span,bridgeX,bridgeZ} from './land'
+import {ground,trails,floor,deck,span,bridgeX,bridgeZ} from './land'
 export type Quality='high'|'balanced'|'low'
 export function world(scene:T.Scene){
   const {trees,circles,stones,rocksInStream}=compose()
   const shade=terrain(scene,trees,stones)
   const lodge=cabin(scene)
+  const cloth=waymarks(scene,cairns,ground)
+  trailWork(scene,trails[0].slice(8),ground)
   const crossing=bridge(span,2.47)
   crossing.position.set(bridgeX,deck,bridgeZ);scene.add(crossing)
   const wood=bundles.map(([x,z])=>{
@@ -51,11 +53,15 @@ export function world(scene:T.Scene){
   const haze=new T.Fog(0xb5ced0,52,117)
   scene.fog=haze;scene.background=haze.color
   const tone=(c:T.Color,day:number,dusk:number,t:number)=>c.setHex(day).lerp(new T.Color(dusk),t)
+  const cachedCenter=new T.Vector3(Infinity,Infinity,Infinity)
   function render(t:number,dusk:number,camera:T.OrthographicCamera,center:T.Vector3,q:Quality){
+    if(!shadow.autoUpdate && center.distanceToSquared(cachedCenter)>16){
+      cachedCenter.copy(center);shadow.needsUpdate=true
+    }
     const step=42/shadow.mapSize.x
-    sun.target.position.copy(center)
+    sun.target.position.copy(shadow.autoUpdate?center:cachedCenter)
     for(const axis of [right,up]){
-      const dot=center.dot(axis)
+      const dot=sun.target.position.dot(axis)
       sun.target.position.addScaledVector(axis,Math.round(dot/step)*step-dot)
     }
     sun.position.copy(sun.target.position).add(direction)
@@ -63,7 +69,8 @@ export function world(scene:T.Scene){
     tone(sun.color,0xffe2b0,0xff9a69,dusk)
     tone(sky.color,0xcfe5ff,0x92baff,dusk)
     tone(sky.groundColor,0xe6baa4,0x9c84a3,dusk)
-    tone(haze.color,0xb5ced0,0x726c8d,dusk)
+    tone(haze.color,0x9ebec5,0x726c8d,dusk)
+    cloth(t)
     mist(t,center,dusk)
     reveal(player.root.position,camera)
     wind(t,player.root.position,camera)
@@ -72,10 +79,13 @@ export function world(scene:T.Scene){
     flow(t,dusk)
   }
   function shadows(q:Quality){
+    shadow.autoUpdate=q!=='low'
+    shadow.needsUpdate=true
+    player.root.traverse(o=>{if(o instanceof T.Mesh && !o.material.transparent)o.castShadow=q!=='low'})
     shadow.mapSize.setScalar(q==='high'?2048:q==='balanced'?1024:512)
     shadow.map?.dispose()
     shadow.map=null
     shadow.normalBias=q==='high'?.035:.075
   }
-  return {shadows,player,wood,lodge,circles,stones,render}
+  return {invalidate:()=>{shadow.needsUpdate=true},shadows,player,wood,lodge,circles,stones,render}
 }

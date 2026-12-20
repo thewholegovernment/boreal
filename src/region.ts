@@ -3,6 +3,7 @@ import type {Tree} from './trees'
 import type {Rock} from './rocks'
 
 export const bundles = [[5.1,-2.65],[11.4,-.18],[25.4,-1.05],[-8,1.08],[-18.1,-10],[3.95,-10.1],[.82,7.6],[34,3]]
+export const cairns=[[9,-2.95,.8],[23.65,1.13,.88],[30,1.1,.78],[42,7.8,.87],[34.5,15.12,.82],[30.2,23.9,.78],[21.7,29.4,.78],[15.5,25.71,1.28]]
 export type Circle={x:number,z:number,r:number}
 export function compose(){
   const random=rng(24612), trees:Tree[]=[], stones:Rock[]=[], circles:Circle[]=[]
@@ -73,7 +74,7 @@ export function compose(){
     if(t.z>20&&t.z<43&&t.x<40)t.height*=.62
     for(const [x,z] of trails[0].slice(7)){
       const u=t.x-x,v=t.z-z,d=u*.407+v*.914
-      if(d<0||d>19||Math.abs(u*.914-v*.407)>4.5)continue
+      if(d<0||d>19||Math.abs(u*.914-v*.407)>3.8)continue
       const gap=ground(x,z)+d*1.1-t.y
       t.height=Math.min(t.height,Math.max(1.45,gap*.63))
     }
@@ -89,8 +90,21 @@ export function compose(){
       circles.splice(i,1);trees.splice(i,1)
     }
   }
+  // The lookout sightline from the southeast intersects the far stand.
+  for(let i=12;i<trees.length;i++){
+    const t=trees[i]
+    if(t.z>30 && t.z<50 && Math.abs(t.x-14-(t.z-27)*.445)<3.8){
+      t.height=Math.min(t.height,(t.z-27)*.39)
+      circles[i].r=t.height*.02
+    }
+  }
+  // Evergreen windbreaks beyond the outer switchback and the upper pools.
+  add(38,8.6,5.8,'fir');add(36.8,9,3.4,'pine');add(37.7,7.6,2.8,'fir')
+  add(27,21,6.2,'snag');add(25,20.6,7.8,'pine')
+  add(29.4,32.4,3.4,'fir');add(24.6,31.75,3.55,'pine')
+  add(8,-26.5,6,'pine');add(9.5,-27.1,4,'fir');add(18,-25.8,5,'fir')
   // Low cairns mark forks along the climbing route.
-  for(const [x,z,s] of [[9,-2.95,.8],[23.65,1.13,.88],[30,1.1,.78],[42,7.8,.87],[34.5,15.12,.82],[30.2,23.9,.78],[21.7,29.4,.78],[15.5,25.71,1.28]]){
+  for(const [x,z,s] of cairns){
     let y=ground(x,z)-.08
     for(let n=0;n<4;n++){
       const w=(.57-.104*n)*s

@@ -42,8 +42,9 @@ export function controls(canvas:HTMLCanvasElement,act:()=>void,zoom:(factor:numb
   $('clean').onclick=clean
   // Secondary touch pointers don't reliably produce a click while steering.
   function multiTouch(button:HTMLElement,action:()=>void){
-    button.onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();action()}}
-    button.onclick=e=>{if((e as PointerEvent).pointerType!=='touch')action()}
+    let touched=-Infinity
+    button.onpointerdown=e=>{if(e.pointerType==='touch'){touched=performance.now();e.preventDefault();action()}}
+    button.onclick=e=>{if(performance.now()-touched>500 || e.detail===0)action()}
   }
   multiTouch($('collect'),act)
   $('full').onclick=fullscreen

@@ -61,7 +61,8 @@ export function ground(x:number,z:number){
   const east=15.2*shelf+smooth(22,44,x)*1.7
   const border=14*smooth(48,56,max(abs(x+3),abs(z))+.6*sin(x+z))
   const base=field*(valley+noise+west+east+uplands+border+1.4*sin(z*.15)*sin(x*.22)*smooth(5,20,b))
-  const shore=level(z)+.84*smooth(-.4,1.6,b)
+  const gorge=14*smooth(46,53,abs(z))*smooth(0,1,b)
+  const shore=level(z)+.84*smooth(-.4,1.6,b)+gorge
   return mix(shore,base,smooth(1,6,b)) - .045*(1-smooth(0,.35,b))
 }
 export const floor=(x:number,z:number)=>onBridge(x,z)? deck : ground(x,z)

@@ -239,6 +239,9 @@ function patches(b:Brush,fine:Brush,tileX:number,tileZ:number,trees:Tree[]) {
 // Hand-set color accents at the threshold of the clearing.
 function border(b:Brush) {
   for (const [kind,x,z,n] of [
+    ['iris',16.21,25.65,3],['gold',12.3,28.99,4],['shrub',17.2,28.82,2],
+    ['reed',13.1,-4.2,4],['reed',19,-3.5,4],['reed',12.8,2.2,4],
+    ['iris',22.75,-3.9,2],['daisy',22.85,2.36,3],['gold',37.23,7.1,3],
     ['fern',-7.1,.4,3],['berry',-8.8,-1.7,2],['fern',-9,.1,3],
     ['iris',-4.7,3.4,4],['shrub',-4.4,4.2,2],['daisy',-3.5,3.2,3],
     ['fern',1.3,-2.3,3],['gold',1.7,-1.6,3],['berry',3.2,-3.4,2],
@@ -248,7 +251,7 @@ function border(b:Brush) {
     for(let i=0;i<n;i++){
       const a=i*2.4,d=Math.sqrt(i)*.54
       const px=x+d*Math.cos(a),pz=z+d*Math.sin(a)
-      if(pathDistance(px,pz)>.12 && !protectedArea(px,pz)) paintGrove(b,px,pz,.85+b.rand()*.39,kind)
+      if(pathDistance(px,pz)>.12 && bank(px,pz)>-.13 && !protectedArea(px,pz)) paintGrove(b,px,pz,.85+b.rand()*.39,kind)
     }
   }
 }

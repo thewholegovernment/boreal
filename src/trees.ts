@@ -248,7 +248,7 @@ export function forest(scene:T.Scene,trees:Tree[]) {
   }
   const batches=new Map<string,Tree[]>()
   for(const tree of trees) {
-    const key=[tree.kind,Math.floor(tree.x/18),Math.floor(tree.z/18)].join(':')
+    const key=[tree.kind,Math.floor(tree.x/12),Math.floor(tree.z/12)].join(':')
     if(!batches.has(key))batches.set(key,[])
     batches.get(key)!.push(tree)
   }

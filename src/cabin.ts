@@ -436,3 +436,59 @@ export function bridge(length:number,width:number) {
   m.add(span)
   return span
 }
+
+// Small cut stakes and strips of faded cloth tie the cairns together.
+// The turned-back folds shade their undersides as the cloth lifts.
+export function waymarks(scene:T.Scene,sites:number[][],ground:(x:number,z:number)=>number){
+  const stakes=new Joinery(),root=new T.Group()
+  const ribbons:T.Mesh<T.PlaneGeometry>[]=[]
+  const cloth=new T.MeshLambertMaterial({color:0xd05722,side:T.DoubleSide})
+  for(const [x,z,s] of sites){
+    const y=ground(x,z),h=y+2.02*s
+    stakes.beam([x,y-.17,z],[x+.1,h,z-.062],.126*s,.116*s,bark,7,.16,0xc39966,.13)
+    for(let n=0;n<3;n++)
+      stakes.beam([x+.1,h-(.17+n*.045)*s,z-.06],[x+.1,h-(.21+n*.045)*s,z-.06],.156*s,.151*s,n===1?0xfca549:0xaa3a19,8)
+    const clothStrip=new T.Mesh(new T.PlaneGeometry(1,1,12,2),cloth)
+    clothStrip.position.set(x+.1,h-.16*s,z-.06)
+    clothStrip.scale.setScalar(s);root.add(clothStrip);ribbons.push(clothStrip)
+    clothStrip.castShadow=true
+  }
+  stakes.add(root);scene.add(root)
+  return (time:number)=>{
+    ribbons.forEach(({geometry:g},i)=>{
+      const p=g.attributes.position
+      for(let j=0;j<p.count;j++){
+        const t=j%13/12,f=Math.floor(j/13)/2
+        const wind=Math.sin(4*time+i-8*t)
+        const length=t*(.82-.13*f+.06*Math.cos(f*6.28))
+        p.setXYZ(j,length,.065*t*wind-.41*t*t-.19*f*(1-.4*t),-.14*t+t*.13*wind+.026*f)
+      }
+      p.needsUpdate=true;g.computeVertexNormals()
+    })
+  }
+}
+
+// Shallow retaining timbers along the switchback, set into the earth.
+export function trailWork(scene:T.Scene,trail:number[][],ground:(x:number,z:number)=>number){
+  const m=new Joinery(),root=new T.Group()
+  for(let i=1;i<trail.length;i++){
+    const [x,z]=trail[i-1],dx=trail[i][0]-x,dz=trail[i][1]-z,l=Math.hypot(dx,dz)
+    if((ground(x+dx,z+dz)-ground(x,z))/l<.34)continue
+    const n=Math.ceil(l/.64)
+    for(let j=0;j<n;j++){
+      const t=(j+.45)/n, a=x+dx*t,b=z+dz*t
+      const pt=(r:number,h:number):V=>{
+        const u=a-r*dz/l,v=b+r*dx/l
+        return [u,ground(u,v)+h,v]
+      }
+      const left=-.67-m.r()*.16,right=.62+m.r()*.18
+      for(const [from,to] of [[left,0],[0,right]])
+        m.beam(pt(from,-.034),pt(to,-.034),.145,.144,0x836346,7,.2,heart,.1)
+      for(const r of [left+.06,right-.06]){
+        const foot=pt(r,-.19),peg=pt(r,.081)
+        m.beam(foot,peg,.078,.083,bark,6,0,heart)
+      }
+    }
+  }
+  m.add(root);scene.add(root)
+}

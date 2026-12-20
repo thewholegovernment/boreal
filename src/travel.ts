@@ -18,8 +18,7 @@ export function navigation(circles:Circle[],stones:Rock[],boxes:Box[]){
     return true
   }
   function move(p:T.Vector3,dx:number,dz:number){
-    const attempts=[[dx,dz],[dx,0],[0,dz]]
-    if(Math.abs(dz)>Math.abs(dx))attempts.reverse().unshift([dx,dz])
+    const attempts=Math.abs(dx)>Math.abs(dz)?[[dx,dz],[dx,0],[0,dz]]:[[dx,dz],[0,dz],[dx,0]]
     for(const [u,v] of attempts){
       if(Math.abs(u)+Math.abs(v)<.000001)continue
       if(open(p.x+u,p.z+v)){

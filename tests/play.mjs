@@ -15,10 +15,10 @@ try{
  await page.goto((process.env.URL||'http://localhost:4173/')+'?test')
  await page.waitForFunction(()=>!!window.boreal)
  console.timeEnd('startup')
- console.log(await page.evaluate(()=>{
+ assert.deepEqual(await page.evaluate(()=>{
    const {nav,landmarks}=window.boreal
    return Object.entries(landmarks).filter(([,p])=>!nav.open(...p)).map(([k])=>k+' blocked')
- }))
+ }),[],'Every landmark is walkable')
  if(!process.argv[2]){
    await page.evaluate(()=>window.boreal.draw())
    const pixels=await page.evaluate(()=>{

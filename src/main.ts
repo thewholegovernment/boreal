@@ -20,7 +20,8 @@ function boot(){
  const nav=navigation(w.circles,w.stones,w.lodge.obstacles)
  const player=w.player.root.position,center=new T.Vector3(),velocity=new T.Vector2()
  const focus=new T.Vector3(),offset=new T.Vector3()
- const marks=new Map<string,{p:T.Vector3,zoom:number}>()
+ const marks=new Map<string,{p:T.Vector3,zoom:number,pitch:number}>()
+ let fixedPitch=40,guard=0
  let elapsed=0,dusk=0,goalDusk=0,zoom=1,goalZoom=1,quality:Quality=mobile?'balanced':'high'
  let count=0,reached=false,returned=false,debug:T.LineSegments|undefined
  const free=field('free')
@@ -37,7 +38,7 @@ function boot(){
  function take(){
    const wood=nearest()
    if(!wood)return
-   wood.visible=false;count++;hud()
+   wood.visible=false;w.invalidate();count++;hud()
    message(count===3?'All three bundles collected':'Fallen wood  +1')
    $('collect').hidden=true
  }
@@ -47,7 +48,7 @@ function boot(){
  }
  function jump(key:keyof typeof landmarks){
    const [x,z]=landmarks[key]
-   player.set(x,floor(x,z),z);reset();zoom=1
+   player.set(x,floor(x,z),z);zoom=1;reset()
    step(0)
  }
  const input=controls(canvas,take,f=>{goalZoom=clamp(goalZoom*f,.6,2.45)},reset)
@@ -77,22 +78,22 @@ function boot(){
  $('travel').onclick=()=>{jump(field('place').value as keyof typeof landmarks);input.show()}
  $('resetCam').onclick=()=>{reset();input.show()}
  $('store').onclick=()=>{
-   marks.set(field('slot').value,{p:focus.clone(),zoom})
+   marks.set(field('slot').value,{p:center.clone(),zoom:zoom/(1+.51*vistaFactor()),pitch:pitch()})
    message('View saved');input.show()
  }
  $('recall').onclick=()=>{
    const mark=marks.get(field('slot').value)
    input.show()
    if(!mark){message('Empty bookmark');return}
-   free.checked=true;focus.copy(mark.p);center.copy(focus);goalZoom=zoom=mark.zoom
+   free.checked=true;fixedPitch=mark.pitch;focus.copy(mark.p);center.copy(focus);goalZoom=zoom=mark.zoom
  }
- free.onchange=()=>{if(!free.checked)reset();input.show()}
+ free.onchange=()=>{if(!free.checked)reset();else {fixedPitch=40;focus.copy(center)}input.show()}
  field('collisions').onchange=()=>{
    debug??=nav.debug(scene);debug.visible=field('collisions').checked
  }
  field('stats').onchange=()=>{$('fps').hidden=!field('stats').checked}
  $('reset').onclick=()=>{
-   count=0;returned=reached=false;w.wood.forEach(o=>o.visible=true)
+   count=0;returned=reached=false;w.wood.forEach(o=>o.visible=true);w.invalidate()
    hud();jump('Cabin');input.show()
  }
  $('photo').onclick=()=>{
@@ -106,7 +107,7 @@ function boot(){
  }
  function target(){
    if(free.checked)return focus
-   const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))
+   const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))/Math.max(1,zoom)
    const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))
    return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*1.51+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
  }
@@ -116,13 +117,23 @@ function boot(){
    const lastX=player.x,lastZ=player.z
    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
    if(free.checked){
+     if(v.lengthSq()){
      focus.x=clamp(focus.x+v.x*dt*3,-52,52)
      focus.z=clamp(focus.z+v.y*dt*3,-52,52)
      focus.y=floor(focus.x,focus.z)+1.3
+     }
    } else {
      const n=Math.ceil(dt*60)
      for(let i=0;i<n;i++)nav.move(player,velocity.x*dt/n,velocity.y*dt/n)
      focus.copy(player)
+     // Guard against a foreground rise when walking below the escarpment.
+     let steep=0
+     for(let d=1;d<26;d+=.6){
+       const rise=floor(player.x+.407*d,player.z+.914*d)-player.y
+       steep=Math.max(steep,rise/d)
+     }
+     const required=clamp(Math.atan(steep)*180/Math.PI+3,0,69)
+     guard=dt?T.MathUtils.damp(guard,required,required>guard?10:3,dt):required
      if(!reached&&Math.hypot(player.x-14,player.z-27)<2.65){
        reached=true;hud();message('Lookout reached · Return to the cabin')
      }else if(reached&&!returned&&Math.hypot(player.x,player.z-1)<4){
@@ -136,13 +147,16 @@ function boot(){
    dusk=T.MathUtils.damp(dusk,goalDusk,1.7,dt)
  }
  const origin=new T.Vector2()
+ function vistaFactor(){return free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
+ function pitch(){
+   const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
+   return free.checked?fixedPitch:Math.max(guard,40-6*vistaFactor()+15*climb)
+ }
  function draw(){
    const aspect=innerWidth/innerHeight
-   const vista=free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))
-   const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
-   const pitch=40-6*vista+15*climb
-   const h=Math.max(12,Math.min(23,14.9*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
-   camera.position.setFromSphericalCoords(50,(90-pitch)*Math.PI/180,yaw).add(center)
+   const vista=vistaFactor()
+   const h=Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
+   camera.position.setFromSphericalCoords(50,(90-pitch())*Math.PI/180,yaw).add(center)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
    w.render(elapsed,dusk,camera,center,quality)
