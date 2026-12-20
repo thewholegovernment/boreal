@@ -1,6 +1,6 @@
 import {cabinShadows} from "./cabin"
 import * as T from 'three'
-import {smooth,ground,slope,bank,pathDistance,rng} from './land'
+import {marsh,smooth,ground,slope,bank,pathDistance,rng} from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
 const seed=rng(286)
@@ -9,7 +9,7 @@ export function noise(x:number,y:number){
   const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=i+j*256
   return (cells[a&65535]*(1-u)+cells[(a+1)&65535]*u)*(1-v)+(cells[(a+256)&65535]*(1-u)+cells[(a+257)&65535]*u)*v
 }
-const extent=76
+export const extent=133
 export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   const rand=rng(684)
   const canvas=document.createElement('canvas'), n=canvas.width=canvas.height=2048, scale=n/(2*extent)
@@ -23,8 +23,8 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     }
   }
   for(const t of trees)shade(t.x,t.z,t.height*.52)
-  const fields=new Float32Array(512*512*3)
-  for(let j=0;j<512;j++)for(let i=0;i<512;i++){
+  const fields=new Float32Array(512*513*3+3)
+  for(let j=0;j<=512;j++)for(let i=0;i<512;i++){
     const x=i*4/scale-extent,z=j*4/scale-extent,k=(i+j*512)*3
     fields[k]=pathDistance(x,z)
     fields[k+1]=bank(x,z)
@@ -47,6 +47,10 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     const blend=(t:number,R:number,G:number,B:number)=>{r+=(R-r)*t;g+=(G-g)*t;b+=(B-b)*t}
     blend(path,185-woods*16,148-woods*21,103-woods*19)
     blend(wet,76+gravel*71,72+gravel*53,58+gravel*38)
+    const remote=smooth(27,62,Math.max(Math.abs(x),Math.abs(z)))
+    const mire=remote*marsh(x,z)
+    blend(remote*.34,93-woods*31,96-woods*36,62-woods*23)
+    blend(mire*(.79+.18*mid),97+fine*25,93+big*39,55+fine*24)
     const high=smooth(10,26,z)*smooth(10,20,x)
     const crag=smooth(.36,.85,patch+.24*high)*high
     blend(crag*(1-path),136,128,106)
@@ -57,7 +61,7 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   c.scale(scale,scale);c.translate(extent,extent)
   // Broken flecks of litter, pine duff and short dragged bristle marks.
   for(let i=0;i<59000;i++){
-    const x=rand()*120-60,z=rand()*120-60,w=rand()*.14
+    const x=rand()*210-105,z=rand()*210-105,w=rand()*.14
     c.fillStyle=['#49372655','#dca64c80','#efd39f72','#352d2866'][i%4]
     c.beginPath();c.ellipse(x,z,w,w*.49,rand()*6.28,0,Math.PI*2);c.fill()
   }
@@ -101,16 +105,16 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     s.uniforms.fleck={value:fleck}
     s.fragmentShader='uniform sampler2D fleck;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      float grit=texture2D(fleck,vMapUv*19.).g-.50;
+      float grit=texture2D(fleck,vMapUv*33.25).g-.50;
       diffuseColor.rgb*=1.+grit*.76;
     `)
   }
-  for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
+  for(let i=-14;i<14;i++)for(let j=-14;j<14;j++){
     const g=new T.PlaneGeometry(9.5,9.5,32,32).rotateX(-Math.PI/2).translate(i*9.5+4.75,0,j*9.5+4.75)
     const p=g.attributes.position
     for(let k=0;k<p.count;k++){
       const x=p.getX(k),z=p.getZ(k)
-      p.setY(k,ground(x,z));g.attributes.uv.setXY(k,.5+x/152,.5-z/152)
+      p.setY(k,ground(x,z));g.attributes.uv.setXY(k,.5+x/(2*extent),.5-z/(2*extent))
     }
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)

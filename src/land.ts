@@ -10,7 +10,8 @@ export const trails: Point[][] = [
 ]
 export const landmarks = {
   Cabin:[0,1], Woodland:[-19,-9], Bend:[-27,1], Bridge:[16,-1], Pool:[4,-13],
-  Waterfall:[5.7,-20.6], Bluff:[22,-21], Trail:[41,14], Ridge:[30,26], Lookout:[14,27]
+  Waterfall:[5.7,-20.6], Bluff:[22,-21], Trail:[41,14], Ridge:[30,26], Lookout:[14,27],
+  Mere:[-6,-73], Fen:[-52,31], Brook:[-42,-59],
 } satisfies Record<string, number[]>
 export const clamp=(t:number)=> Math.min(1,Math.max(0,t))
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -34,36 +35,86 @@ export function pathDistance(x:number,z:number){
   return d
 }
 const {sin,cos,exp,abs,max,min}=Math
+// The main channel flows south. Hold the lake nearly level across its basin.
+const lake=(z:number)=>smooth(-96,-78,z)*smooth(-53,-70,z)
 export function riverX(z:number){
-  if(z < -25) return 13+smooth(-25,-39,z)*sin(z*.22)*5
+  if(z < -25) return 13+smooth(-25,-39,z)*sin(z*.22)*5*(1-.62*lake(z))
   return 13+smooth(-22,-15,z)*1.1 + smooth(-12,-3,z)*1.9
     -smooth(1,12,z)*6-smooth(13,31,z)*11+smooth(28,55,z)*sin(z*.21)*6
 }
 export function riverWidth(z:number){
   return 2.35 + .19*sin(z*.84)+.13*sin(z*2.2)+.18*cos(z*.37)
     +5.8*smooth(-23.7,-17,z)*smooth(-6,-14,z)+.72*smooth(-5,-1,z)*smooth(4,0,z)
-    +1.75*smooth(8,22,z)
+    +1.75*smooth(8,22,z) + lake(z)*(14.4+1.55*sin(z*.49)+1.1*cos(z*.29))
 }
-export const bank=(x:number,z:number)=>abs(x-riverX(z))-riverWidth(z)
-export const level=(z:number)=>-.84+6*smooth(-23.4,-24.6,z)-.021*z
+export const level=(z:number)=>-.84+6*smooth(-23.4,-24.6,z)-.021*max(-55,z)
+export const brooks=[
+  {start:-75,end:riverX(39),z:39,fords:[-52,-24],gradient:.035},
+  {start:-70,end:riverX(-55),z:-55,fords:[-42,-15],gradient:.058}
+]
+type Brook = typeof brooks[number]
+export function brookZ(x:number,brook:Brook){
+  const u=x-brook.start
+  return brook.z+smooth(0,9,u)*smooth(0,12,brook.end-x)*(3.1*sin(u*.208)+1.24*sin(u*.47+.15))
+}
+export function brookWidth(x:number,brook:Brook){
+  const u=x-brook.start
+  // Source bowls taper into small channels. Broad, slightly braided edges in the fen.
+  return 1.31+.17*cos(x*.61)+.11*sin(x*1.43)+1.7*smooth(7,1,u)
+    +marsh(x,brook.z)*(.92+.36*sin(x*.74))
+}
+export function marsh(x:number,z:number){
+  if(z<24||z>54||x< -83||x> -31)return 0
+  return smooth(1,.24,((x+57)/26)**2+((z-39)/15)**2)
+}
+function fordStrength(x:number,brook:Brook){
+  return smooth(2.5,1.28,min(abs(x-brook.fords[0]),abs(x-brook.fords[1])))
+}
+export function shallowFord(x:number,z:number){
+  const brook=brooks[z<0 ? 1:0]
+  return fordStrength(x,brook)>.95 && abs(z-brookZ(x,brook))<brookWidth(x,brook)+.85
+}
+const mainBank=(x:number,z:number)=>abs(x-riverX(z))-riverWidth(z)
+export function bank(x:number,z:number,main=mainBank(x,z)){
+  if(x>40 || (z> -25 && z<9) || z< -85 || z>69)return main
+  const brook=brooks[z<0 ? 1:0]
+  const center=max(brook.start,min(brook.end,x))
+  const dz=z-brookZ(center,brook)
+  const reach=center===x ? abs(dz) : Math.sqrt((x-center)**2+dz*dz)
+  return min(main,reach-brookWidth(center,brook))
+}
+export function waterLevel(x:number,z:number,main=mainBank(x,z)){
+  const brook=brooks[z<0 ? 1:0], up=brook.end-x
+  if(up<=4 || abs(z-brook.z)>22)return level(z)
+  const elevation=level(brook.z)+brook.gradient*min(up,brook.end-brook.start)
+  return mix(level(z),elevation,smooth(4,15,up)*smooth(22,9,abs(z-brook.z))*smooth(0,7,main))
+}
 export const bridgeX=16, bridgeZ=-1, span=8.6, deck=-.035
 export function onBridge(x:number,z:number){return abs(z-bridgeZ)<=1.08 && abs(x-bridgeX)<span*.5}
 export function ground(x:number,z:number){
-  const b=bank(x,z)
+  const main=mainBank(x,z), b=bank(x,z,main)
+  const radius=max(abs(x),abs(z))
+  const outside=smooth(44,65,radius)
+  const border=16*smooth(99,106,radius+.66*sin(x*.31+z*.21))
+  const water=waterLevel(x,z,main)
+  const channel=brooks[z<0 ? 1:0]
+  const ford=fordStrength(x,channel)*smooth(10,6,abs(z-channel.z))
+  if(b<0) return border+water+max(-1.35,b*.66)*mix(1,.09,ford)
   const valley=-.021*z
-  if(b<0) return level(z)+max(-1.35,b*.66)
   const field=smooth(0,5,max(-x-8,x-4,-z-7,z-3))
   const noise=.22*sin(x*.53+z*.31)+.15*cos(z*.81-x*.17)+.095*sin(z*1.33+x*.58)
-  const uplands=6*smooth(-21.8,-26+.8*sin(x*.6),z) + 5*smooth(-19,-45,z)
+  const uplands=6*mix(smooth(-21.8,-26+.8*sin(x*.6),z),smooth(-13,-34,z),outside) + 5*smooth(-19,-45,z)
   const west=4*smooth(-12,-34,x)+4*exp(-(((x+26)/7)**2+((z+9)/6)**2))
   const cliff=24-.24*(x-14)+sin(x*.8)*.45+sin(x*1.8)*.21
   const shelf=smooth(5.7,12.6,x)*mix(smooth(cliff-1.6,cliff+1.6,z),smooth(-2,29,z),smooth(19,32,x))
-  const east=15.2*shelf+smooth(22,44,x)*1.7
-  const border=14*smooth(48,56,max(abs(x+3),abs(z))+.6*sin(x+z))
-  const base=field*(valley+noise+west+east+uplands+border+1.4*sin(z*.15)*sin(x*.22)*smooth(5,20,b))
-  const gorge=14*smooth(46,53,abs(z))*smooth(0,1,b)
-  const shore=level(z)+.84*smooth(-.4,1.6,b)+gorge
-  return mix(shore,base,smooth(1,6,b)) - .045*(1-smooth(0,.35,b))
+  const east=15.2*shelf*(1-.81*smooth(31,64,z))+smooth(22,44,x)*1.7
+  const rolls=outside*(2.45*sin(.094*x+.07*z)+2.26*cos(.071*x-.123*z)+1.25*cos(.14*x+.11*z))
+  const base=field*(valley+noise*(1-.48*outside)+west+east+uplands+rolls+1.4*sin(z*.15)*sin(x*.22)*smooth(5,20,b))
+  const fen=marsh(x,z)
+  const lowland=mix(base,water+.54+noise*.43,fen)
+  const shore=water+mix(.84,.27,max(ford,fen))*smooth(-.4,1.6,b)
+  const apron=max(outside,smooth(27,8,abs(z-39))*smooth(6,-10,x),smooth(-28,-46,z))
+  return border+mix(shore,lowland,smooth(1,6+apron*15,b)) - .045*(1-smooth(0,.35,b))
 }
 export const floor=(x:number,z:number)=>onBridge(x,z)? deck : ground(x,z)
 export function slope(x:number,z:number){

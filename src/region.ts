@@ -1,3 +1,4 @@
+import {expand} from './wilderness'
 import { trails,ground,bank,slope,riverX,riverWidth,level,pathDistance,rng,smooth } from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
@@ -121,5 +122,6 @@ export function compose(){
       rock(x,z,a,a*.67,a*(.51+random()*.38))
     }
   }
+  expand(trees,circles,stones,rocksInStream)
   return {trees,stones,circles,rocksInStream}
 }

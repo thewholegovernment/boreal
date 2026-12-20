@@ -101,6 +101,45 @@ class Joinery {
   }
 }
 
+// Hang the bent ash frames on a pair of wall pegs. The tips turn away
+// from the wall and the rawhide web stretches between the curved rails.
+function snowshoes(m:Joinery) {
+  for(const side of [-1,1]){
+    const x=2.77+side*.162
+    const top=2.52+side*.076
+    m.beam([x,top-.04,2.4],[x,top-.04,2.664],.052,.054,bark,6,0,heart)
+    const rail=(d:number,t:number):V=>{
+      const width=.157*Math.sin(.5*Math.PI*Math.min(1,t*1.77))**1.85*Math.sqrt(1-Math.pow(t,8))
+      return [x+d*width+side*(1-t)*.053,top-1.49*(1-t),2.544+.095*t**10]
+    }
+    for(const d of [-1,1]){
+      for(let i=0;i<12;i++)
+        m.beam(rail(d,i/12),rail(d,(i+1)/12),.034,.038,0xe2ac69,5)
+      for(let i=0;i<7;i++)
+        m.beam(rail(d,.26+i*.088),rail(-d,.388+i*.088),.013,.013,0xd19855)
+    }
+    for(const t of [.12,.45,.73])m.beam(rail(-1,t),rail(1,t),.036,.042,t===.12?0x804023:0xc18046)
+    m.beam(rail(-1,.61),[x,top-.61,2.64],.042,.073,0x69381c)
+    m.beam([x,top-.61,2.64],rail(1,.61),.042,.073,0x69381c)
+  }
+}
+
+// Staved pail, two dark hoops and a bent bail against the porch jamb.
+function pail(m:Joinery,x:number,y:number,z:number){
+  const point=(t:number,r:number,h:number):V=>[x+Math.cos(t)*r,y+h,z+Math.sin(t)*r]
+  m.beam([x,y,z],[x,y+.06,z],.34,.34,0x493021,12)
+  for(let i=0;i<12;i++){
+    const a=i*tau/12,b=(i+1)*tau/12
+    m.beam(point(a,.166,0),point(a,.204,.418+.013*m.r()),.096,.027,0xb27a45,4,0,heart)
+    for(const h of [.082,.341]){
+      const r=.19+h*.093
+      m.beam(point(a,r,h),point(b,r,h),.019,.047,iron)
+    }
+    const grip=(t:number):V=>[x+.228*Math.cos(t),y+.363+.24*Math.sin(t),z-.045*Math.sin(t)]
+    m.beam(grip(a*.5),grip(b*.5),.02,.02,iron)
+  }
+}
+
 function house(parent:T.Group) {
   const m=new Joinery(), lights=new Joinery(), growth=new Joinery()
   const pole=(x:number,y:number,z:number,top:number,w:number,c=bark)=>m.beam([x,y,z],[x,top,z],w,w,c)
@@ -222,6 +261,14 @@ function house(parent:T.Group) {
   bar(2,5.97,-1.18,1.25,.18,0x504a47)
   m.beam([1.38,5.94,-1.18],[2.62,5.94,-1.18],1.2,.18,0x706258)
   m.beam([1.6,6.04,-1.18],[2.4,6.04,-1.18],.77,.02,0x24211e)
+  snowshoes(m)
+  pail(m,-1.237,.353,2.96)
+  // Forged strap hinge tips and a thumb latch.
+  for(const y of [.78,2.15]){
+    m.beam([-.186,y,2.61],[-.186,y,2.648],.116,.116,iron,5)
+    for(const x of [-.7,-.395])m.beam([x,y,2.621],[x,y,2.65],.034,.034,0x928878,6)
+  }
+  m.beam([.23,1.34,2.65],[.424,1.378,2.68],.043,.05,iron)
   m.add(parent)
   growth.add(parent)
   return lights.add(parent,true)
@@ -330,6 +377,14 @@ function yard(parent:T.Group) {
   }
   m.beam([-1.095,.514,.081],[-.41,.514,.09],.026,.008,0x805234)
   m.beam([.215,.514,-.156],[1.084,.514,-.129],.022,.008,0xb27e4b)
+  // A short folded wool blanket hangs over one end of the seat.
+  const colors=[0x9d9275,0x596966,0xb8a887,0x89432b,0xb8a887,0xb8a887,0xb8a887,0x9d9275]
+  for(let i=0;i<colors.length;i++){
+    const x=-.893+i*.073,c=colors[i]
+    const height=.541+.009*Math.sin(i*2.4)
+    m.beam([x,height,-.178],[x,height,.24],.076,.04,c)
+    m.beam([x,height,.224],[x,.31+.017*Math.cos(i),.277],.075,.031,c)
+  }
   m.add(parent)
 }
 function block(parent:T.Group) {
@@ -437,56 +492,79 @@ export function bridge(length:number,width:number) {
   return span
 }
 
-// Small cut stakes and strips of faded cloth tie the cairns together.
-// The turned-back folds shade their undersides as the cloth lifts.
+// A scrap of ochre cloth knotted onto a forked sapling. Keep a consistent
+// color and wind direction along the route, but vary the torn edges.
 export function waymarks(scene:T.Scene,sites:number[][],ground:(x:number,z:number)=>number){
   const stakes=new Joinery(),root=new T.Group()
-  const ribbons:T.Mesh<T.PlaneGeometry>[]=[]
-  const cloth=new T.MeshLambertMaterial({color:0xd05722,side:T.DoubleSide})
+  const ribbons:{mesh:T.Mesh<T.PlaneGeometry>,span:number,droop:number}[]=[]
+  const cloth=new T.MeshLambertMaterial({color:0xcc5725,side:T.DoubleSide})
   for(const [x,z,s] of sites){
-    const y=ground(x,z),h=y+2.02*s
-    stakes.beam([x,y-.17,z],[x+.1,h,z-.062],.126*s,.116*s,bark,7,.16,0xc39966,.13)
-    for(let n=0;n<3;n++)
-      stakes.beam([x+.1,h-(.17+n*.045)*s,z-.06],[x+.1,h-(.21+n*.045)*s,z-.06],.156*s,.151*s,n===1?0xfca549:0xaa3a19,8)
+    const y=ground(x,z),h=y+(1.8+.37*stakes.r())*s
+    const lean=(stakes.r()-.44)*.49*s
+    const fork:V=[x+lean*.22,y+(h-y)*.68,z-.035]
+    const knot:V=[x+lean,h-.21*s,z-.095]
+    stakes.beam([x,y-.17,z],fork,.158*s,.137*s,bark,7,.16,bark,.29)
+    stakes.beam(fork,knot,.125*s,.107*s,0x74523a,6,.23,bark,.25)
+    stakes.beam(knot,[x+lean+.035,h,z-.12],.107*s,.09*s,bark,6,.11,heart,.28)
+    stakes.beam(fork,[fork[0]-.18*s,fork[1]+(.17+.17*stakes.r())*s,z+.078],.067*s,.073*s,bark,6,.16,heart,.19)
+    for(let n=0;n<3;n++){
+      const k=h-(.17+n*.046)*s
+      stakes.beam([x+lean,k,z-.095],[x+lean,k-.057*s,z-.095],.173*s,.15*s,n===1?0xe6813b:0xa94223,7,.37,0x873e19,.24)
+    }
     const clothStrip=new T.Mesh(new T.PlaneGeometry(1,1,12,2),cloth)
-    clothStrip.position.set(x+.1,h-.16*s,z-.06)
-    clothStrip.scale.setScalar(s);root.add(clothStrip);ribbons.push(clothStrip)
+    clothStrip.position.set(x+lean,h-.16*s,z-.095)
+    clothStrip.scale.setScalar(s)
+    root.add(clothStrip)
+    ribbons.push({mesh:clothStrip,span:.51+.32*stakes.r(),droop:.42+.24*stakes.r()})
     clothStrip.castShadow=true
   }
   stakes.add(root);scene.add(root)
   return (time:number)=>{
-    ribbons.forEach(({geometry:g},i)=>{
+    ribbons.forEach(({mesh:{geometry:g},span,droop},i)=>{
       const p=g.attributes.position
       for(let j=0;j<p.count;j++){
         const t=j%13/12,f=Math.floor(j/13)/2
-        const wind=Math.sin(4*time+i-8*t)
-        const length=t*(.82-.13*f+.06*Math.cos(f*6.28))
-        p.setXYZ(j,length,.065*t*wind-.41*t*t-.19*f*(1-.4*t),-.14*t+t*.13*wind+.026*f)
+        const wind=Math.sin(3.4*time+i-8*t)
+        const length=t*(span-.12*f+.076*Math.cos(f*tau))
+        p.setXYZ(j,length,.071*t*wind-droop*t*t-.2*f*(1-.34*t),-.14*t+t*.13*wind+.026*f)
       }
       p.needsUpdate=true;g.computeVertexNormals()
     })
   }
 }
 
-// Shallow retaining timbers along the switchback, set into the earth.
+// Short pieces of buried timber shore up the steepest turns. Alternate
+// with partly exposed stone, leaving gaps of bare earth between repairs.
 export function trailWork(scene:T.Scene,trail:number[][],ground:(x:number,z:number)=>number){
   const m=new Joinery(),root=new T.Group()
   for(let i=1;i<trail.length;i++){
     const [x,z]=trail[i-1],dx=trail[i][0]-x,dz=trail[i][1]-z,l=Math.hypot(dx,dz)
     if((ground(x+dx,z+dz)-ground(x,z))/l<.34)continue
-    const n=Math.ceil(l/.64)
+    const n=Math.ceil(l/.83)
     for(let j=0;j<n;j++){
-      const t=(j+.45)/n, a=x+dx*t,b=z+dz*t
+      if(j>0&&j<n-1&&m.r()<.17)continue
+      const t=(j+.33+.34*m.r())/n, a=x+dx*t,b=z+dz*t
+      const yaw=Math.atan2(dz,dx)+.38*(m.r()-.5)
       const pt=(r:number,h:number):V=>{
-        const u=a-r*dz/l,v=b+r*dx/l
+        const u=a-r*Math.sin(yaw),v=b+r*Math.cos(yaw)
         return [u,ground(u,v)+h,v]
       }
-      const left=-.67-m.r()*.16,right=.62+m.r()*.18
-      for(const [from,to] of [[left,0],[0,right]])
-        m.beam(pt(from,-.034),pt(to,-.034),.145,.144,0x836346,7,.2,heart,.1)
-      for(const r of [left+.06,right-.06]){
-        const foot=pt(r,-.19),peg=pt(r,.081)
-        m.beam(foot,peg,.078,.083,bark,6,0,heart)
+      const left=-.48-m.r()*.43,right=.41+m.r()*.42
+      if(m.r()<.35){
+        for(let r=left;r<right;r+=.39){
+          const [u,y,v]=pt(r,-.05)
+          m.rock(u,y,v,.34+.15*m.r(),.176,.31+.19*m.r(),0x95826a)
+        }
+      } else {
+        const bend=.045*(m.r()-.5),diameter=.15+m.r()*.045
+        for(const edge of [left,right]){
+          const buried=-.026-.065*m.r()
+          m.beam(pt(0,-.045+bend),pt(edge,buried),diameter,.142,0x826141,7,.2,heart,.28)
+          if(m.r()<.54){
+            const r=edge*.88
+            m.beam(pt(r,-.16),pt(r,.064),.082,.073,bark,6,0,heart,.24)
+          }
+        }
       }
     }
   }

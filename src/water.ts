@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { ground, bank, riverX, riverWidth, level } from './land'
+import { ground, bank, riverX, riverWidth, level, brooks, brookZ, brookWidth, waterLevel, smooth } from './land'
 
 type Stone = { x: number; z: number; rx: number; rz: number }
 const lip = -24.6, toe = -23.4, impact = -22.55
@@ -54,6 +54,7 @@ const declarations = /* glsl */`
   uniform sampler2D grain;
   uniform float seconds;
   uniform float twilight;
+  uniform float tributary;
   uniform vec2 source;
   varying vec3 pos;
   varying vec4 f;
@@ -63,13 +64,16 @@ const declarations = /* glsl */`
 const current = /* glsl */`
   vec2 p = pos.xz;
   float t = seconds;
-  vec2 lane = vec2(f.w,p.y);
+  vec2 lane = vec2(f.w,mix(p.y,p.x,tributary));
+  float still = smoothstep(4.,11.,f.y);
+  float drift = mix(.78,.19,still);
   float shift = brush((p+vec2(t*.04,-t*.42))*.13) - .5;
-  vec2 flow = lane + vec2(shift*.45,-t*.78);
+  vec2 flow = lane + vec2(shift*.45,-t*drift);
   float bands = brush(flow*vec2(.26,.049));
   float wash = brush(flow*.17 + shift*.1);
   // Shallow edges pick up reflected greens, the quiet pool reflects more sky.
   float depth = smoothstep(.0,1.1,f.x*.55+f.y*.27+shift*.28);
+  depth = min(depth,max(.0,f.x*1.9)); // reveal the gravel bed of shallow fords
   vec3 albedo = mix(vec3(.225,.47,.33),vec3(.035,.305,.292),smoothstep(.0,.48,depth));
   albedo = mix(albedo,vec3(.015,.16,.211),smoothstep(.45,1.,depth));
   albedo *= .79 + .35*bands + .42*shift;
@@ -126,11 +130,11 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
     seconds: {value: 0}, twilight: {value: 0}, grain: {value: brushField()},
     source: {value: new T.Vector2(x, impact)}
   }
-  function material(fall: boolean) {
+  function material(fall: boolean, east=false) {
     const mat = new T.MeshLambertMaterial({transparent:true, depthWrite:true})
-    mat.customProgramCacheKey = () => fall ? 'cascade' : 'current'
+    mat.customProgramCacheKey = () => fall ? 'cascade' : east ? 'tributary' : 'current'
     mat.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms,uniforms)
+      Object.assign(shader.uniforms,uniforms,{tributary:{value:east?1:0}})
       shader.vertexShader = declarations + 'attribute vec4 field;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', /* glsl */`
           #include <begin_vertex>
@@ -156,13 +160,13 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
     scene.add(mesh)
   }
   // Split into reaches so the camera can cull upstream and downstream.
-  const knots = [-77,-57,-37,lip,toe,-5,15,35,55,77]
+  const knots = [-104,-94,-79,-65,-53,-37,lip,toe,-5,15,35,55,77,92,104]
   for (let i=1; i<knots.length; i++) {
     const a=knots[i-1], b=knots[i]
     const nearby = stones.filter(s => s.z+s.rz+2 > a && s.z-s.rz-2 < b)
     // Only the broad pool needs extra lateral samples. Keep shorelines
     // and boulder wakes legible without tessellating the entire riverbed.
-    const columns = a===toe ? 48 : 24
+    const columns = a===toe ? 48 : a>=-94 && b<=-53 ? 72 : 24
     add(grid(columns,Math.ceil((b-a)*5),(u,v) => {
       const z=a+(b-a)*v, y=level(z), lateral=(u*2-1)*(riverWidth(z)+.36), x=riverX(z)+lateral
       let dist=1.5
@@ -174,6 +178,29 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
       }
       return [x,y,z,y-ground(x,z),-bank(x,z),dist,lateral]
     }),surface,-3)
+  }
+  const branch = material(false,true)
+  for(const brook of brooks) {
+    // The first short reach closes the spring bowl. Flow coordinates turn
+    // with the brook. Sink the last few centimetres under the main sheet.
+    const first=brook.start-brookWidth(brook.start,brook)-.4
+    for(let a=first; a<brook.end; a+=18) {
+      const b=min(a+18,brook.end)
+      const nearby=stones.filter(s=>s.x+s.rx+2>a && s.x-s.rx-2<b && Math.abs(s.z-brook.z)<10)
+      add(grid(16,Math.ceil((b-a)*4),(u,v)=>{
+        const x=a+(b-a)*v, at=Math.max(brook.start,x)
+        const width=brookWidth(at,brook)+.4
+        const lateral=(u*2-1)*sqrt(Math.max(.01,width*width-(x-at)**2))
+        const z=brookZ(at,brook)-lateral
+        const y=waterLevel(x,z)-.042*smooth(0,1,x-riverX(z)+riverWidth(z)+.36)
+        let dist=1.5
+        for(const rock of nearby){
+          const dx=(x-rock.x)/rock.rx, dz=(z-rock.z)/rock.rz
+          dist=min(dist,(sqrt(dx*dx*(dx>0?.76:1)+dz*dz)-1)*min(rock.rx,rock.rz))
+        }
+        return [x,y,z,y-ground(x,z),-bank(x,z),dist,lateral]
+      }),branch,-2)
+    }
   }
   // Jets leave the lip together, then separate into tapered flumes. Project
   // the turbulent streams farther out than the quiet silvery filaments.

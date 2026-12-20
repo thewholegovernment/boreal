@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {bank,ground,floor,onBridge,slope,bridgeZ,bridgeX,span,pathDistance} from './land'
+import {shallowFord,bank,ground,floor,onBridge,slope,bridgeZ,bridgeX,span,pathDistance} from './land'
 import type {Circle} from './region'
 import type {Rock} from './rocks'
 
@@ -9,12 +9,28 @@ export function navigation(circles:Circle[],stones:Rock[],boxes:Box[]){
   const ledges=stones.filter(t=>t.h>.22)
   const rails=[-1,1].map(s=>({x:bridgeX,z:bridgeZ+s*1.15,w:span,d:.14}))
   const solids=[...boxes,...rails]
+  // Bin collision footprints once. Only nearby solids take part in each substep.
+  function index<T extends {x:number,z:number}>(list:T[],width:(t:T)=>number){
+    const bins=new Map<number,T[]>()
+    for(const t of list){
+      const r=width(t)+radius
+      for(let i=Math.floor((t.x-r)/5);i<=Math.floor((t.x+r)/5);i++)
+      for(let j=Math.floor((t.z-r)/5);j<=Math.floor((t.z+r)/5);j++){
+        const k=i+j*64
+        if(!bins.has(k))bins.set(k,[])
+        bins.get(k)!.push(t)
+      }
+    }
+    return (x:number,z:number)=>bins.get(Math.floor(x/5)+64*Math.floor(z/5))
+  }
+  const trunks=index(circles,t=>t.r),boulders=index(ledges,t=>Math.max(t.rx,t.rz))
   function open(x:number,z:number){
+    if(Math.max(Math.abs(x),Math.abs(z))>108)return false
     if(solids.some(b=>Math.abs(x-b.x)<b.w*.5+radius&&Math.abs(z-b.z)<b.d*.5+radius))return false
     if(onBridge(x,z))return true
-    if(bank(x,z)<.14 || slope(x,z)>(pathDistance(x,z)<.15?1.46:1.06))return false
-    if(circles.some(t=>Math.abs(x-t.x)<1&&(x-t.x)**2+(z-t.z)**2<(radius+t.r)**2))return false
-    if(ledges.some(t=>Math.abs(t.x-x)<t.rx+radius&&((x-t.x)/(radius+t.rx*.94))**2+((z-t.z)/(radius+t.rz*.94))**2<1 && t.h+t.y>ground(x,z)+.18))return false
+    if(bank(x,z)<.14 && !shallowFord(x,z) || slope(x,z)>(pathDistance(x,z)<.15?1.46:1.06))return false
+    if(trunks(x,z)?.some(t=>Math.abs(x-t.x)<1&&(x-t.x)**2+(z-t.z)**2<(radius+t.r)**2))return false
+    if(boulders(x,z)?.some(t=>Math.abs(t.x-x)<t.rx+radius&&((x-t.x)/(radius+t.rx*.94))**2+((z-t.z)/(radius+t.rz*.94))**2<1 && t.h+t.y>ground(x,z)+.18))return false
     return true
   }
   function move(p:T.Vector3,dx:number,dz:number){
@@ -42,8 +58,8 @@ export function navigation(circles:Circle[],stones:Rock[],boxes:Box[]){
       line(x-w/2,z+side*d/2,x+w/2,z+side*d/2)
       line(x+side*w/2,z-d/2,x+side*w/2,z+d/2)
     }
-    for(let i=-54;i<54;i+=.5)for(let j=-54;j<54;j+=.5)
-      if(!onBridge(i,j)&&(bank(i,j)<.14||slope(i,j)>(pathDistance(i,j)<.15?1.46:1.06)))line(i-.16,j-.16,i+.16,j+.16)
+    for(let i=-108;i<108;i+=.5)for(let j=-108;j<108;j+=.5)
+      if(!onBridge(i,j)&&(bank(i,j)<.14&&!shallowFord(i,j)||slope(i,j)>(pathDistance(i,j)<.15?1.46:1.06)))line(i-.16,j-.16,i+.16,j+.16)
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(edges,3))
     const wire=new T.LineSegments(g,new T.LineBasicMaterial({color:0xff6955,transparent:true,depthTest:false,opacity:.8}))

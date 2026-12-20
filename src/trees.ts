@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { ground } from './land'
 
 export type Tree = {
   x:number; y:number; z:number
@@ -203,8 +204,66 @@ function specimen(kind:Tree['kind'],seed:number) {
   return geo
 }
 
+// Root buttresses follow actual slope samples. Each irregular rib tapers
+// into the duff, sometimes breaking the surface again in a smaller fork.
+function rootFlare(scene:T.Scene,trees:Tree[]) {
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const clusters=new Map<string,Tree[]>()
+  for(const tree of trees) {
+    if(tree.height<=14)continue
+    const key=Math.floor(tree.x/18)+':'+Math.floor(tree.z/18)
+    if(!clusters.has(key))clusters.set(key,[])
+    clusters.get(key)!.push(tree)
+  }
+  for(const cluster of clusters.values()){
+    const pos:number[]=[], colors:number[]=[], idx:number[]=[]
+    for(const tree of cluster) {
+      const rand=random(tree.seed^309)
+      const bark=new T.Color(tree.kind==='pine'?0x805236:0x5e4333)
+      const spread=tree.height*.093
+      function rib(x:number,z:number,a:number,len:number,width:number,fork:boolean){
+        const steps=fork?4:7
+        let previous=0
+        for(let i=0;i<=steps;i++) {
+          const t=i/steps,side=width*(1-t*.87)
+          const y=ground(x,z)-.035-.075*t**4
+          const k=pos.length/3
+          for(let j=0;j<5;j++) {
+            const u=j*.7854,offset=Math.cos(u)*side
+            const h=Math.sin(u)*side*(.98+.21*rand()+(!fork?2.4*(1-t)**9:0))
+            pos.push(x-offset*Math.sin(a),y+h,z+offset*Math.cos(a))
+            const light=(j===2?1:.55)*(.65+rand()*.47)
+            colors.push(bark.r*light,bark.g*light,bark.b*light)
+            if(i&&j) {
+              const n=k+j
+              const m=previous+j
+              idx.push(m-1,n-1,n,m-1,n,m)
+            }
+          }
+          previous=k
+          if(!fork&&i===3&&rand()<.6)rib(x,z,a+(rand()<.5?-.71:.71),len*.48,width*.37,true)
+          a+=rand()*.66-.33
+          x+=Math.cos(a)*len/steps;z+=Math.sin(a)*len/steps
+        }
+      }
+      const lean=rand()*6.28
+      for(let j=0;j<5;j++)rib(tree.x,tree.z,lean+j*1.26+rand()*.6,
+        spread*(.68+.56*rand()),spread*(.087+.035*rand()),false)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.setIndex(idx);geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,material)
+    mesh.receiveShadow=true
+    mesh.matrixAutoUpdate=false
+    scene.add(mesh)
+  }
+}
+
 export function forest(scene:T.Scene,trees:Tree[]) {
-  const clock={value:0}, subject={value:new V()}
+  rootFlare(scene,trees)
+  const clock={value:0}, subject={value:new V()}, opening={value:1}
   const mat=new T.MeshLambertMaterial({
     vertexColors:true,side:T.DoubleSide,map:botanicalAtlas(),alphaTest:.41,alphaToCoverage:true,
     // Preserve framebuffer alpha. Coverage has already resolved opacity.
@@ -214,8 +273,9 @@ export function forest(scene:T.Scene,trees:Tree[]) {
   mat.onBeforeCompile=(s,renderer)=>{
     s.uniforms.useCoverage={value:!!renderer.getContext().getContextAttributes()?.antialias}
     s.uniforms.windTime=clock
+    s.uniforms.opening=opening
     s.uniforms.eyeSubject=subject
-    s.vertexShader='uniform float windTime; varying vec3 toSubject; uniform vec3 eyeSubject;\n'+s.vertexShader
+    s.vertexShader='uniform float windTime; varying vec3 toSubject; varying float aboveRoot; uniform vec3 eyeSubject;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         vec3 base=instanceMatrix[3].xyz;
@@ -224,15 +284,21 @@ export function forest(scene:T.Scene,trees:Tree[]) {
       `).replace('#include <project_vertex>',`
         #include <project_vertex>
         toSubject=mvPosition.xyz-eyeSubject;
+        aboveRoot=position.y*instanceMatrix[1].y;
       `)
-    s.fragmentShader='uniform bool useCoverage; varying vec3 toSubject;\n'+s.fragmentShader
+    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float aboveRoot;\n'+s.fragmentShader
       .replace('#include <alphatest_fragment>',`
         // Use the same subpixel mask across layers to open a sightline through
         // multiple crowns. Without MSAA, fall back to stable screen dithering.
         if(diffuseColor.a < alphaTest) discard;
-        float front=smoothstep(-.24,.45,toSubject.z);
-        float distanceFromPlayer=length(toSubject.xy*vec2(.98,1.08));
-        float visibility=1.-front*(1.-smoothstep(1.26,3.28,distanceFromPlayer));
+        // Trunk bases mark physical obstacles. Reveal only the silhouette
+        // through these, widening to expose the trail beneath tall crowns.
+        float front=smoothstep(-.32,.41,toSubject.z);
+        float canopy=smoothstep(.62,2.6,aboveRoot);
+        float clearance=mix(1.,opening*(2.16+.51*smoothstep(2.,11.,toSubject.z)),canopy);
+        float distanceFromPlayer=length(toSubject.xy*vec2(.91,1.12));
+        float visibility=1.-front*(1.-smoothstep(clearance,clearance+.87+1.3*canopy,distanceFromPlayer));
+        if(visibility<=0.) discard;
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         if(useCoverage && visibility<1.) {
           diffuseColor.a=clamp(visibility+(noise-.5)*min(.235,2.*min(visibility,1.-visibility)),0.,1.);
@@ -246,36 +312,87 @@ export function forest(scene:T.Scene,trees:Tree[]) {
         normal *= faceDirection;
       `)
   }
+  // Compact the visible instances by species and shape. Shadow-only
+  // casters follow the visible prefix in the same buffer. This keeps draw
+  // count independent of the number of forest tiles or the camera zoom.
   const batches=new Map<string,Tree[]>()
+  const variants=new Map<string,number>()
   for(const tree of trees) {
-    const key=[tree.kind,Math.floor(tree.x/12),Math.floor(tree.z/12)].join(':')
-    if(!batches.has(key))batches.set(key,[])
-    batches.get(key)!.push(tree)
+    const cell=[tree.kind,Math.floor(tree.x/12),Math.floor(tree.z/12)].join(':')
+    if(!variants.has(cell))variants.set(cell,tree.seed&1)
+    const id=tree.kind+variants.get(cell)
+    if(!batches.has(id))batches.set(id,[])
+    batches.get(id)!.push(tree)
   }
-  const shapes=new Map<string,T.BufferGeometry>()
   const dummy=new T.Object3D()
-  for(const batch of batches.values()) {
-    const first=batch[0]
-    const variant=first.seed&1
-    const id=first.kind+variant
-    if(!shapes.has(id))shapes.set(id,specimen(first.kind,723+variant*21))
-    const group=new T.InstancedMesh(shapes.get(id)!,mat,batch.length)
-    batch.forEach((tree,i)=>{
+  const cameraFrustum=new T.Frustum(),projection=new T.Matrix4()
+  const filters:((shadow?:T.Frustum)=>void)[]=[]
+  for(const [id,batch] of batches) {
+    const geo=specimen(batch[0].kind,723+Number(id.slice(-1))*21)
+    geo.computeBoundingBox()
+    const group=new T.InstancedMesh(geo,mat,batch.length)
+    group.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    const instances=batch.map(tree=>{
       const rand=random(tree.seed*127)
       const s=tree.height*.1
       dummy.position.set(tree.x,tree.y,tree.z)
       dummy.scale.set(s*(.89+.27*rand()),s,s*(.89+.34*rand()))
       dummy.rotation.y=rand()*6.28
       dummy.updateMatrix()
-      group.setMatrixAt(i,dummy.matrix)
+      const transform=dummy.matrix.clone()
       const light=.84+.36*rand()
-      group.setColorAt(i,new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light))
+      const color=new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light)
+      const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.2*s)
+      return {transform,color,bounds}
     })
+    let visible=0,total=0
+    const extra:typeof instances=[]
+    const upload=(record:typeof instances[number])=>{
+      group.setMatrixAt(total,record.transform)
+      group.setColorAt(total,record.color)
+      total++
+    }
+    filters.push(shadow=>{
+      total=0
+      extra.length=0
+      for(const record of instances){
+        if(cameraFrustum.intersectsBox(record.bounds))upload(record)
+        else if(shadow?.intersectsBox(record.bounds))extra.push(record)
+      }
+      visible=total
+      for(const record of extra)upload(record)
+      group.visible=total>0
+      group.count=visible
+      if(total){
+        group.instanceMatrix.clearUpdateRanges()
+        group.instanceMatrix.addUpdateRange(0,total*16)
+        group.instanceMatrix.needsUpdate=true
+        group.instanceColor!.clearUpdateRanges()
+        group.instanceColor!.addUpdateRange(0,total*3)
+        group.instanceColor!.needsUpdate=true
+      }
+    })
+    group.onBeforeShadow=()=>{group.count=total}
+    group.onAfterShadow=()=>{group.count=visible}
+    group.frustumCulled=false
+    group.matrixAutoUpdate=false
     group.castShadow=group.receiveShadow=true
     scene.add(group)
   }
+  let sun:T.DirectionalLight|undefined
   return (timeSeconds:number,player:T.Vector3,camera:T.OrthographicCamera)=>{
     clock.value=timeSeconds
+    opening.value=T.MathUtils.clamp((camera.top-camera.bottom)/15,.92,1.31)
+    cameraFrustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    sun??=scene.children.find((o):o is T.DirectionalLight=>o instanceof T.DirectionalLight&&o.castShadow)
+    let shadow:T.Frustum|undefined
+    if(sun&&(sun.shadow.autoUpdate||sun.shadow.needsUpdate)){
+      sun.updateMatrixWorld()
+      sun.target.updateMatrixWorld()
+      sun.shadow.updateMatrices(sun)
+      shadow=sun.shadow.getFrustum()
+    }
+    for(const filter of filters)filter(shadow)
     subject.value.copy(player)
     subject.value.y+=1
     subject.value.applyMatrix4(camera.matrixWorldInverse)

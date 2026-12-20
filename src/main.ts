@@ -1,10 +1,12 @@
+import {wildPlaces} from './wilderness'
 import './style.css'
 import * as T from 'three'
 import {world,type Quality} from './world'
 import {navigation} from './travel'
-import {floor,landmarks,smooth,trails} from './land'
+import {floor,landmarks as original,smooth,trails} from './land'
 import {controls,$,field,mobile,message} from './input'
 
+const landmarks={...original,...wildPlaces}
 const test=new URLSearchParams(location.search).has('test')
 const yaw=24*Math.PI/180
 const clamp=T.MathUtils.clamp
@@ -118,8 +120,8 @@ function boot(){
    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
    if(free.checked){
      if(v.lengthSq()){
-     focus.x=clamp(focus.x+v.x*dt*3,-52,52)
-     focus.z=clamp(focus.z+v.y*dt*3,-52,52)
+     focus.x=clamp(focus.x+v.x*dt*3,-101,101)
+     focus.z=clamp(focus.z+v.y*dt*3,-101,101)
      focus.y=floor(focus.x,focus.z)+1.3
      }
    } else {
