@@ -20,19 +20,35 @@ export function align(root:T.Group,request:Request,socket:V){
 // Equipment is instantiated on demand. The animation never reads back from
 // these meshes. The rigid transform and both hand targets share one source.
 export function attachments(root:T.Group,builders:Record<string,Builder>){
-  const items=new Map<string,T.Group>()
-  return (p:Pose)=>{
-    for(const item of items.values())item.visible=false
+  const items=new Map<string,T.Group>(), original=new Map<string,T.Group>()
+  let active:T.Group[]=[], previous:T.Group[]=[]
+  const update=(p:Pose)=>{
+    const swap=previous;previous=active;active=swap
+    for(const item of previous)item.visible=false
+    active.length=0
     for(const prop of p.props){
       const key=prop.key+'|'+prop.id
       let item=items.get(key)
       if(!item){
-        item=new T.Group();item.name=prop.id
-        builders[prop.id](item);items.set(key,item);root.add(item)
+        const source=original.get(prop.id)
+        if(source)item=source.clone()
+        else {
+          item=new T.Group();item.name=prop.id
+          builders[prop.id](item)
+          original.set(prop.id,item)
+        }
+        items.set(key,item)
       }
+      if(!item.parent)root.add(item)
+      active.push(item)
       item.visible=true;item.position.fromArray(prop.pos);item.rotation.set(...prop.rot)
       if(prop.scale)item.scale.fromArray(prop.scale)
       else item.scale.setScalar(1)
     }
+    // Leave inactive objects out of the scene traversal and shadow pass.
+    for(const item of previous)if(!item.visible)item.removeFromParent()
   }
+  // The owner disposes all shared meshes and materials in one scene traversal.
+  update.restoreAll=()=>{for(const item of items.values())if(!item.parent)root.add(item)}
+  return update
 }

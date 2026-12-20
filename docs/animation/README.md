@@ -62,3 +62,14 @@ function tick(seconds: number) {
 ![Lifting a log, cooking, drinking and eating](gallery/lift-log-cook-stir-drink-canteen-eat-stew-seated-01.png)
 
 ![Lying down, waking, flint and firewood](gallery/rest-lower-rest-wake-fire-flint-fire-log-01.png)
+
+## Hunting and fishing
+
+Use **Inspect event** in the camera drawer to pause on a cue. Gold diamonds mark cues on the track. Searching a cue name such as `stock-contact` also finds the relevant clips. **Play next** runs the remainder of the current cycle once and switches to the chosen clip. For a coordinated transition, try `gun-raise` into `gun-shoulder`, then `gun-aim`. A planned sequence can use the same director completion callback described above.
+
+![Shoulder contact, crouched stance and recoil](gallery/gun-shoulder-gun-crouch-gun-fire-01.png)
+![Long gun reload, front quarter and side](gallery/gun-reload-01.png)
+![Height adjustment, hide lift and roll](gallery/skin-hare-skin-deer-lift-deer-roll-deer-01.png)
+![Trapping, carrying, a bite and landing](gallery/trap-retrieve-trap-carry-fish-bite-fish-land-01.png)
+
+The long gun is an animation prop. The butt is the model origin. Grip, muzzle and shoulder points are shared across motions. Field dressing samples the same cross sections used for the deer and hare models. Small game uses a lower reach and a shorter stroke. The fishing line and pole bend procedurally. Casting is easiest to read from the side at 4×. No shot, trap, fishing or processing event changes world state.

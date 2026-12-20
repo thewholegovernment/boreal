@@ -151,6 +151,27 @@ async function checkPlayback(){
   assert(changes>50,'Scrubbing should change the pose on screen')
 }
 
+async function checkEvents(){
+  await library()
+  await page.fill('#lab-search','wood-impact')
+  await click(clip('split'))
+  if(await page.isHidden('#lab-desk'))await click('#lab-settings')
+  await page.selectOption('#lab-jump',{index:1})
+  const current=await lab()
+  assert(!current.playing && Math.abs(current.time/current.duration-.578)<1e-6)
+  assert.equal(await page.textContent('#lab-event'),'wood-impact')
+  await capture('split')
+  if(await page.isHidden('#lab-desk'))await click('#lab-settings')
+  await page.selectOption('#lab-follow','axe-rest')
+  await page.evaluate(()=>window.boreal.lab.tick(1))
+  assert.equal((await lab()).id,'axe-rest')
+  await page.evaluate(()=>window.boreal.lab.tick(.12))
+  await capture('blend')
+  await library()
+  await page.fill('#lab-search','')
+  await click(clip('stand'))
+}
+
 async function checkCamera(){
   const initial=await lab()
   await drag('#lab-view',59,23)
@@ -236,6 +257,7 @@ try{
   await capture('studio')
   await checkLibrary()
   await checkPlayback()
+  await checkEvents()
   await checkCamera()
   assert.deepEqual(await game(),before,'Previewing clips cannot advance gameplay')
   await checkReturn(before)

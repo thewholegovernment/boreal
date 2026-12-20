@@ -204,3 +204,12 @@
 @media(pointer:coarse) and (min-width:590px){
   #animation-lab #lab-event:empty::before{content:"Drag to rotate  ·  Pinch to zoom";font:12px system-ui,sans-serif;color:var(--lab-muted)}
 }
+
+#animation-lab .lab-rail{position:relative;flex:1;min-width:0;display:flex}
+#animation-lab #lab-ticks{position:absolute;inset:0 7px;pointer-events:none}
+#animation-lab #lab-ticks i{
+  position:absolute;top:calc(50% - 11px);width:5px;height:5px;
+  background:var(--lab-brass);transform:translateX(-50%) rotate(45deg);
+}
+#animation-lab #lab-jump:disabled{opacity:.62}
+#animation-lab #lab-desk select{width:100%}

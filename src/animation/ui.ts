@@ -66,12 +66,19 @@ const layout=`
     <select id="lab-gear"></select>
     ${toggle('blend','Blend transitions','Blend the current pose into the next motion')}
     ${toggle('debug','Skeleton & targets','Show joints and pose targets')}
+    <label for="lab-jump">Inspect event</label>
+    <select id="lab-jump"></select>
+    <label for="lab-follow">Play next</label>
+    <select id="lab-follow"><option value="">No transition queued</option></select>
     <p id="lab-mini-stats"></p>
   </aside>
   <footer>
     <div class="lab-track">
       <output id="lab-elapsed" for="lab-time"></output>
-      <input id="lab-time" aria-label="Playback position" type="range" min="0" step="any">
+      <div class="lab-rail">
+        <div id="lab-ticks" aria-hidden="true"></div>
+        <input id="lab-time" aria-label="Playback position" type="range" min="0" step="any">
+      </div>
       <span id="lab-duration"></span>
     </div>
     <div class="lab-controls">
@@ -180,6 +187,23 @@ export function controls(lab:Lab) {
     }
     groups.get(clip.category)!.push(clip)
   }
+  const follow=select('follow')
+  for(const [name,clips] of groups){
+    const group=document.createElement('optgroup')
+    group.label=name
+    for(const clip of clips)group.append(new Option(clip.name,clip.id))
+    follow.append(group)
+  }
+  follow.onchange=()=>{
+    lab.nextClip=follow.value
+    if(lab.nextClip){
+      lab.loop=false
+      if(lab.time>=lab.clip.duration)lab.seek(0)
+      lab.playing=true
+    }
+    if(small.matches)dismiss()
+    refresh()
+  }
   const rows=new Map<string,HTMLButtonElement>()
   function revealSelection(){
     const selected=rows.get(lab.clip.id)
@@ -192,7 +216,7 @@ export function controls(lab:Lab) {
     for(const [name,clips] of groups){
       if(category.value && category.value!==name)continue
       const matches=clips.filter(c=>{
-        const text=(c.name+' '+c.category+' '+c.id).toLowerCase()
+        const text=[c.name,c.category,c.id,...(c.events??[]).map(e=>e.name)].join(' ').toLowerCase()
         return words.every(word=>text.includes(word))
       })
       if(!matches.length)continue
@@ -343,6 +367,15 @@ export function controls(lab:Lab) {
   },{capture:true,signal})
 
   const kind=el('kind'),title=el('title'),duration=el('duration')
+  const jump=select('jump'),ticks=el('ticks')
+  jump.onchange=()=>{
+    if(!jump.value)return
+    lab.seek(Number(jump.value))
+    lab.playing=false
+    jump.selectedIndex=0
+    if(small.matches)dismiss()
+    refresh()
+  }
   const flags=['debug','blend','loop','woodland'] as const
   const buttons=flags.map(key=>({key,node:el(key)}))
   const studio=el('studio')
@@ -352,6 +385,17 @@ export function controls(lab:Lab) {
       active=lab.clip.id
       rows.get(active)?.setAttribute('aria-current','true')
       write(kind,lab.clip.category);write(title,lab.clip.name)
+      const cues=lab.clip.events??[]
+      jump.disabled=!cues.length
+      jump.replaceChildren(new Option(cues.length?'Jump to cue':'No events',''))
+      ticks.replaceChildren()
+      for(const cue of cues){
+        const seconds=cue.at*lab.clip.duration
+        jump.add(new Option(timeText(seconds)+' · '+cue.name,String(seconds)))
+        const mark=document.createElement('i')
+        mark.style.left=cue.at*100+'%'
+        ticks.append(mark)
+      }
       time.max=String(lab.clip.duration)
       readings.delete(time)
       write(duration,timeText(lab.clip.duration))
@@ -366,6 +410,8 @@ export function controls(lab:Lab) {
     write(stats,lab.stats);write(miniStats,lab.stats);write(event,lab.event)
     write(elapsed,timeText(lab.time))
     range(time,lab.time)
+    if(lab.loop)lab.nextClip=''
+    if(follow.value!==lab.nextClip)follow.value=lab.nextClip
     if(gear.value!==lab.equipment)gear.value=lab.equipment
     if(Number(speed.value)!==lab.speed)speed.value=String(lab.speed)
     for(const {node,key} of buttons)pressed(node,lab[key])

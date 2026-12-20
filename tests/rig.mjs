@@ -87,6 +87,20 @@ function check(clip) {
         const edge=p.props.find(item=>item.id==='axe'||item.id==='hatchet')
         assert(new Vector3(...edge.pos).distanceTo(new Vector3(...p.target))<.001,'blade misses wood')
       }
+      const cue=clip.events?.find(c=>c.at===t)?.name
+      if((clip.id.startsWith('drink-cup')||clip.id.startsWith('drink-canteen'))&&cue==='sip'){
+        const vessel=p.props.find(item=>item.id==='mess-cup'||item.id==='travel-flask')
+        assert(new Vector3(...vessel.pos).distanceTo(new Vector3(...p.target))<.003,'vessel off lips')
+      }
+      if(clip.category==='Field dressing'&&['cut','portion','set blade'].includes(cue)){
+        const knife=p.props.find(item=>item.id==='hunting-knife')
+        assert(new Vector3(...knife.pos).distanceTo(new Vector3(...p.target))<.003,'knife off surface')
+      }
+      if(['gun-aim','gun-crouch','gun-breathe','gun-fire','gun-recover'].includes(clip.id)||cue==='stock-contact'){
+        const gun=p.props.find(item=>item.id==='long-gun')
+        const pocket=new Vector3(-.153,.484,.091).applyEuler(new Euler(...p.body)).add(new Vector3(...p.pelvis))
+        assert(pocket.distanceTo(new Vector3(...gun.pos))<.013,'butt off shoulder')
+      }
       solve(player,p)
       player.root.updateMatrixWorld(true)
       player.root.traverse(node => {

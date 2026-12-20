@@ -1,3 +1,9 @@
+import * as animals from './animals'
+import * as fish from './fish'
+import * as pelts from './pelts'
+import * as traps from './traps'
+import * as reload from './reload'
+import * as gun from './gun'
 import * as rest from './rest'
 import * as cooking from './cooking'
 import * as meals from './meals'
@@ -35,6 +41,6 @@ for(const from of ['sit','bench','edge','lie'] as const){
     sample(p,t){rise(p,from,t);if(support[from])put(p,support[from]!,[0,0,-.26])}
   })
 }
-export const clips:Clip[]=[...poses,...rest.actions,...cooking.actions,...meals.actions,...warmth.actions,...timber.actions,...axe.actions]
-export const models:Record<string,Builder>={...foundations,...rest.props,...cooking.props,...meals.props,...warmth.props,...timber.props,...axe.props}
-export const gear=['Auto','None','stick','satchel','crate','axe','hatchet','mess-cup']
+export const clips:Clip[]=[...poses,...animals.actions,...fish.actions,...pelts.actions,...traps.actions,...reload.actions,...gun.actions,...rest.actions,...cooking.actions,...meals.actions,...warmth.actions,...timber.actions,...axe.actions]
+export const models:Record<string,Builder>={...foundations,...animals.props,...fish.props,...pelts.props,...traps.props,...reload.props,...gun.props,...rest.props,...cooking.props,...meals.props,...warmth.props,...timber.props,...axe.props}
+export {gear} from './equipment'

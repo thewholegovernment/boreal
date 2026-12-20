@@ -42,11 +42,13 @@ export class Lab extends Director {
   equipment='Auto'
   stats=''
   blend=true
+  nextClip=''
   debug=false
   woodland=false
   angle=52
   pitch=22
-  zoom=5
+  // Preserve room for an overhead stroke in a wide landscape viewport.
+  zoom=innerWidth/innerHeight>1.8?4.15:5
   private scene=studio()
   private camera=new T.OrthographicCamera()
   private actor=createPlayer(this.scene)
@@ -70,6 +72,7 @@ export class Lab extends Director {
   }
   viewport(x:number,y:number,width:number,height:number){this.rect=[x,y,width,height]}
   choose(id:string){
+    this.nextClip=''
     this.start({action:id,equipment:this.equipment,speed:this.speed},this.blend?.28:0)
   }
   equip(id:string){
@@ -78,7 +81,12 @@ export class Lab extends Director {
     this.start({action:this.clip.id,equipment:id,speed:this.speed},0)
     this.seek(time);this.playing=playing;this.loop=loop
   }
-  tick(dt:number){this.advance(dt);this.ui.refresh()}
+  tick(dt:number){
+    const active=this.playing
+    this.advance(dt)
+    if(active&&!this.playing&&this.nextClip)this.choose(this.nextClip)
+    this.ui.refresh()
+  }
   private skeleton(p:Pose){
     this.gizmo.visible=this.debug
     if(!this.debug)return
@@ -145,14 +153,18 @@ export class Lab extends Director {
   }
   close(){
     this.ui.dispose()
+    this.attach.restoreAll()
     this.scene.add(this.stage)
+    const geometry=new Set<T.BufferGeometry>(),materials=new Set<T.Material>()
     this.scene.traverse(obj=>{
       if(obj instanceof T.Mesh||obj instanceof T.LineSegments||obj instanceof T.Points){
-        obj.geometry.dispose()
-        for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.dispose()
+        geometry.add(obj.geometry)
+        for(const m of Array.isArray(obj.material)?obj.material:[obj.material])materials.add(m)
       }
       if(obj instanceof T.DirectionalLight)obj.shadow.dispose()
     })
+    for(const g of geometry)g.dispose()
+    for(const m of materials)m.dispose()
     this.context.player.visible=true
     this.context.leave()
   }
