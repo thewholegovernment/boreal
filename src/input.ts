@@ -40,7 +40,12 @@ export function controls(canvas:HTMLCanvasElement,act:()=>void,zoom:(factor:numb
   $('guide').onclick=()=>show('guide')
   $('dev').onclick=()=>show('dev')
   $('clean').onclick=clean
-  $('collect').onclick=act
+  // Secondary touch pointers don't reliably produce a click while steering.
+  function multiTouch(button:HTMLElement,action:()=>void){
+    button.onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();action()}}
+    button.onclick=e=>{if((e as PointerEvent).pointerType!=='touch')action()}
+  }
+  multiTouch($('collect'),act)
   $('full').onclick=fullscreen
   document.onfullscreenchange=()=>{
     if(!document.fullscreenElement)screen.orientation?.unlock?.()
@@ -48,10 +53,10 @@ export function controls(canvas:HTMLCanvasElement,act:()=>void,zoom:(factor:numb
   field('mobile').checked=mobile
   const setTouch=()=>{document.body.classList.toggle('mobile',field('mobile').checked);release()}
   setTouch();field('mobile').onchange=setTouch
-  $('run').onclick=()=>{
+  multiTouch($('run'),()=>{
     running=!running
     $('run').setAttribute('aria-pressed',String(running))
-  }
+  })
   function drag(e:PointerEvent){
     if(e.pointerId!==id)return
     const r=stick.getBoundingClientRect(),max=(r.width-thumb.offsetWidth)*.5

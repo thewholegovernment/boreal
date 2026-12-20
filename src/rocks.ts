@@ -217,7 +217,7 @@ function shape(rock:Rock, batch:Batch) {
 }
 
 /** Rock bodies share a single material. Split batches preserve frustum culling. */
-export function rocks(scene:THREE.Scene,placements:Rock[]) {
+export function rocks(scene:THREE.Object3D,placements:Rock[]) {
   const material = stone()
   const batches = new Map<string,Batch>()
   for (const p of placements) {

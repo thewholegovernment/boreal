@@ -108,7 +108,7 @@ function boot(){
    if(free.checked)return focus
    const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))
    const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))
-   return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*.9+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
+   return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*1.51+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
  }
  function step(dt:number){
    elapsed+=dt
@@ -139,8 +139,8 @@ function boot(){
  function draw(){
    const aspect=innerWidth/innerHeight
    const vista=free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))
-   const climb=smooth(23,35,center.x)
-   const pitch=40-6*vista+13*climb
+   const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
+   const pitch=40-6*vista+15*climb
    const h=Math.max(12,Math.min(23,14.9*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
    camera.position.setFromSphericalCoords(50,(90-pitch)*Math.PI/180,yaw).add(center)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})

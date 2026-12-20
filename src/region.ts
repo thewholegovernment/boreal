@@ -1,4 +1,4 @@
-import { ground,bank,slope,riverX,riverWidth,level,pathDistance,rng,smooth } from './land'
+import { trails,ground,bank,slope,riverX,riverWidth,level,pathDistance,rng,smooth } from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
 
@@ -65,11 +65,25 @@ export function compose(){
     if(z>0&&z<22&&x>-4&&x<16) h*=.69
     add(x,z,h,kind)
   }
+  // Test each crown against the projected centreline. Shorter trees on the
+  // exposed hillside keep both sides of each bend visible during the climb.
+  for(let i=12;i<trees.length;i++){
+    const t=trees[i]
+    if(t.x<12 || t.z<0)continue
+    if(t.z>20&&t.z<43&&t.x<40)t.height*=.62
+    for(const [x,z] of trails[0].slice(7)){
+      const u=t.x-x,v=t.z-z,d=u*.407+v*.914
+      if(d<0||d>19||Math.abs(u*.914-v*.407)>4.5)continue
+      const gap=ground(x,z)+d*1.1-t.y
+      t.height=Math.min(t.height,Math.max(1.45,gap*.63))
+    }
+    circles[i].r=t.height*.02
+  }
   // Thin the foreground on selected sightlines, keeping a broken canopy at the edges.
   for(let i=trees.length-1;i>=12;i--){
     const {x,z}=trees[i]
     if((z>-.8&&z<11&&x>10&&x<23) || (z>-5&&z<-.8&&x>11&&x<20)
-      || (x>10&&x<23&&z>23&&z<36) || (x>4&&x<15&&z>-14&&z<-8)
+      || (x>10&&x<23&&z>23&&z<36) || (x>14&&x<29&&z>6&&z<17) || (x>19&&x<28&&z<-11&&z>-21) || (x>4&&x<15&&z>-14&&z<-8)
       || (x>22&&x<49&&z>0&&z<32&&pathDistance(x,z)<2.45)
       || (x>1&&x<8&&z>5&&z<14)){
       circles.splice(i,1);trees.splice(i,1)
@@ -82,6 +96,15 @@ export function compose(){
       const w=(.57-.104*n)*s
       rock(x+n*.035,z,w,w*.84,w*.68,false,y)
       y+=w*.54
+    }
+  }
+  // Wind-scoured shelves on the exposed outer bends.
+  for(const [cx,cz] of [[39,10],[33,12.3],[28,19],[41,19.4],[35,23],[25,32],[12.6,28.7],[17.7,30.3]]){
+    for(let i=0;i<12;i++){
+      const x=cx+(random()-.5)*4.4,z=cz+(random()-.5)*2.2
+      const a=.2+random()**2*1.17
+      if(pathDistance(x,z)<a+.27 || trees.some(t=>Math.hypot(t.x-x,t.z-z)<a))continue
+      rock(x,z,a,a*.67,a*(.51+random()*.38))
     }
   }
   return {trees,stones,circles,rocksInStream}

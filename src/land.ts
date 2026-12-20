@@ -57,7 +57,7 @@ export function ground(x:number,z:number){
   const uplands=6*smooth(-21.8,-26+.8*sin(x*.6),z) + 5*smooth(-19,-45,z)
   const west=4*smooth(-12,-34,x)+4*exp(-(((x+26)/7)**2+((z+9)/6)**2))
   const cliff=24-.24*(x-14)+sin(x*.8)*.45+sin(x*1.8)*.21
-  const shelf=smooth(5.7,12.6,x)*mix(smooth(cliff-1.6,cliff+1.6,z),smooth(1,27,z),smooth(20,34,x))
+  const shelf=smooth(5.7,12.6,x)*mix(smooth(cliff-1.6,cliff+1.6,z),smooth(-2,29,z),smooth(19,32,x))
   const east=15.2*shelf+smooth(22,44,x)*1.7
   const border=14*smooth(48,56,max(abs(x+3),abs(z))+.6*sin(x+z))
   const base=field*(valley+noise+west+east+uplands+border+1.4*sin(z*.15)*sin(x*.22)*smooth(5,20,b))

@@ -1,3 +1,4 @@
+import {touchChecks} from "./mobile.mjs"
 import { chromium } from 'playwright-core'
 import {walk} from './routes.mjs'
 import {strict as assert} from 'node:assert'
@@ -18,7 +19,20 @@ try{
    const {nav,landmarks}=window.boreal
    return Object.entries(landmarks).filter(([,p])=>!nav.open(...p)).map(([k])=>k+' blocked')
  }))
- if(!process.argv[2])console.log(await walk(page))
+ if(!process.argv[2]){
+   await page.evaluate(()=>window.boreal.draw())
+   const pixels=await page.evaluate(()=>{
+     const g=window.boreal
+     g.draw()
+     const gl=g.renderer.getContext()
+     const buf=new Uint8Array(64*64*4)
+     gl.readPixels(Math.floor(gl.drawingBufferWidth/2)-32,Math.floor(gl.drawingBufferHeight/2)-32,64,64,gl.RGBA,gl.UNSIGNED_BYTE,buf)
+     return new Set(buf.filter((_,i)=>i%4===0)).size
+   })
+   assert(pixels>15,'Scene has visible detail')
+   if(mobile)await touchChecks(page)
+   console.log(await walk(page))
+ }
  for(const str of process.argv.slice(2)){
   const [file,key='Cabin',light=0,zoom=1]=str.split(',')
   console.time(file)

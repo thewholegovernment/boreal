@@ -26,6 +26,8 @@ jobs:
         with:
           path: dist
   deploy:
+    outputs:
+      site: ${{ steps.deployment.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -34,3 +36,24 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check published WebGL scene and objectives
+        env:
+          URL: ${{ needs.deploy.outputs.site }}
+          CHROME: /usr/bin/google-chrome
+          W: 844
+          H: 390
+          MOBILE: 1
+        run: npm test

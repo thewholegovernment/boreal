@@ -3,14 +3,15 @@ import * as T from 'three'
 import {smooth,ground,slope,bank,pathDistance,rng} from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
-const rand=rng(286)
-const cells=Float32Array.from({length:65536},()=>rand()-.5)
+const seed=rng(286)
+const cells=Float32Array.from({length:65536},()=>seed()-.5)
 export function noise(x:number,y:number){
   const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=i+j*256
   return (cells[a&65535]*(1-u)+cells[(a+1)&65535]*u)*(1-v)+(cells[(a+256)&65535]*(1-u)+cells[(a+257)&65535]*u)*v
 }
 const extent=76
 export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
+  const rand=rng(684)
   const canvas=document.createElement('canvas'), n=canvas.width=canvas.height=2048, scale=n/(2*extent)
   const c=canvas.getContext('2d',{willReadFrequently:true})!, img=c.createImageData(n,n)
   // Paint a continuous material map. Coarse fields drive the palette; finer noise cuts into edges.
@@ -40,21 +41,37 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     let r=146-woods*54+soil*8,g=148-woods*54-soil*24,b=70-woods*23-soil*3
     const route=sample(a*3)
     const worn=Math.min(route,Math.hypot(x-2.1,z-1.9)-2.55,Math.hypot(x+3,z+2)-2)
-    const path=smooth(.52,-.64,worn+patch*1.26)
+    const path=smooth(.52,-.64,worn+patch*1.24-.14)
     const edge=sample(a*3+1), wet=smooth(1.16,.28,edge+patch*.74), cliff=smooth(.85,1.48,sample(a*3+2)+patch*.43)
     const gravel=smooth(-.25,.6,edge)
     const blend=(t:number,R:number,G:number,B:number)=>{r+=(R-r)*t;g+=(G-g)*t;b+=(B-b)*t}
-    blend(path,186-woods*30,144-woods*26,93-woods*22)
+    blend(path,185-woods*16,148-woods*21,103-woods*19)
     blend(wet,76+gravel*71,72+gravel*53,58+gravel*38)
-    blend(cliff,97,94,86)
+    const high=smooth(10,26,z)*smooth(10,20,x)
+    const crag=smooth(.36,.85,patch+.24*high)*high
+    blend(crag*(1-path),136,128,106)
+    blend(cliff*(1-path),97,94,86)
     img.data[k]=r*light;img.data[k+1]=g*light;img.data[k+2]=b*light;img.data[k+3]=255
   }
   c.putImageData(img,0,0)
   c.scale(scale,scale);c.translate(extent,extent)
-  for(let i=0;i<22000;i++){
-    const x=rand()*120-60,z=rand()*120-60,w=rand()*.105
+  // Broken flecks of litter, pine duff and short dragged bristle marks.
+  for(let i=0;i<59000;i++){
+    const x=rand()*120-60,z=rand()*120-60,w=rand()*.14
     c.fillStyle=['#49372655','#dca64c80','#efd39f72','#352d2866'][i%4]
     c.beginPath();c.ellipse(x,z,w,w*.49,rand()*6.28,0,Math.PI*2);c.fill()
+  }
+  for(let i=0;i<4500;i++){
+    const x=rand()*85-36,z=rand()*62-28
+    const d=pathDistance(x,z), bankEdge=bank(x,z)
+    if(d>1.4 && bankEdge>1.1 || bankEdge<0)continue
+    for(let j=0;j<7;j++){
+      const px=x+rand()-.5,pz=z+rand()-.5,size=.025+rand()**2*(d<-.35?.065:.16)
+      for(let k=0;k<2;k++){
+        c.fillStyle=k===0?'#3b2921a1':rand()>.6?'#dcba83':'#967055'
+        c.beginPath();c.ellipse(px,pz-k*.035,size,size*.61,.16,0,6.29);c.fill()
+      }
+    }
   }
   function ao(x:number,z:number,w:number,d:number){
     c.save();c.translate(x,z);c.scale(w,d)
@@ -68,9 +85,28 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   for(const shadow of cabinShadows)ao(...shadow)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  // Repeat only the finest dry-brush grain, far below the scale of landmarks.
+  const grain=document.createElement('canvas')
+  grain.width=grain.height=512
+  const brush=grain.getContext('2d',{willReadFrequently:true})!
+  brush.fillStyle='#808080';brush.fillRect(0,0,512,512)
+  for(let i=0;i<22000;i++){
+    brush.fillStyle=rand()<.5?'#3427155c':'#fff8ce55'
+    brush.beginPath();brush.ellipse(rand()*512,rand()*512,rand()*4.2,rand()*1.6,rand()*2.1,0,6.29);brush.fill()
+  }
+  const fleck=new T.CanvasTexture(grain)
+  fleck.wrapS=fleck.wrapT=T.RepeatWrapping
   const mat=new T.MeshLambertMaterial({map})
-  for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){
-    const g=new T.PlaneGeometry(19,19,62,62).rotateX(-Math.PI/2).translate(i*19+9.5,0,j*19+9.5)
+  mat.onBeforeCompile=s=>{
+    s.uniforms.fleck={value:fleck}
+    s.fragmentShader='uniform sampler2D fleck;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float grit=texture2D(fleck,vMapUv*19.).g-.50;
+      diffuseColor.rgb*=1.+grit*.76;
+    `)
+  }
+  for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
+    const g=new T.PlaneGeometry(9.5,9.5,32,32).rotateX(-Math.PI/2).translate(i*9.5+4.75,0,j*9.5+4.75)
     const p=g.attributes.position
     for(let k=0;k<p.count;k++){
       const x=p.getX(k),z=p.getZ(k)
@@ -79,5 +115,5 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)
   }
-  return (x:number,z:number,r:number)=>{ao(x,z,r,r);map.needsUpdate=true}
+  return (x:number,z:number,r:number)=>ao(x,z,r,r)
 }
