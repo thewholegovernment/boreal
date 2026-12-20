@@ -1,3 +1,4 @@
+import {clockChecks} from "./clock.mjs"
 import {reach} from './reach.mjs'
 import {touchChecks} from "./mobile.mjs"
 import { chromium } from 'playwright-core'
@@ -22,6 +23,7 @@ try{
  }),[],'Every landmark is walkable')
  if(!process.argv[2]||process.env.CHECK){
    console.log(await reach(page))
+   await clockChecks(page)
    await page.evaluate(()=>window.boreal.draw())
    const pixels=await page.evaluate(()=>{
      const g=window.boreal

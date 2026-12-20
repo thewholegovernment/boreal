@@ -1,6 +1,6 @@
 import {cabinShadows} from "./cabin"
 import * as T from 'three'
-import {marsh,smooth,ground,slope,bank,pathDistance,rng} from './land'
+import {marsh,smooth,ground,bank,pathDistance,rng} from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
 const seed=rng(286)
@@ -24,25 +24,33 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   }
   for(const t of trees)shade(t.x,t.z,t.height*.52)
   const fields=new Float32Array(512*513*3+3)
+  const heights=new Float32Array(512*513)
+  // Estimate slope from adjacent samples on the material lattice only.
+  // Collisions still use the analytic terrain.
+  for(let j=0;j<=512;j++)for(let i=0;i<512;i++)
+    heights[i+j*512]=ground(i*4/scale-extent,j*4/scale-extent)
+  function sample(k:number,u:number,v:number){
+    return (fields[k]*(1-u)+fields[k+3]*u)*(1-v)+(fields[k+1536]*(1-u)+fields[k+1539]*u)*v
+  }
   for(let j=0;j<=512;j++)for(let i=0;i<512;i++){
     const x=i*4/scale-extent,z=j*4/scale-extent,k=(i+j*512)*3
-    fields[k]=pathDistance(x,z)
+    fields[k]=Math.abs(x)>50||Math.abs(z)>34?10:pathDistance(x,z)
     fields[k+1]=bank(x,z)
-    fields[k+2]=slope(x,z)
+    const a=i+j*512
+    fields[k+2]=i&&j&&j<512?Math.hypot(heights[a+1]-heights[a-1],heights[a+512]-heights[a-512])*scale/8:0
   }
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const x=i/scale-extent,z=j/scale-extent,k=(i+j*n)*4,a=(i>>2)+(j>>2)*512
     const u=(i&3)*.25,v=(j&3)*.25
-    const sample=(k:number)=>(fields[k]*(1-u)+fields[k+3]*u)*(1-v)+(fields[k+1536]*(1-u)+fields[k+1539]*u)*v
     const fine=noise(x*6,z*6),mid=noise(x*1.3,z*1.3),big=noise(x*.29,z*.29)
     const patch=mid*.52+fine*.27+big*.8, light=1+patch*.29+fine*.14
     const woods=smooth(.12,1.16,density[a]+patch*.65)
     const soil=smooth(.12,.5,patch+woods*.34)
     let r=146-woods*54+soil*8,g=148-woods*54-soil*24,b=70-woods*23-soil*3
-    const route=sample(a*3)
-    const worn=Math.min(route,Math.hypot(x-2.1,z-1.9)-2.55,Math.hypot(x+3,z+2)-2)
+    const route=sample(a*3,u,v)
+    const worn=Math.abs(x)>8||Math.abs(z)>8?route:Math.min(route,Math.hypot(x-2.1,z-1.9)-2.55,Math.hypot(x+3,z+2)-2)
     const path=smooth(.52,-.64,worn+patch*1.24-.14)
-    const edge=sample(a*3+1), wet=smooth(1.16,.28,edge+patch*.74), cliff=smooth(.85,1.48,sample(a*3+2)+patch*.43)
+    const edge=sample(a*3+1,u,v), wet=smooth(1.16,.28,edge+patch*.74), cliff=smooth(.85,1.48,sample(a*3+2,u,v)+patch*.43)
     const gravel=smooth(-.25,.6,edge)
     const blend=(t:number,R:number,G:number,B:number)=>{r+=(R-r)*t;g+=(G-g)*t;b+=(B-b)*t}
     blend(path,185-woods*16,148-woods*21,103-woods*19)
@@ -109,12 +117,15 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
       diffuseColor.rgb*=1.+grit*.76;
     `)
   }
+  const patchGeometry=new T.PlaneGeometry(9.5,9.5,24,24).rotateX(-Math.PI/2)
   for(let i=-14;i<14;i++)for(let j=-14;j<14;j++){
-    const g=new T.PlaneGeometry(9.5,9.5,32,32).rotateX(-Math.PI/2).translate(i*9.5+4.75,0,j*9.5+4.75)
+    const g=new T.BufferGeometry().setIndex(patchGeometry.index)
+    g.setAttribute("position",patchGeometry.attributes.position.clone())
+    g.setAttribute("uv",patchGeometry.attributes.uv.clone())
     const p=g.attributes.position
     for(let k=0;k<p.count;k++){
-      const x=p.getX(k),z=p.getZ(k)
-      p.setY(k,ground(x,z));g.attributes.uv.setXY(k,.5+x/(2*extent),.5-z/(2*extent))
+      const x=p.getX(k)+i*9.5+4.75,z=p.getZ(k)+j*9.5+4.75
+      p.setXYZ(k,x,ground(x,z),z);g.attributes.uv.setXY(k,.5+x/(2*extent),.5-z/(2*extent))
     }
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)

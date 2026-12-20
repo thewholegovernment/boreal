@@ -1,3 +1,5 @@
+import {Environment} from './environment'
+import {environmentUI} from './environmentUI'
 import {wildPlaces} from './wilderness'
 import './style.css'
 import * as T from 'three'
@@ -24,10 +26,10 @@ function boot(){
  const focus=new T.Vector3(),offset=new T.Vector3()
  const marks=new Map<string,{p:T.Vector3,zoom:number,pitch:number}>()
  let fixedPitch=40,guard=0
- let elapsed=0,dusk=0,goalDusk=0,zoom=1,goalZoom=1,quality:Quality=mobile?'balanced':'high'
+ let elapsed=0,zoom=1,goalZoom=1,quality:Quality=mobile?'balanced':'high'
  let count=0,reached=false,returned=false,debug:T.LineSegments|undefined
  const free=field('free')
- const state=()=>({x:player.x,z:player.z,count,reached,returned,zoom,dusk})
+ const state=()=>({x:player.x,z:player.z,count,reached,returned,zoom,dusk:environment.dusk})
  function nearest(){
    if(count>=3||free.checked)return
    return w.wood.find(o=>o.visible&&o.position.distanceTo(player)<2.1)
@@ -68,14 +70,8 @@ function boot(){
  window.onresize=resize
  field('quality').onchange=()=>preset(field('quality').value as Quality)
  field('scale').oninput=resize
- function timeOfDay(value:number){
-   goalDusk=value;field('hour').value=String(value)
-   $('light').querySelector('use')!.setAttribute('href',value<.5?'#sun':'#moon')
-   $('light').title=value<.5?'Switch to dusk':'Switch to afternoon'
-   $('light').setAttribute('aria-label',$('light').title)
- }
- $('light').onclick=()=>timeOfDay(goalDusk<.5?1:0)
- field('hour').oninput=()=>timeOfDay(+field('hour').value)
+ const environment=new Environment()
+ const refresh=environmentUI(environment)
  Object.keys(landmarks).forEach(k=>$('place').append(new Option(k,k)))
  $('travel').onclick=()=>{jump(field('place').value as keyof typeof landmarks);input.show()}
  $('resetCam').onclick=()=>{reset();input.show()}
@@ -146,7 +142,7 @@ function boot(){
    $('collect').hidden=!nearest()
    center.lerp(target(),1-Math.exp(-dt*(free.checked?14:9)))
    zoom=T.MathUtils.damp(zoom,goalZoom,9,dt)
-   dusk=T.MathUtils.damp(dusk,goalDusk,1.7,dt)
+   environment.advance(dt)
  }
  const origin=new T.Vector2()
  function vistaFactor(){return free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
@@ -161,7 +157,8 @@ function boot(){
    camera.position.setFromSphericalCoords(50,(90-pitch())*Math.PI/180,yaw).add(center)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
-   w.render(elapsed,dusk,camera,center,quality)
+   refresh()
+   w.render(elapsed,environment,camera,center,quality)
    renderer.render(scene,camera)
  }
  jump('Cabin')
@@ -178,9 +175,11 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
-       jump(key);timeOfDay(light);dusk=light;goalZoom=zoom=size;draw()
+       jump(key)
+       environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)
+       goalZoom=zoom=size;draw()
      }}})
  }else frame(last)
  $('load').hidden=true;main.hidden=false

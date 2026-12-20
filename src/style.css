@@ -48,6 +48,11 @@ label{justify-content:space-between;min-height:38px}
 input{accent-color:var(--gold);max-width:48%;height:25px;cursor:pointer}
 input[type=checkbox]{width:22px}
 select{background:var(--ink)}
+#clock{min-width:0;border-block:var(--edge);padding:2px 0 10px}
+#clockTime{color:var(--gold);font-variant-numeric:tabular-nums;font-weight:600}
+#clock #hour{min-width:0;max-width:none;flex:1;margin:0;height:44px;touch-action:none}
+#clock select{min-width:0;max-width:62%;padding-inline:8px}
+#clock :focus-visible,#light:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:680px),(max-height:510px){
  :root{--l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));--t:max(9px,env(safe-area-inset-top));--b:max(9px,env(safe-area-inset-bottom))}
  #tasks{font-size:14px;padding:5px 10px}

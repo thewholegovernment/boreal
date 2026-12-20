@@ -313,15 +313,27 @@ function hearth(parent:T.Group) {
   fire.boundingSphere=new T.Sphere(new T.Vector3(0,.5,0),1.5)
   parent.add(new T.Mesh(fire,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
   const sparks=new T.BufferGeometry()
-  const dust=new T.BufferAttribute(new Float32Array(36),3)
+  const dust=new T.BufferAttribute(new Float32Array(36),3).setUsage(T.DynamicDrawUsage)
+  const heat=new T.BufferAttribute(new Float32Array(48),4).setUsage(T.DynamicDrawUsage)
   sparks.setAttribute('position',dust)
+  sparks.setAttribute('color',heat)
   sparks.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2)
-  const embers=new T.Points(sparks,new T.PointsMaterial({size:2,color:0xffb942,sizeAttenuation:false}))
+  const embers=new T.Points(sparks,new T.PointsMaterial({
+    size:2,vertexColors:true,sizeAttenuation:false,transparent:true,depthWrite:false,
+    blending:T.AdditiveBlending
+  }))
   parent.add(embers)
-  const light=new T.PointLight(0xff812d,4,7,1.5)
-  light.position.set(0,.9,0); parent.add(light)
-  return (t:number,dusk:number)=>{
-    light.intensity=(2.8+6*dusk)*(1+Math.sin(11*t)*.065+Math.sin(19*t)*.033)
+  const light=new T.PointLight(0xff812d,2.8,7,1.5)
+  const coalTint=new T.Color(0xff812d),flameTint=new T.Color(0xff993e)
+  parent.add(light)
+  return (t:number,night:number)=>{
+    // A low, broad pool catches the bench and the traveler's clothes. Keep the
+    // source near the tips so the inner stones still read against the flames.
+    const pulse=1+.044*Math.sin(6.1*t)+.029*Math.sin(9.3*t+.75*Math.sin(2*t))+.018*Math.sin(17.1*t)
+    light.color.copy(coalTint).lerp(flameTint,night)
+    light.intensity=(2.8+11.6*night)*pulse
+    light.distance=7+1.8*night
+    light.position.set(.05*night*Math.sin(t*3.6),.9+night*(.17+.36*(pulse-1)),.039*night*Math.cos(t*4.2))
     for(const {x,z,h,offset,phase} of tongues) {
       const f=t*8+phase
       for(let k=0;k<=4;k++){
@@ -337,33 +349,95 @@ function hearth(parent:T.Group) {
     for(let i=0;i<12;i++){
       const p=(t*(.45+.165*Math.cos(i*3))+i/12)%1
       dust.setXYZ(i,Math.sin(i)*.27+.12*Math.cos(t*6+i)+p*p*.78,.2+p*(1.45+.64*Math.sin(i)),.24*Math.cos(i*17)+Math.sin(t*5+i)*.09)
+      const glow=T.MathUtils.smoothstep(p,0,.18)*(1-T.MathUtils.smoothstep(p,.56,1))
+      heat.setXYZW(i,1,.63-.5*p,.064-.055*p,glow)
     }
-    pos.needsUpdate=dust.needsUpdate=true
+    pos.needsUpdate=dust.needsUpdate=heat.needsUpdate=true
+    return pulse
   }
 }
 
-function smoke(parent:T.Group) {
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=96
-  const ctx=canvas.getContext('2d')!
-  const gradient=ctx.createRadialGradient(48,48,0,48,48,48)
-  gradient.addColorStop(0,'white')
-  gradient.addColorStop(.6,'rgba(255,255,255,.4)')
-  gradient.addColorStop(1,'rgba(255,255,255,0)')
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96)
-  const map=new T.CanvasTexture(canvas)
-  const puffs=Array.from({length:12},()=>{
-    const s=new T.Sprite(new T.SpriteMaterial({map,color:0xeedfc9,transparent:true,depthWrite:false}))
-    parent.add(s)
-    return s
+// One batch for the two smoke plumes and one for the small halos around
+// the light sources. World-space diameters keep both effects stable at zoom.
+function motes(scene:T.Scene,count:number,additive:boolean) {
+  const plane=new T.PlaneGeometry(1,1)
+  const g=new T.InstancedBufferGeometry()
+  g.setIndex(plane.index)
+  g.setAttribute('position',plane.attributes.position)
+  const centers=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
+  const tints=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('centerSize',centers)
+  g.setAttribute('tint',tints)
+  g.instanceCount=count
+  const mat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:additive?T.AdditiveBlending:T.NormalBlending,
+    vertexShader:`
+      attribute vec4 centerSize;
+      attribute vec4 tint;
+      varying vec2 offset;
+      varying vec4 pigment;
+      void main() {
+        vec4 p=modelViewMatrix*vec4(centerSize.xyz,1.);
+        p.xy+=position.xy*centerSize.w;
+        gl_Position=projectionMatrix*p;
+        offset=position.xy*2.;
+        pigment=tint;
+      }`,
+    fragmentShader:`
+      varying vec2 offset;
+      varying vec4 pigment;
+      void main(){
+        float mask=clamp(1.-dot(offset,offset),0.,1.);
+        mask*=mask;
+        gl_FragColor=vec4(pigment.rgb,pigment.a*mask*mask);
+      }`
   })
-  return (t:number)=>{
-    puffs.forEach((s,i)=>{
-      const p=(i/puffs.length+t*.163)%1
-      s.scale.setScalar(.74+2.45*p)
-      s.position.set(2+p*p*4+p*.3*Math.sin(t*2+p*11),6.1+p*3.6,-1.18+p*.48*Math.sin(p*8+t))
-      s.material.opacity=.34*Math.pow(1-p,1.42)
-    })
+  const mesh=new T.Mesh(g,mat)
+  mesh.renderOrder=additive?3:2
+  scene.add(mesh)
+  return {centers,tints,mesh,finish(){
+    centers.needsUpdate=tints.needsUpdate=true
+  }}
+}
+
+function smoke(scene:T.Scene,lodge:T.Group,pit:T.Group) {
+  const plume=motes(scene,20,false),halo=motes(scene,5,true)
+  const center=lodge.position.clone().lerp(pit.position,.5)
+  for(const layer of [plume,halo]){
+    layer.mesh.geometry.boundingSphere=new T.Sphere(center.clone(),center.distanceTo(lodge.position)+12)
+  }
+  const sources=[
+    [-1.95,1.9,2.83,2.65,.135],[1.78,1.9,2.83,2.65,.135],
+    [3.46,1.9,.66,2.1,.11],[.86,2.08,3.02,1.3,.32]
+  ]
+  return (t:number,night:number,pulse:number)=>{
+    const base=lodge.position, camp=pit.position
+    for(let i=0;i<12;i++){
+      const p=(i/12+t*.163)%1
+      plume.centers.setXYZW(i,base.x+2+p*p*4+p*.3*Math.sin(t*2+p*11),base.y+6.1+p*3.6,
+        base.z-1.18+p*.48*Math.sin(p*8+t),.96+3.65*p)
+      const fade=T.MathUtils.smoothstep(p,0,.06)*Math.pow(1-p,1.42)
+      plume.tints.setXYZW(i,.93-.48*night,.87-.4*night,.79-.25*night,.34*fade)
+    }
+    for(let i=0;i<8;i++){
+      const p=(i/8+t*.39)%1
+      plume.centers.setXYZW(i+12,camp.x+.14+p*p*1.15+.12*Math.sin(t*3+p*10),
+        camp.y+.66+2.14*p,camp.z+.15*Math.sin(p*14+t*2),.57+1.5*p)
+      const warm=night*(1-p)**2
+      plume.tints.setXYZW(i+12,.59-.32*night+.72*warm,.53-.25*night+.19*warm,
+        .46-.14*night,.107*Math.sin(p*Math.PI)*(1-p*.7))
+    }
+    plume.finish()
+    halo.mesh.visible=night>.001
+    if(!halo.mesh.visible)return
+    for(let i=0;i<sources.length;i++){
+      const [x,y,z,size,alpha]=sources[i]
+      halo.centers.setXYZW(i,base.x+x,base.y+y,base.z+z,size)
+      halo.tints.setXYZW(i,1,.56,.18,alpha*night)
+    }
+    halo.centers.setXYZW(4,camp.x+.14,camp.y+.83,camp.z+.18,2.74*pulse)
+    halo.tints.setXYZW(4,1,.39,.076,night*.22*pulse)
+    halo.finish()
   }
 }
 
@@ -413,10 +487,14 @@ export function cabin(scene:T.Scene) {
   const building=new T.Group()
   building.position.set(-4,0,-4)
   const glow=house(building)
-  const plume=smoke(building)
-  const lamp=new T.PointLight(0xff932e,0,4,1.5)
-  lamp.position.set(.86,2.01,2.97)
-  building.add(lamp)
+  // Share a source between the lantern and the neighboring pane. These short
+  // range lights also illuminate passing characters, without extra shadow maps.
+  const lamp=new T.PointLight(0xff932e,.28,4,1.5)
+  const west=new T.PointLight(0xffad55,0,4.9,1.7)
+  const east=new T.PointLight(0xffa451,0,4.3,1.7)
+  west.position.set(-1.95,1.85,3.29)
+  east.position.set(3.97,1.85,.66)
+  building.add(lamp,west,east)
   scene.add(building)
 
   const pit=new T.Group(), bench=new T.Group(), stump=new T.Group()
@@ -428,6 +506,7 @@ export function cabin(scene:T.Scene) {
   yard(bench)
   block(stump)
   const flame=hearth(pit)
+  const plume=smoke(scene,building,pit)
   const obstacles=[
     {x:-4,z:-4,w:6.4,d:5},
     {x:-4.17,z:-.91,w:2.69,d:1.2},
@@ -438,10 +517,16 @@ export function cabin(scene:T.Scene) {
     {x:4.13,z:3.23,w:1.15,d:.51},
   ]
   return {building,obstacles,update:(t:number,dusk:number)=>{
-    flame(t,dusk)
-    plume(t)
-    lamp.intensity=.28+dusk*4.4
-    glow.material.color.setRGB(1,.89-.08*dusk,.75-.38*dusk)
+    const night=T.MathUtils.smoothstep(dusk,.06,.96)
+    const pulse=flame(t,night)
+    plume(t,night,pulse)
+    lamp.position.set(.86+.19*night,2.01,2.97+.4*night)
+    lamp.distance=4+1.68*night
+    lamp.intensity=.28+6.92*night*(1+.023*Math.sin(t*4.2)+.012*Math.sin(t*8.9))
+    const firelight=night*(1+.018*Math.sin(t*2.3)+.007*Math.sin(t*7.19))
+    west.intensity=3.64*firelight
+    east.intensity=3.18*firelight
+    glow.material.color.setRGB(1,.89-.044*night,.75-.27*night)
   }}
 }
 

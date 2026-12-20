@@ -53,7 +53,24 @@
  <section id="tools" hidden>
   <label>Travel to<select id="place"></select></label>
   <button id="travel">Go to landmark</button>
-  <label>Afternoon<input type="range" id="hour" min="0" max="1" step=".01" value="0">Dusk</label>
+  <div id="clock" role="group" aria-label="World clock">
+   <div class="row">
+    <label for="hour">Time</label>
+    <input type="range" id="hour" aria-label="Time of day" min="0" max="1439" step="1">
+    <time id="clockTime"></time>
+   </div>
+   <label>Day length
+    <select id="speed">
+     <option value="0">Paused</option>
+     <option value="0.016666666666666666">Real time</option>
+     <option value="0.2">2 hours</option>
+     <option value="1" selected>24 min · Default</option>
+     <option value="6">4 minutes</option>
+     <option value="60">24 seconds</option>
+     <option value="1440">1 second</option>
+    </select>
+   </label>
+  </div>
   <label>Free camera<input id="free" type="checkbox"></label>
   <small>Use movement controls to pan and pinch or scroll to zoom.</small>
   <button id="resetCam">Reset camera</button>

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Environment } from './environment'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ground, bank, riverX, riverWidth, level, brooks, brookZ, brookWidth, waterLevel, smooth } from './land'
 
@@ -55,6 +56,10 @@ const declarations = /* glsl */`
   uniform float seconds;
   uniform float twilight;
   uniform float tributary;
+  uniform vec2 lightArc;
+  uniform vec3 glintColor;
+  uniform vec3 skyColor;
+  uniform vec3 foamColor;
   uniform vec2 source;
   varying vec3 pos;
   varying vec4 f;
@@ -82,7 +87,11 @@ const current = /* glsl */`
   float wave = brush(chop*vec2(.14,.8) + vec2(-t*.019,0.));
   float wave2 = brush(horizon*vec2(.18,.56)+vec2(.0,t*.085));
   float sky = smoothstep(.35,.74,wave*.38+wash*.42+wave2*.2);
-  albedo += mix(vec3(.095,.19,.19),vec3(.22,.13,.23),twilight)*sky*.65;
+  // The prevailing ripple patterns stay anchored as the sun crosses the sky.
+  // Weight the two facets facing east or west instead of rotating the surface.
+  float facet = mix(wave2,wave,.56+.23*lightArc.x);
+  float reflection = sky*(.77+.23*depth+.21*still);
+  albedo += skyColor*reflection;
   float streak = smoothstep(.627,.74,bands+shift*.18) * smoothstep(.5,.79,wash) * (.5+wave);
   albedo += vec3(.122,.16,.14)*streak;
 
@@ -99,10 +108,11 @@ const current = /* glsl */`
   float eddy = smoothstep(.62,1.,sin(ripple*27.-t*3.7)) * curl * smoothstep(.21,.59,wave);
   float froth = max(1.-smoothstep(.045,.19,ripple),1.-smoothstep(.01,.14,f.y+shift*.22));
   float foam = clamp(froth*smoothstep(.27,.69,wave)*.7 + eddy + ring + mist*.91 + curl*.28 + spill*smoothstep(.26,.81,bands)*.76,0.,1.);
-  float flash = smoothstep(.64,.741,wave*.59+wave2*.41);
-  albedo = mix(albedo,vec3(.81,.95,.88),max(foam,flash*.86));
+  float flash = smoothstep(.605+.038*lightArc.y,.743,facet);
+  albedo = mix(albedo,foamColor,max(foam,flash*.75));
   diffuseColor = vec4(albedo, min(.994,.41+.64*smoothstep(.0,.65,depth)+foam+flash));
-  totalEmissiveRadiance += (.064*albedo+.48*vec3(1.,.94,.73)*flash)*(1.-twilight*.72);
+  totalEmissiveRadiance += albedo*mix(.06,.018,twilight)
+    + glintColor*flash + skyColor*reflection*(.055+.095*twilight);
 `
 
 const cascade = /* glsl */`
@@ -117,18 +127,22 @@ const cascade = /* glsl */`
   float broken = smoothstep(.025,.17,rim+jet*.11-.067);
   float coverage = mix(.77,1.,white)*broken;
   if(coverage<.04) discard;
-  vec3 waterColor = mix(vec3(.038,.279,.288),vec3(.84,.97,.93),white);
+  float edgeLight = smoothstep(.24,.94,.5+(f.y-.5)*lightArc.x);
+  vec3 waterColor = mix(vec3(.038,.279,.288),foamColor,white);
   waterColor += vec3(.23,.25,.26)*smoothstep(.71,.97,k+veil*.08);
   waterColor += vec3(.08,.13,.11)*smoothstep(.52,.65,veil)*max(.0,.83-k);
   diffuseColor = vec4(waterColor,coverage);
-  totalEmissiveRadiance += waterColor*(.29-twilight*.17);
+  totalEmissiveRadiance += waterColor*mix(.22,.034,twilight)
+    + glintColor*white*(.07+.23*edgeLight)*(.9-k*.45);
 `
 
 export function water(scene: T.Scene, stones: Stone[] = []) {
   const x = riverX(lip), base = level(impact), top = level(lip)
   const uniforms = {
     seconds: {value: 0}, twilight: {value: 0}, grain: {value: brushField()},
-    source: {value: new T.Vector2(x, impact)}
+    source: {value: new T.Vector2(x, impact)},
+    lightArc: {value: new T.Vector2()}, glintColor: {value: new T.Vector3()},
+    skyColor: {value: new T.Vector3()}, foamColor: {value: new T.Vector3()}
   }
   function material(fall: boolean, east=false) {
     const mat = new T.MeshLambertMaterial({transparent:true, depthWrite:true})
@@ -217,9 +231,16 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
   const mist = spray(x,base,impact,uniforms)
   mist.renderOrder=-1
   scene.add(mist)
-  return (timeSeconds:number,dusk:number) => {
+  return (timeSeconds:number,e:Environment) => {
+    const { daylight:day, golden:gold, moon, dusk, sunX, sunY }=e
     uniforms.seconds.value=timeSeconds
     uniforms.twilight.value=dusk
+    // Compute the linear-light palette once per frame, shared by all reaches.
+    // Moonlight arrives from the opposite side of the sky.
+    uniforms.lightArc.value.set(sunX*(1-2*moon),Math.abs(sunY))
+    uniforms.skyColor.value.set(.052+.017*day+.34*gold, .058+.061*day+.071*gold+.024*moon, .135+.076*moon-.053*gold)
+    uniforms.glintColor.value.set(.054+.43*day+.49*gold+.046*moon, .073+.37*day+.11*gold+.092*moon, .117+.23*day-.073*gold+.172*moon)
+    uniforms.foamColor.value.set(.81-.23*dusk+.13*gold,.95-.15*dusk-.117*gold,.91+.073*dusk-.19*gold)
   }
 }
 
@@ -252,13 +273,16 @@ function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
     fragmentShader:/* glsl */`
       uniform float twilight;
       uniform sampler2D grain;
+      uniform vec3 foamColor;
+      uniform vec3 glintColor;
       varying vec2 corner;
       varying vec3 seed;
       void main(){
         float fleck = texture2D(grain,corner*.17+seed.x*.123+seed.y*.04).r;
         float opacity = (1.-smoothstep(.1,1.,length(corner)))*sin(3.14159*seed.y);
         opacity *= mix(.95,.22*fleck,seed.z);
-        gl_FragColor = vec4(mix(vec3(.92,1.,.98),vec3(.24,.4,.55),twilight),opacity);
+        vec3 light = foamColor*mix(.91,.10,twilight)+.31*glintColor;
+        gl_FragColor = vec4(light,opacity);
         #include <colorspace_fragment>
       }
     `
