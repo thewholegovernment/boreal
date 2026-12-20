@@ -78,3 +78,9 @@ The cabin returns obstacle rectangles with centers `x, z` and full dimensions `w
 ## Lighting checks
 
 The shared `dusk` blend runs from 0 for afternoon to 1 for dusk. [world.ts](src/world.ts) coordinates sunlight, sky and ground fill, haze and local effects. Inspect new assets at both endpoints. Check the cabin threshold, a stand of firs and the bridge from normal play distance to judge visibility against ground, shadow and moving water.
+
+## Trail craft and air
+
+`waymarks(scene, sites, ground)` uses cairn records in region.ts. Each contains X, Z and scale. The timber carries a narrow cloth strip deformed along its length using elapsed time. Place it in the same footprint as its stone base. `trailWork(scene, trail, ground)` embeds shallow split risers and pegs on ascending segments. Its input path must run uphill. The timbers use the cabin's grain and joinery. Keep risers shallow enough for the underlying terrain to remain the walking surface.
+
+`air(scene)` in air.ts adds a small field of drifting pollen and a translucent screen wash. The falloff keeps the edges slightly cooler while grazing light enters from above left. `cutaway` extends cabin and stone materials with a view-space mask only in front of the player.
