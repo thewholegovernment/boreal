@@ -44,7 +44,7 @@ export class Lab extends Director {
   blend=true
   debug=false
   woodland=false
-  angle=24
+  angle=52
   pitch=22
   zoom=5
   private scene=studio()

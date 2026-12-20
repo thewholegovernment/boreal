@@ -31,13 +31,19 @@ export function grips(p:Pose){
   }
 }
 const joints=['pelvis','body','head','right','left','footR','footL','bootR','bootL','kneeR','kneeL'] as const
+const qA=new T.Quaternion(),qB=new T.Quaternion()
 export function blend(p:Pose,from:Pose,k:number){
   for(const joint of joints)p[joint]=lerp(from[joint],p[joint],k)
   for(const item of p.props){
     const prev=from.props.find(a=>a.key===item.key&&a.id===item.id)
     if(prev){
       item.pos=lerp(prev.pos,item.pos,k)
-      item.rot=lerp(prev.rot,item.rot,k)
+      qA.setFromEuler(euler.set(...prev.rot))
+      qB.setFromEuler(euler.set(...item.rot))
+      euler.setFromQuaternion(qA.slerp(qB,k))
+      item.rot=[euler.x,euler.y,euler.z]
+      if(prev.r&&item.r)item.r=lerp(prev.r,item.r,k)
+      if(prev.l&&item.l)item.l=lerp(prev.l,item.l,k)
     }
   }
 }

@@ -1,3 +1,9 @@
+import * as rest from './rest'
+import * as cooking from './cooking'
+import * as meals from './meals'
+import * as warmth from './warmth'
+import * as timber from './timber'
+import * as axe from './axe'
 import {rise} from './base'
 import {put} from './motion'
 import {foundations,type Builder} from './models'
@@ -29,6 +35,6 @@ for(const from of ['sit','bench','edge','lie'] as const){
     sample(p,t){rise(p,from,t);if(support[from])put(p,support[from]!,[0,0,-.26])}
   })
 }
-export const clips:Clip[]=[...poses]
-export const models:Record<string,Builder>={...foundations}
-export const gear=['Auto','None','stick','satchel','crate']
+export const clips:Clip[]=[...poses,...rest.actions,...cooking.actions,...meals.actions,...warmth.actions,...timber.actions,...axe.actions]
+export const models:Record<string,Builder>={...foundations,...rest.props,...cooking.props,...meals.props,...warmth.props,...timber.props,...axe.props}
+export const gear=['Auto','None','stick','satchel','crate','axe','hatchet','mess-cup']

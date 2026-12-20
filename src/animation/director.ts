@@ -1,4 +1,4 @@
-import type {Clip,Pose,Request} from './types'
+import type {Clip,Pose,Request,V} from './types'
 import {pose} from './types'
 import {base} from './base'
 import {blend,clamp,ease,grips,put,point} from './motion'
@@ -9,8 +9,9 @@ export function sample(clip:Clip,t:number,request:Request={action:clip.id}):Pose
   base(p,request.posture??clip.stance,t)
   clip.sample?.(p,t,request)
   const gear=request.equipment
+  grips(p)
   if(gear==='None')p.props=p.props.filter(x=>!x.r&&!x.l)
-  else if(gear&&gear!=='Auto'){
+  else if(gear&&gear!=='Auto'&&!p.props.some(x=>x.id===gear)){
     p.props=p.props.filter(x=>!x.r&&!x.l&&x.id!==gear)
     if(gear==='satchel')put(p,gear,[p.pelvis[0]-.24,p.pelvis[1]+.11,p.pelvis[2]],[0,-1.4,0])
     else if(gear==='crate')put(p,gear,[0,p.pelvis[1]+.12,p.pelvis[2]+.42],[0,0,0],[-.28,0,0],[.28,0,0])
@@ -18,7 +19,14 @@ export function sample(clip:Clip,t:number,request:Request={action:clip.id}):Pose
       const hand=p.right
       const y=Math.max(.933,hand[1])
       put(p,gear,[hand[0],y,hand[2]],[0,0,0],[0,hand[1]-y,0])
-    }else put(p,gear,p.right,[0,0,0],[0,0,0])
+    }else {
+      // Clearance checks for alternate kit preserve the original right-hand path.
+      const axe=gear==='axe'||gear==='hatchet'
+      const grip:V=axe?[0,gear==='axe'?-.396:-.26,-.164]:gear==='mess-cup'?[-.121,-.068,.064]:[0,0,0]
+      const rot:V=axe?[.5,0,.11]:gear==='mess-cup'?[0,-1.6,0]:[0,0,0]
+      const d=point([0,0,0],rot,grip)
+      put(p,gear,[p.right[0]-d[0],p.right[1]-d[1],p.right[2]-d[2]],rot,grip)
+    }
   }
   grips(p)
   return p

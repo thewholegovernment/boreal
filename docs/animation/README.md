@@ -15,3 +15,50 @@ The laboratory loads on demand. A second instance of the same tailored rig keeps
 `src/animation/base.ts` defines the starting postures and gaits. `director.ts` advances a normalized clip clock, blends poses and dispatches cues. `motion.ts` transforms tool-space grips into root-space hand targets. `rig.ts` solves both elbows and knees analytically with fixed segment lengths and bounded shoulder reach. `attachment.ts` places models from the same tool transforms. Props are built on first use and the stage releases its GPU resources on exit.
 
 ![Load, stalking and rising studies](gallery/laden-stalk-rise-lie-rise-bench-01.png)
+
+## A first integration
+
+See the [searchable clip IDs and event times](catalog.md). The sole input to an authored pose is a normalized phase plus an optional request. The director takes elapsed **seconds**. An owner can create one director per actor, cache the list of eligible activities, and advance only active actors.
+
+```ts
+import { Director, sample } from './director'
+import { clips, models } from './catalog'
+import { align, attachments } from './attachment'
+import { solve } from './rig'
+import type { Request } from './types'
+
+// actor is the result of createPlayer. socket is a Group on the tree surface.
+const player = new Director(clips)
+const show = attachments(actor.root, models)
+const request: Request = {
+  action: 'chop', target: socket, position: [0, 0, 0], orientation: [0, 0, 0],
+  workingHeight: 1.08, equipment: 'Auto', speed: 1, repetitions: 3,
+  interruptWhen: () => leaving,
+  onEvent(cue, cycle) { if (cue.name === 'wood-impact') announceImpact(cycle) },
+  onComplete(reason) { announceEnd(reason) }
+}
+player.start(request, .22)
+const contact = sample(player.clip, .578, request).target!
+align(actor.root, request, contact)
+function tick(seconds: number) {
+  player.advance(seconds)
+  const pose = player.read()
+  solve(actor, pose)
+  // The world owns the tree. Keep only the carried tool on this actor.
+  pose.props = pose.props.filter(prop => prop.id === 'axe')
+  show(pose)
+}
+```
+
+- An interaction socket is a position in metres in the local frame of the actor. For a world target, pass its object, an optional offset in its frame, and an XYZ Euler offset in radians. Without a target object, position and orientation are world coordinates. Align **once** at entry using the intended point of contact. The moving hands must stay independent of the world object's transform. Use level ground and a target within reach. Only clips that read `workingHeight` adapt internally.
+- `posture` overrides the starting stance. Use it for compatible variants. A full-body clip may own the pelvis and feet. Use the authored seated variants when they exist. Manual equipment is a clearance test. **Auto** uses the complete authored grips, transfers and props.
+- `loop` and `hold` repeat until stopped, with subtle motion during holds. A one-shot completes once unless repeated explicitly. `duration` caps playback in clip seconds across repetitions. Speed scales elapsed time. `stop()` and `interruptWhen` defer cancellation to the next safe break or cycle end. `start` immediately blends into the selected request. For a safe transition, request a stop and start the next action from the completion callback. Use authored entry and exit clips for large posture changes.
+- Each cue has a normalized `at` and a semantic `name`. Playback dispatches crossed cues with zero-based cycle number, including cycles spanned by a long frame. Scrubbing with `seek(seconds)` is silent. Use these cues for future sound synchronization. Animation does not decide resource changes.
+
+## Wood, camp and rest
+
+![Felling and splitting viewed at two angles](gallery/chop-split-01.png)
+
+![Lifting a log, cooking, drinking and eating](gallery/lift-log-cook-stir-drink-canteen-eat-stew-seated-01.png)
+
+![Lying down, waking, flint and firewood](gallery/rest-lower-rest-wake-fire-flint-fire-log-01.png)

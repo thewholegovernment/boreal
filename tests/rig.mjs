@@ -81,6 +81,12 @@ function check(clip) {
       for(const [key,v] of Object.entries(p)) {
         if(key!=='props' && Array.isArray(v))assert(v.every(Number.isFinite),'Bad pose '+key)
       }
+      // These tools use the centre of the cutting edge as the model origin.
+      if(['chop','alternate','split','trim'].includes(clip.id) &&
+          clip.events.some(c=>c.at===t&&['wood-impact','top-cut','under-cut'].includes(c.name))){
+        const edge=p.props.find(item=>item.id==='axe'||item.id==='hatchet')
+        assert(new Vector3(...edge.pos).distanceTo(new Vector3(...p.target))<.001,'blade misses wood')
+      }
       solve(player,p)
       player.root.updateMatrixWorld(true)
       player.root.traverse(node => {
@@ -145,6 +151,10 @@ function check(clip) {
   }
   if(maxima.bone>1e-6)failure.add('bone length')
   if(maxima.shoulder>.070001)failure.add('shoulder translation')
+  if(maxima.grip>.003)failure.add('grip offset above 3 mm')
+  if(maxima.reach>.012)failure.add('unreachable hand or foot')
+  if(maxima.belowGround>.006||maxima.plantedGap>.006)failure.add('boot contact')
+  if(seam>.002||angle>.01)failure.add('pose discontinuity at loop')
   const result={
     action:clip.id, samples, contacts,
     ...Object.fromEntries(Object.entries(maxima).map(([k,v])=>[k,mm(v)])),
