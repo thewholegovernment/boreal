@@ -89,6 +89,7 @@ export function controls(canvas:HTMLCanvasElement,act:()=>void,zoom:(factor:numb
   canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0012))}
   window.onblur=()=>{release();points.clear()}
   window.onkeydown=e=>{
+    if(document.getElementById("animation-lab"))return
     if(e.ctrlKey||e.metaKey||e.altKey)return
     if(e.code==='Escape'||e.code==='Backquote'){
       if(document.body.classList.contains('clean'))clean()

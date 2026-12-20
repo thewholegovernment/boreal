@@ -282,5 +282,5 @@ export function createPlayer(scene:T.Scene) {
     bag.rotation.set(.08+.09*motion*rhythm,1.91,.15+.13*swing+.11*bounce,'YXZ')
   }
   update(0,0,0,()=>0)
-  return {root, update}
+  return {root, update, pelvis, body, head, tail, bag, legs, shadow}
 }

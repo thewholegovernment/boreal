@@ -1,3 +1,4 @@
+import type {Lab} from './animation/lab'
 import {Environment} from './environment'
 import {environmentUI} from './environmentUI'
 import {wildPlaces} from './wilderness'
@@ -161,10 +162,30 @@ function boot(){
    w.render(elapsed,environment,camera,center,quality)
    renderer.render(scene,camera)
  }
+ let lab:Lab|undefined,opening=false
+ async function openLab(){
+   if(lab||opening)return
+   opening=true
+   try{
+     const {Lab}=await import('./animation/lab')
+     input.show()
+     main.hidden=true
+     lab=new Lab({world:scene,renderer,player:w.player.root,
+       render:(camera,center)=>w.render(elapsed,environment,camera,center,quality),
+       leave(){
+         lab=undefined;main.hidden=false;w.invalidate()
+         input.show();last=performance.now()
+       }})
+   }finally{opening=false}
+ }
+ $('openLab').onclick=()=>void openLab().catch(err=>{
+   main.hidden=false;w.player.root.visible=true;message('Animation library unavailable. Try reloading.');console.error(err)
+ })
  jump('Cabin')
  let last=performance.now(),frames=0,stamp=last
  function frame(now:number){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+   if(lab){lab.tick(dt);lab.draw();requestAnimationFrame(frame);return}
    step(dt);draw()
    frames++
    if(now-stamp>800){
@@ -175,7 +196,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)
