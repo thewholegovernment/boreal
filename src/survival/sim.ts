@@ -1,0 +1,211 @@
+import type {Environment} from '../environment'
+import {clamp,mix,smooth} from '../climate'
+
+export type Work='idle'|'walk'|'run'|'heavy'|'labor'|'warm'|'rest'|'sleep'
+export interface Context {
+  inside:boolean
+  fireDistance:number // metres to the nearer fire in the current space
+  work:Work
+  load:number // fraction of the carried weight limit
+}
+export interface Fire {
+  fuel:number // minutes of fuel at nominal burn
+  intensity:number
+  embers:number
+}
+
+// Long-term needs are points per simulated hour. Sprint and swing costs use
+// real seconds so the day length can change independently of the controls.
+export const tuning={
+  hunger:2.65, thirst:3.65, fatigue:4.25, sleep:11,
+  sprint:6, labor:5, haul:2, recovery:9,
+  kindling:30, log:120, capacity:720
+}
+
+const points=(n:number)=>Math.max(0,Math.min(100,n))
+const empty=():Fire=>({fuel:0,intensity:0,embers:0})
+export function ignite(f:Fire){
+  if(f.fuel>0)return false
+  f.fuel=tuning.kindling
+  f.intensity=.36
+  f.embers=1
+  return true
+}
+export function refuel(f:Fire){
+  if((!f.fuel&&!f.embers)||f.fuel+tuning.log>tuning.capacity)return false
+  f.fuel+=tuning.log
+  f.intensity=Math.max(.3,f.intensity)
+  f.embers=1
+  return true
+}
+export function extinguish(f:Fire){
+  if(!f.fuel&&!f.embers)return false
+  Object.assign(f,empty())
+  return true
+}
+export const canCook=(f:Fire)=>f.fuel>0&&f.intensity>=.26
+export const heatRadius=(f:Fire)=>2+3*f.intensity
+function burn(f:Fire,m:number,exposure:number){
+  if(f.fuel>0){
+    const target=(.36+.64*smooth(0,320,f.fuel))*smooth(0,14,f.fuel)/(1+exposure)
+    f.intensity=mix(f.intensity,target,1-Math.exp(-m/5))
+    f.fuel=Math.max(0,f.fuel-m*(.64+.5*f.intensity+exposure))
+    if(!f.fuel)f.intensity=0
+  }else if(f.embers)f.embers=Math.max(0,f.embers-m*(1+exposure)/24)
+}
+
+const effort:Record<Work,number>={idle:0,walk:.32,run:1,heavy:.78,labor:.84,warm:0,rest:0,sleep:0}
+export class Survival {
+  health=100
+  hunger=16
+  thirst=12
+  fatigue=10
+  warmth=84
+  stamina=100
+  wetness=0
+  insulation=.65
+  indoorTemp=12
+  minutes=0
+  hearth=empty()
+  camp=empty()
+  rate=1
+  invulnerable=false
+  unlimited=false
+  cause=''
+  private winded=false
+  // Consecutive time in each dangerous condition, in hours. Brief relief
+  // reduces exposure gradually rather than restarting the grace period.
+  private dry=0
+  private starved=0
+  private freezing=0
+  private exhausted=0
+
+  get maxStamina(){
+    return 100-38*smooth(28,100,this.fatigue)-18*smooth(45,98,this.hunger)-14*smooth(45,98,this.thirst)
+  }
+  get canRun(){return this.unlimited||(!this.winded&&this.stamina>0&&this.fatigue<99)}
+  get canWork(){return this.unlimited||(!this.winded&&this.stamina>0)}
+  get speedFactor(){
+    return 1-.16*smooth(50,10,this.health)-.19*smooth(78,100,this.fatigue)
+      -.09*smooth(68,98,this.thirst)-.08*smooth(70,100,this.hunger)
+      -.12*smooth(38,4,this.warmth)-(this.winded&&!this.unlimited ? .12 : 0)
+  }
+  get thermal(){
+    return this.warmth>=68?'Comfortable':this.warmth>=48?'Cool':
+      this.warmth>=28?'Cold':this.warmth>=12?'Freezing':'Hypothermic'
+  }
+  get danger(){
+    return this.cause||(this.warmth<=14?'Seek warmth':this.thirst>=95?'Drink water':this.hunger>=98?'Eat something':'')
+  }
+  eat(nutrition:number,hydration=0){
+    this.hunger=points(this.hunger-nutrition)
+    this.thirst=points(this.thirst-hydration)
+  }
+
+  // One clock for sunlight, weather, fires and the body. Re-check danger
+  // every simulated minute at most, even across an entire night in one call.
+  step(env:Environment,seconds:number,c:Context,fastMinutes?:number){
+    if(this.cause)return 0
+    if(this.health<=0&&!this.invulnerable){this.cause='Exposure';return 0}
+    const fast=fastMinutes!==undefined
+    const speed=env.speed
+    const minutes=fastMinutes??seconds*speed
+    const n=Math.max(1,Math.ceil(minutes)),m=minutes/n
+    let elapsed=0
+    if(fast){
+      env.setHour(env.hour) // cancel a pending developer lighting transition
+      env.speed=minutes/(seconds||1)
+    }
+    for(let i=0;i<n;i++){
+      if(fast&&this.danger){
+        // Warming hands at a live fire is still possible in critical cold.
+        const warming=c.work==='warm'&&(c.inside?this.hearth:this.camp).intensity>0
+        if(!warming||this.thirst>=95||this.hunger>=98)break
+      }
+      env.advance((seconds||(fast?1:0))/n)
+      this.minutes+=m
+      elapsed+=m
+      if(m>0){
+        burn(this.hearth,m,0)
+        burn(this.camp,m,.52*env.wind+env.rain*1.6+env.snowfall*.55)
+        this.exposure(env,c,m)
+      }
+      this.energy(c,seconds/n,fast,m)
+      if(this.cause)break
+    }
+    env.speed=speed
+    return elapsed
+  }
+
+  private exposure(env:Environment,c:Context,m:number){
+    const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
+    const work=effort[c.work]*(1+.42*clamp(c.load))
+    const fire=c.inside?this.hearth:this.camp
+    const heat=(fire.intensity+fire.embers*.055)*smooth(heatRadius(fire),.7,c.fireDistance)
+    // The cabin keeps its heat briefly after the flame dies. Both the room
+    // and the outside fire continue evolving while the player is elsewhere.
+    const room=env.temperature+3+this.hearth.intensity*Math.max(5,23-env.temperature)
+    this.indoorTemp=mix(this.indoorTemp,room,1-Math.exp(-m/(room>this.indoorTemp?35:85)))
+    const air=c.inside?this.indoorTemp:env.temperature
+    const wind=c.inside?0:env.wind
+    const soak=c.inside?0:env.rain*.026+env.snowfall*.006
+    const dry=.002+.01*smooth(0,23,air)*(1-smooth(0,.01,soak))+.045*heat
+    this.wetness=mix(this.wetness,100*soak/(soak+dry),1-Math.exp(-m*(soak+dry)))
+    const wet=this.wetness/100
+    const clothing=13*this.insulation*(1-.8*wet)
+    const chill=wind*(10-4*this.insulation+6*wet)+10*wet
+    const felt=air+clothing-chill+work*6+heat*(c.work==='warm'?43:30)
+      +(sleeping&&c.inside?3:0)-4*smooth(74,100,this.hunger)
+    // A subzero equilibrium lets very low temperatures cool the body
+    // faster. The stored value itself never goes below zero.
+    const target=Math.min(100,72+3.4*(felt-13))
+    const warming=target>this.warmth
+    const speed=warming?1+heat*3+(c.work==='warm'?3*heat:0):this.rate
+    this.warmth=points(mix(this.warmth,target,1-Math.exp(-m*speed/98)))
+
+    const cold=smooth(55,14,this.warmth)
+    this.hunger=points(this.hunger+h*this.rate*(tuning.hunger*(sleeping ? .52 : 1)+work*2.7+cold*1.6))
+    this.thirst=points(this.thirst+h*this.rate*(tuning.thirst*(sleeping ? .62 : 1)+work*3.4+Math.max(0,air-21)*.23))
+    if(sleeping){
+      const quality=(1-.6*cold)*(c.inside?1:.72)*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
+      this.fatigue=points(this.fatigue-h*tuning.sleep*quality)
+    }else if(resting||c.work==='warm'){
+      this.fatigue=Math.min(this.fatigue,Math.max(35,this.fatigue-h*3))
+    }else this.fatigue=points(this.fatigue+h*this.rate*(tuning.fatigue+2.8*work))
+    this.injury(h,sleeping,resting)
+  }
+
+  private injury(h:number,sleeping:boolean,resting:boolean){
+    this.dry=Math.max(0,this.dry+(this.thirst>96?h:-2*h))
+    this.starved=Math.max(0,this.starved+(this.hunger>98?h:-3*h))
+    this.freezing=Math.max(0,this.freezing+(this.warmth<12?h:-3*h))
+    this.exhausted=Math.max(0,this.exhausted+(this.fatigue>98?h:-3*h))
+    const water=this.thirst>96?12*smooth(.5,1.5,this.dry):0
+    const food=this.hunger>98?4*smooth(6,9,this.starved):0
+    const cold=this.warmth<12?(10+18*smooth(12,0,this.warmth))*smooth(.16,.5,this.freezing):0
+    const sleep=this.fatigue>98?4*smooth(2,5,this.exhausted):0
+    const worst=Math.max(water,food,cold,sleep)
+    if(worst&&!this.invulnerable){
+      this.health=points(this.health-h*this.rate*(water+food+cold+sleep))
+      if(!this.health)this.cause=worst===cold?'Hypothermia':worst===water?'Dehydration':worst===food?'Starvation':'Exhaustion'
+    }else if(this.hunger<65&&this.thirst<65&&this.warmth>58&&this.fatigue<75){
+      this.health=points(this.health+h*(sleeping?1.3:resting ? .6 : this.fatigue<35 ? .14 : 0))
+    }
+  }
+
+  private energy(c:Context,s:number,fast:boolean,m:number){
+    const max=this.maxStamina
+    if(this.unlimited){this.winded=false;this.stamina=max;return}
+    const cost=c.work==='run'?tuning.sprint:c.work==='heavy'?tuning.haul:c.work==='labor'?tuning.labor:0
+    if(cost)this.stamina-=cost*(1+clamp(c.load)*.4)*(fast?m*.5:s)
+    else{
+      const condition=(1-.64*smooth(40,100,this.thirst))*(1-.5*smooth(40,100,this.hunger))
+        *(1-.5*smooth(38,100,this.fatigue))*(1-.38*smooth(55,0,this.warmth))
+      const rate=c.work==='walk' ? .54-clamp(c.load)*.34 : 1
+      this.stamina+=tuning.recovery*condition*rate*(fast?m:s)
+    }
+    this.stamina=Math.max(0,Math.min(max,this.stamina))
+    if(!this.stamina)this.winded=true
+    if(this.stamina>=.35*max)this.winded=false
+  }
+}

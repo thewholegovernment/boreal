@@ -1,4 +1,8 @@
 import type {Lab} from './animation/lab'
+import {Day} from './survival/day'
+import {diagnostics} from './survival/diagnostics'
+import {fieldKit} from './survival/field'
+import {motions} from './survival/motion'
 import {Environment} from './environment'
 import {environmentUI} from './environmentUI'
 import {wildPlaces} from './wilderness'
@@ -10,7 +14,9 @@ import {floor,landmarks as original,smooth,trails} from './land'
 import {controls,$,field,mobile,message} from './input'
 
 const landmarks={...original,...wildPlaces}
-const test=new URLSearchParams(location.search).has('test')
+const query=new URLSearchParams(location.search)
+const test=query.has('test')
+const legacy=query.has('legacy')||(test&&!query.has('survival'))
 const yaw=24*Math.PI/180
 const clamp=T.MathUtils.clamp
 const scene=new T.Scene(),camera=new T.OrthographicCamera()
@@ -21,7 +27,9 @@ function boot(){
  renderer.shadowMap.type=T.PCFSoftShadowMap
  const canvas=renderer.domElement
  document.body.append(canvas)
- const w=world(scene)
+ const w=world(scene,!legacy)
+ const day=new Day(),s=day.body
+ const motion=legacy?undefined:motions(w.player)
  const nav=navigation(w.circles,w.stones,w.lodge.obstacles)
  const player=w.player.root.position,center=new T.Vector3(),velocity=new T.Vector2()
  const focus=new T.Vector3(),offset=new T.Vector3()
@@ -32,7 +40,7 @@ function boot(){
  const free=field('free')
  const state=()=>({x:player.x,z:player.z,count,reached,returned,zoom,dusk:environment.dusk})
  function nearest(){
-   if(count>=3||free.checked)return
+   if(!legacy||count>=3||free.checked)return
    return w.wood.find(o=>o.visible&&o.position.distanceTo(player)<2.1)
  }
  function hud(){
@@ -71,7 +79,16 @@ function boot(){
  window.onresize=resize
  field('quality').onchange=()=>preset(field('quality').value as Quality)
  field('scale').oninput=resize
- const environment=new Environment()
+ const environment=legacy?new Environment():day.env
+ const inspect=legacy?undefined:diagnostics(day)
+ const fieldUpdate=legacy?undefined:fieldKit(day,player)
+ if(!legacy){
+   w.wood.forEach(o=>o.visible=false)
+   for(const id of ['tasks','keys','light'])$(id).hidden=true
+   $('tools').append($('light'));$('light').hidden=false
+   $('help').querySelector('p')!.textContent='Stay warm and dry. Drink at a stream and take time to rest before nightfall.'
+   $('reset').textContent='Legacy cabin walk'
+ }
  const refresh=environmentUI(environment)
  Object.keys(landmarks).forEach(k=>$('place').append(new Option(k,k)))
  $('travel').onclick=()=>{jump(field('place').value as keyof typeof landmarks);input.show()}
@@ -92,6 +109,7 @@ function boot(){
  }
  field('stats').onchange=()=>{$('fps').hidden=!field('stats').checked}
  $('reset').onclick=()=>{
+   if(!legacy){location.search='?legacy';return}
    count=0;returned=reached=false;w.wood.forEach(o=>o.visible=true);w.invalidate()
    hud();jump('Cabin');input.show()
  }
@@ -111,8 +129,13 @@ function boot(){
    return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*1.51+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
  }
  function step(dt:number){
+   if(!legacy&&(!$('panel').hidden||s.cause)){fieldUpdate?.();return}
    elapsed+=dt
    const v=input.direction().rotateAround(origin,-yaw)
+   if(!legacy&&!free.checked){
+     if(!s.canRun)v.clampLength(0,2.25)
+     v.multiplyScalar(s.speedFactor)
+   }
    const lastX=player.x,lastZ=player.z
    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
    if(free.checked){
@@ -133,17 +156,25 @@ function boot(){
      }
      const required=clamp(Math.atan(steep)*180/Math.PI+3,0,69)
      guard=dt?T.MathUtils.damp(guard,required,required>guard?10:3,dt):required
-     if(!reached&&Math.hypot(player.x-14,player.z-27)<2.65){
+     if(legacy&&!reached&&Math.hypot(player.x-14,player.z-27)<2.65){
        reached=true;hud();message('Lookout reached · Return to the cabin')
      }else if(reached&&!returned&&Math.hypot(player.x,player.z-1)<4){
        returned=true;hud();message('Back at the cabin')
      }
    }
-   w.player.update(dt,(player.x-lastX)/(dt||1),(player.z-lastZ)/(dt||1),floor)
+   const vx=(player.x-lastX)/(dt||1),vz=(player.z-lastZ)/(dt||1)
+   if(motion)motion.update(dt,vx,vz,floor,s,environment)
+   else w.player.update(dt,vx,vz,floor)
    $('collect').hidden=!nearest()
    center.lerp(target(),1-Math.exp(-dt*(free.checked?14:9)))
    zoom=T.MathUtils.damp(zoom,goalZoom,9,dt)
-   environment.advance(dt)
+   if(legacy)environment.advance(dt)
+   else {
+     day.fireDistance=Math.hypot(player.x-3,player.z-1.7)
+     const speed=Math.hypot(vx,vz)
+     day.advance(dt,speed>2.5?'run':speed>.1?'walk':'idle')
+     fieldUpdate?.()
+   }
  }
  const origin=new T.Vector2()
  function vistaFactor(){return free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
@@ -158,7 +189,7 @@ function boot(){
    camera.position.setFromSphericalCoords(50,(90-pitch())*Math.PI/180,yaw).add(center)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
-   refresh()
+   refresh();inspect?.()
    w.render(elapsed,environment,camera,center,quality)
    renderer.render(scene,camera)
  }
@@ -196,7 +227,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{day,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)
