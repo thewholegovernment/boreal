@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type {Environment} from './environment'
 
 /** Axis-aligned footprint in metres. The top is y+h, the skirt goes below y. */
 export type Rock = {x:number,y:number,z:number,rx:number,rz:number,h:number,wet?:boolean,seed:number}
@@ -45,9 +46,13 @@ function patina() {
 
 function stone() {
   const grain = patina()
+  const season = {value:new THREE.Vector4(0,0,0,0)}
+  const ice = {value:0}
   const mat = new THREE.MeshLambertMaterial({vertexColors:true})
   mat.onBeforeCompile = shader => {
     shader.uniforms.patina = { value: grain }
+    shader.uniforms.stoneSeason = season
+    shader.uniforms.stoneIce = ice
     const varyings = 'varying vec3 vStone; varying vec4 vWeather;\n'
     shader.vertexShader = varyings + 'attribute vec4 weather;\n' +
       shader.vertexShader.replace('#include <begin_vertex>',`
@@ -55,7 +60,11 @@ function stone() {
         vStone = position;
         vWeather = weather;
       `)
-    shader.fragmentShader = varyings + 'uniform sampler2D patina;\n' +
+    shader.fragmentShader = varyings + `
+      uniform sampler2D patina;
+      uniform vec4 stoneSeason; // snow, wetness, winter, spring
+      uniform float stoneIce;
+    ` +
       shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         // Two oblique projections keep the growth boundary continuous over
@@ -72,13 +81,45 @@ function stone() {
         float growth = dot(a,vec4(.52,.19,.13,.11))+dot(b,vec4(.18,.12,.12,.1))-.735;
         float lichen = smoothstep(.605,.72,b.a*.42+a.b*.58);
         rock = mix(rock,vec3(.46,.48,.31),lichen*.48);
-        float coverage = smoothstep(.53,.64,growth + vWeather.x);
+        float coverage = smoothstep(.53,.64,growth + vWeather.x + .049*stoneSeason.w);
         vec3 moss = mix(vec3(.064,.107,.05),vec3(.32,.38,.11),
                         smoothstep(.30,.76,.61*a.g+.39*b.b));
-        diffuseColor.rgb = mix(rock,moss,coverage*.9)*vWeather.w;
+        moss *= mix(vec3(1.),vec3(.77,1.09,.91),stoneSeason.w);
+        moss = mix(moss,vec3(.155,.132,.095),.74*stoneSeason.z);
+        // The wet edge freezes against the base of shoreline rocks first.
+        float rind = stoneIce*damp*smoothstep(.45,.9,vWeather.y);
+        vec3 surface = mix(rock,moss,coverage*.9);
+        surface *= mix(vec3(1.),vec3(.60,.66,.74),stoneSeason.y);
+        surface = mix(surface,vec3(.28,.43,.49),.72*rind);
+        diffuseColor.rgb = surface*vWeather.w;
+      `).replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        // Project onto world up. Broken edges catch snow later than flat caps.
+        float upward = dot(normal,viewMatrix[1].xyz);
+        float shelf = upward + .55*growth + .16*(vWeather.w-.97);
+        float powder = smoothstep(.0,.18,stoneSeason.x)
+            * smoothstep(.93,1.16,shelf+.73*stoneSeason.x);
+        vec3 drift = vec3(.81,.87,.93)*(.95+.55*grain+.09*upward);
+        diffuseColor.rgb = mix(diffuseColor.rgb,drift,powder);
+      `).replace('#include <opaque_fragment>',`
+        // Keep the reflected sky and directional glints under the same
+        // lighting and shadow terms as the stone. Snow and moss mute them.
+        float glaze = max(rind,stoneSeason.y)*(1.-powder)*(1.-.78*coverage);
+        float rim = 1.-clamp(normal.z,0.,1.);
+        outgoingLight += reflectedLight.indirectDiffuse*glaze*vec3(.36,.58,.89)*(.32+rim*rim);
+        #if NUM_DIR_LIGHTS > 0
+          vec3 reflected = reflect(vec3(0.,0.,-1.),normal);
+          float highlight = dot(reflected,directionalLights[0].direction) + .21*grain;
+          outgoingLight += reflectedLight.directDiffuse*glaze*1.47*smoothstep(.79,.995,highlight);
+        #endif
+        #include <opaque_fragment>
       `)
   }
-  return mat
+  function update(e:Environment) {
+    season.value.set(e.snow,e.wetness,e.winter,e.spring)
+    ice.value = e.ice
+  }
+  return {material:mat,update}
 }
 
 type Ring = THREE.Vector2[]
@@ -218,7 +259,7 @@ function shape(rock:Rock, batch:Batch) {
 
 /** Rock bodies share a single material. Split batches preserve frustum culling. */
 export function rocks(scene:THREE.Object3D,placements:Rock[]) {
-  const material = stone()
+  const {material,update} = stone()
   const batches = new Map<string,Rock[]>()
   for (const p of placements) {
     const key = Math.floor(p.x/14)+','+Math.floor(p.z/14)
@@ -238,4 +279,5 @@ export function rocks(scene:THREE.Object3D,placements:Rock[]) {
     mesh.name = 'Jointed bedrock'
     scene.add(mesh)
   }
+  return update
 }

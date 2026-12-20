@@ -6,9 +6,10 @@ Boreal generates its meshes, textures and effects in the browser at startup. The
 
 Coordinates are metres. Y is up and north is −Z. Use `ground(x, z)` for the earth surface and `floor(x, z)` for the player's footing, including the bridge deck. Angles in the asset generators are radians. Animation clocks use elapsed seconds unless marked `dt`, which is the duration of one frame.
 
-- [land.ts](src/land.ts) defines the terrain, river, trail widths and landmark coordinates.
-- [region.ts](src/region.ts) contains the placement plan. `compose()` produces tree and rock records, round obstacles and the subset of rocks that disturb the current. `bundles` lists resource locations in XZ order.
-- [world.ts](src/world.ts) assembles the scene and connects each animated asset to the shared clock. Keep the placement records available for contact shading and collision checks. Moving a rendered mesh alone can leave both behind.
+- [land.ts](src/land.ts) defines terrain, river, tributaries, trail widths and landmark coordinates.
+- [region.ts](src/region.ts) contains the core placement plan. `compose()` produces tree and rock records, round obstacles and the subset of rocks that disturb the current. `bundles` lists resource locations in XZ order.
+- [wilderness.ts](src/wilderness.ts) extends those lists with outer stands and rock belts. Edit `wildPlaces` for inspection points. Keep their approaches clear.
+- [world.ts](src/world.ts) passes elapsed seconds and a shared [Environment](src/environment.ts) to the renderers. Keep placement records available for contact shadows and collision checks.
 
 ## Trees
 
@@ -24,11 +25,11 @@ Coordinates are metres. Y is up and north is −Z. Use `ground(x, z)` for the ea
 
 Saplings use shorter specimens of the same species. A 10 m reference mesh scales with height. The seed varies trunk rotation, crown spread and tint. Each spatial batch shares a species mesh drawn from a small set of variants. For a new silhouette, edit `specimen()`. For different needle sprays, leaf clusters or bark strokes, edit the six painted tiles in `botanicalAtlas()`.
 
-Call the returned function with `(seconds, playerPosition, camera)` after refreshing the camera matrices. Wind bends the crowns. The shader clears a narrow line of sight through foliage between the camera and the player's torso. Check a new species in motion and with antialiasing disabled, where the mask uses screen dithering.
+Call the returned function with `(seconds, playerPosition, camera, environment)` after refreshing camera and light matrices. The renderer groups visible instances by species and shape, including additional shadow casters during the shadow pass. Wind bends the crowns. Deciduous trees change colour and lose leaves, while snow loads the exposed boughs. Inspect bare limbs as well as full crowns. The shader clears a narrow sightline to the traveller. Check the mask in motion and with antialiasing disabled.
 
 ## Forest floor
 
-[flora.ts](src/flora.ts) exports `flora(scene, trees, obstacles, shade, stones)`. Pass the mutable circle list from `compose()` and the contact shadow painter returned by `terrain()`. The returned function takes `(seconds, quality)`. Low quality hides the secondary detail batches.
+[flora.ts](src/flora.ts) exports `flora(scene, trees, obstacles, shade, stones)`. Pass the mutable circle list from `compose()` and the terrain's `shade` function. Update with `(seconds, quality, environment)`. Low quality hides secondary detail batches.
 
 Inside the module, `paintGrove(brush, x, z, scale, plant)` places a plant on the ground. A scale near 1 fits the existing paths. `patches()` clusters plants according to shore distance, slope, trail edges and nearby trunks. Edit `border()` for deliberate accents around the cabin.
 
@@ -39,23 +40,23 @@ Inside the module, `paintGrove(brush, x, z, scale, plant)` places a plant on the
 | `shrub`, `berry` | Low branching cover, with red fruit on the berry variant |
 | `iris`, `gold`, `daisy` | Violet spires and yellow or cream flowers for small patches of light |
 
-These plants are decorative and walkable. `protectedArea()` reserves space for the player, camp and collectible wood. Loose leaf litter sits beneath trees, while `leaves()` animates a separate set of tumbling leaves.
+These plants are walkable. `protectedArea()` reserves space for the player, camp, fords and collectible wood. `hinterland()` handles the outer stands and fen. Growth types control the seasonal retreat of ferns and blooms, flattened grasses, snow cover and autumn litter. `leaves()` animates airborne leaves.
 
 **Fallen trunks and stumps** use `deadfall()`. Entries are `[anchorX, anchorZ, bearing, length]` with bearing measured from +X toward +Z. Zero length gives a stump. The helper tries nearby positions, rejecting overlaps, steep ground and trail intrusions. Successful placements add circular obstacles along the timber. A rejected entry may produce no mesh. Keep the broken branches, lichen and shelf fungi to distinguish this timber from tied bundles.
 
 ## Earth and stone
 
-[terrain.ts](src/terrain.ts) builds the tiled ground mesh with `terrain(scene, trees, stones)`. Its canvas map blends grass, dark forest soil, worn paths, gravel, damp banks and exposed rock. Trail points use `[x, z, halfWidth]`. Edit the trail in `land.ts` to change both the painted track and the vegetation clearance. The returned `shade(x, z, radius)` paints permanent contact shadows during construction. Reserve this for fixed objects.
+[terrain.ts](src/terrain.ts) builds the tiled ground with `terrain(scene, trees, stones)`. Its canvas map blends grass, dark soil, worn paths, gravel, damp banks and exposed rock. Trail points use `[x, z, halfWidth]`. Edit the trail in `land.ts` to change the track and vegetation clearance. The returned `shade(x, z, radius)` paints permanent contact shadows during construction. Reserve this for fixed objects. Call `update(environment)` to vary frost, puddles, snow and seasonal ground colour.
 
 [rocks.ts](src/rocks.ts) exports `rocks(scene, placements)`. A `Rock` uses `x, y, z` for the base, `rx, rz` for horizontal radii, `h` for height, `seed` for variation and optional `wet` for a rounder, darker finish. The skirt extends below the base. Small stones, split ledges and high cliffs share a generator. Dimensions control the profile and the number of fractured layers. The material projects grain, bedding, lichen and moss across the seams.
 
-The horizontal ellipse approximates the footprint. Check gaps between adjacent blocks with collision visualization enabled. Include exposed river rocks in `rocksInStream` to generate wakes.
+Call the returned function with `environment`. Snow settles on upward-facing shelves. Wet facets reflect sky light, spring greens the moss and shoreline rocks catch ice at their bases. The horizontal ellipse approximates the footprint. Check gaps between adjacent blocks with collision visualization enabled. Include exposed river rocks in `rocksInStream` to generate wakes.
 
-## Stream, pool and waterfall
+## River, lake, tributaries and waterfall
 
-[water.ts](src/water.ts) exports `water(scene, stones)`. The stone inputs need `x, z, rx, rz`. The surface follows `riverX(z)`, the half-width `riverWidth(z)` and `level(z)`. The pool is a widening of this channel. Depth, distance to shore and nearby stones shape color, foam and ripples. Flow travels toward +Z. Sky highlights are painted in the shader.
+[water.ts](src/water.ts) exports `water(scene, stones)`. Stone inputs need `x, z, rx, rz`. The main river runs toward +Z and follows `riverX(z)`, `riverWidth(z)` and `level(z)`. The mere and pool widen that channel. Tributaries flow toward +X along `brookZ` at `waterLevel`. Depth, shore distance and nearby stones shape colour, foam and ripples.
 
-The waterfall combines overlapping jets, impact rings, airborne droplets and mist. Jet entries give the lateral center and half-width as fractions of channel half-width, followed by downstream reach in metres. The current setup supports one drop. Move `lip`, `toe` and `impact` together with the drop in `level()` and the surrounding bedrock. Call the returned function with `(seconds, dusk)`.
+The waterfall combines overlapping jets, impact rings, airborne droplets and mist. Jet entries give the lateral centre and half-width as fractions of channel half-width, followed by downstream reach in metres. Move `lip`, `toe` and `impact` together with the single drop in `level()` and the surrounding bedrock. Update with `(seconds, environment)`. Rain rings and spring runoff change the surface. Ice grows inward from the banks, leaving the plunge pool open. Crossings stay fixed.
 
 ## Shelter, crossing and supplies
 
@@ -67,7 +68,7 @@ The waterfall combines overlapping jets, impact rings, airborne droplets and mis
 | `bridge(length, width)` | Plank deck, stringers, posts, rails, pegs and lashings | Centered along local X with the deck surface at Y = 0. Match the deck height, span and clear width in `land.ts`. |
 | `firewood()` | Three split pieces with pale ends and paired gold bindings | Place the returned group at ground level. The objective uses the positions in `bundles`. Only tied bundles are collectible. |
 
-The cabin returns obstacle rectangles with centers `x, z` and full dimensions `w, d`. In contrast, the two dimensions in `cabinShadows` are radii for contact shading. If relocating the yard, update both sets, the central shadows in `terrain.ts` and the protected areas in `flora.ts`. The door stays closed. The cabin update takes `(seconds, dusk)` and drives curling flames, sparks, firelight, smoke, window color and lantern light.
+The cabin returns obstacle rectangles with centres `x, z` and full dimensions `w, d`. The two dimensions in `cabinShadows` are radii for contact shading. If relocating the yard, update both sets, the central shadows in `terrain.ts` and the protected areas in `flora.ts`. The door stays closed. The cabin update takes `(seconds, environment)` and drives fire, sparks, smoke, windows, lantern light, eave drips and snow cover. The joinery masks control which surfaces catch rain and snow.
 
 ## Traveler
 
@@ -75,12 +76,10 @@ The cabin returns obstacle rectangles with centers `x, z` and full dimensions `w
 
 `Tailor.loft(dye, rings, folds, sides)` shapes the linen shirt, rust waistcoat, trousers, boots, face and hair. Each elliptical ring is `[height, xRadius, zRadius, zOffset, xOffset, brightness]`. The last three fields are optional. `band()` adds narrow details such as straps. Attach new pieces to the appropriate joint with `stitch()`. The rig animates rigid parts with overlapping cuffs and hems. Check joins at full stride and on slopes after changing proportions.
 
-## Lighting checks
+## Trail craft, light and weather
 
-The shared `dusk` blend runs from 0 for afternoon to 1 for dusk. [world.ts](src/world.ts) coordinates sunlight, sky and ground fill, haze and local effects. Inspect new assets at both endpoints. Check the cabin threshold, a stand of firs and the bridge from normal play distance to judge visibility against ground, shadow and moving water.
+`waymarks(scene, sites, ground)` uses X, Z and scale from each cairn record. Keep the stake inside its stone footprint. Update the cloth with `(seconds, environment)` for wind and rain. `trailWork(scene, trail, ground)` embeds shallow split risers and pegs on ascending segments. Supply an uphill path. Keep risers shallow enough for the underlying terrain to remain the walking surface.
 
-## Trail craft and air
+[lighting.ts](src/lighting.ts) sets sky, ground fill, sun, moon, fog and lightning. [air.ts](src/air.ts) adds drifting pollen and an edge wash. Its `cutaway` hook masks the cabin and rocks where they obscure the player.
 
-`waymarks(scene, sites, ground)` uses cairn records in region.ts. Each contains X, Z and scale. The timber carries a narrow cloth strip deformed along its length using elapsed time. Place it in the same footprint as its stone base. `trailWork(scene, trail, ground)` embeds shallow split risers and pegs on ascending segments. Its input path must run uphill. The timbers use the cabin's grain and joinery. Keep risers shallow enough for the underlying terrain to remain the walking surface.
-
-`air(scene)` in air.ts adds a small field of drifting pollen and a translucent screen wash. The falloff keeps the edges slightly cooler while grazing light enters from above left. `cutaway` extends cabin and stone materials with a view-space mask only in front of the player.
+[weather.ts](src/weather.ts) builds instanced rain, flakes, blowing powder, cold breath and fading boot impressions. Update with `(seconds, environment, playerRoot, camera, centre, quality)`. Tracks sample boot contact and local grade. Keep the rig's boot references intact. Compare the same position and zoom with the inspection presets in [presets.ts](src/presets.ts). Check moving effects at phone size as well as desktop size.

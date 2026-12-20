@@ -65,3 +65,16 @@ select{background:var(--ink)}
  #fps{top:calc(var(--t) + 65px)}
 }
 @media(max-width:385px){nav{flex-direction:column-reverse}}
+#tools>*{min-width:0}
+#preset{width:100%;color:var(--gold)}
+#climate{border-block:var(--edge);padding-bottom:4px}
+#climate summary{cursor:pointer;line-height:44px;color:var(--gold)}
+#climate small{display:block;line-height:1.5;margin:2px 0 12px}
+#climate select,#date{width:60%;max-width:none;min-width:0}
+#date{color-scheme:dark;background:var(--ink);color:inherit;font:inherit;border:var(--edge);border-radius:8px;height:44px;padding:0 6px}
+#climate label{min-height:44px;margin:3px 0}
+#climate .variable{display:grid;grid-template-columns:5.8em 1fr 3.5em;gap:6px}
+#climate input[type=range]{max-width:none;width:100%;min-width:0;height:42px;margin:0;touch-action:none}
+#climate output{color:var(--gold);text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+#panel:has(#tools:not([hidden])){background:#13231df0}
+#panel header{position:sticky;top:-16px;background:#13231d;z-index:1;margin:-16px -20px 0;padding:8px 16px 0}

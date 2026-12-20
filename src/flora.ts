@@ -1,10 +1,11 @@
 // Understory brushwork. The pieces have baked root-to-tip tones, so the mass
 // of a plant stays legible even when its individual leaves are sub-pixel.
 import * as T from 'three'
+import type { Environment } from './environment'
+import type { Tree } from './trees'
 import { bundles } from './region'
 import { ground, pathDistance, bank, slope, marsh, landmarks, shallowFord } from './land'
 
-type Tree = {x:number, y:number, z:number, height:number}
 type Circle = {x:number, z:number, r:number}
 type Point = [number, number, number]
 const tau = Math.PI * 2
@@ -33,7 +34,18 @@ class Grid<U extends {x:number,z:number}> {
   at(x:number,z:number){return this.group(Math.floor(x/14),Math.floor(z/14))}
 }
 
+// Only one extra four-byte attribute per vertex. The signed xyz channels
+// encode the vector from the growing tip back to its stem or root. Round the
+// shared pivot to sixteenths so even a folded petal collapses to one point.
+const enum Growth { Wood, Blade, Rush, Fern, Bloom, Twig, Leaf, Fruit, Litter, Drift }
 class Brush {
+  growth:number[]=[]
+  mode = Growth.Wood
+  pivot:Point=up
+  plant(mode:Growth,p:Point){
+    this.mode=mode
+    this.pivot=[Math.round(p[0]*16)/16,Math.round(p[1]*16)/16,Math.round(p[2]*16)/16]
+  }
   pos:number[] = []
   col:number[] = []
   nor:number[] = []
@@ -53,6 +65,9 @@ class Brush {
     this.col.push(Math.min(255,Math.round(255*c.r*value)), Math.min(255,Math.round(255*c.g*value)), Math.min(255,Math.round(255*c.b*value)))
     this.nor.push(n[0]*127,n[1]*127,n[2]*127)
     this.wt.push(Math.min(255,bend*255))
+    if(this.mode===Growth.Wood)this.growth.push(0,0,0,0)
+    else this.growth.push(Math.round((p[0]-this.pivot[0])*64),Math.round((p[1]-this.pivot[1])*64),
+      Math.round((p[2]-this.pivot[2])*64),this.mode)
     return this.wt.length-1
   }
   // One tapered ribbon. Width vector lies in the ground plane.
@@ -81,6 +96,7 @@ class Brush {
     this.idx.push(l,t,b,b,t,right)
   }
   tuft(p:Point,s:number,wet:boolean,hex:number) {
+    this.plant(wet?Growth.Rush:Growth.Blade,p)
     const bearing = tau*this.rand(), count = wet?11:7+this.rand()*6
     for (let i=0;i<count;i++) {
       const a=i*2.4+bearing+this.rand()*.6
@@ -96,8 +112,10 @@ class Brush {
       this.shoot(p,at(head,0,0,.08),bearing,.022,0x96894f,.85,s*.53)
       this.dab(head,bearing,.03,.14,0x8a5233,s*.53)
     }
+    this.mode=Growth.Wood
   }
   fern(p:Point,s:number,shade=false) {
+    this.plant(Growth.Fern,p)
     const offset = this.rand()*tau
     const hex = shade ? 0x637643 : this.rand()<.55 ? 0x80a443:0x689444
     for (let i=0;i<6;i++) {
@@ -121,6 +139,7 @@ class Brush {
       }
       this.shoot(frond(.77),frond(1.05),a+1.57,.047*length,hex,value*1.2,.56,.36)
     }
+    this.mode=Growth.Wood
   }
   shrub(p:Point,s:number,berries:boolean) {
     const tone = berries? 0x70873a : (this.rand()<.5 ? 0xa59942:0x61814a)
@@ -128,21 +147,27 @@ class Brush {
     for(let i=0;i<8;i++) {
       const a=i*2.4+offset
       const q=at(p,a,(.14+.038*i)*s,(.76-i*.037+this.rand()*.16)*s)
+      this.plant(Growth.Twig,p)
       this.shoot(p,q,a+1.1,.037*s,0x785638,.78,.24)
       for(let j=0;j<6;j++){
         const k=j/6
-        this.leaf(mix(p,q,.25+k*.78),a+((j%2)-.5)*2.6+this.rand()*.8,
+        const stem=mix(p,q,.25+k*.78)
+        this.plant(Growth.Leaf,stem)
+        this.leaf(stem,a+((j%2)-.5)*2.6+this.rand()*.8,
           (.22+this.rand()*.11)*s,(.012+k*.08)*s,.103*s,.06*s,tone,.48+k*.7,.18+k*.18)
       }
       if(berries && i%2===0) for(let j=0;j<4;j++){
+        this.plant(Growth.Fruit,q)
         this.dab(at(q,a+j*1.8,.054,.024+this.rand()*.039),a+j,.046,.05,0xd44825,.36)
       }
     }
+    this.mode=Growth.Wood
   }
   flowers(p:Point,s:number,hex:number) {
     for(let i=0;i<6;i++){
       const a=2.4*i+this.rand()*.4
       const foot=at(p,a,i*.06,-.075)
+      this.plant(Growth.Bloom,foot)
       const h=(.42+this.rand()*.31)*s
       const head=at(foot,a,.07,h)
       this.leaf(foot,a+.78,.22,.27,.053,.06,0x70873a,.9,.27)
@@ -157,9 +182,11 @@ class Brush {
         this.dab(at(head,0,0,.008),a,.03,.025,0xf4ac33,h)
       }
     }
+    this.mode=Growth.Wood
   }
   // Bent sedge in wet soil, with dark velvet seed heads above the blades.
   rush(p:Point,s:number) {
+    this.plant(Growth.Rush,p)
     const base=this.rand()*tau
     for(let j=0;j<12;j++){
       const a=base+2.4*j+this.rand()*.4
@@ -178,8 +205,15 @@ class Brush {
         this.shoot(q,lo,k,.038,0x925f39,1,h,h)
       }
     }
+    this.mode=Growth.Wood
   }
-  mesh(scene:T.Scene,mat:T.Material,shadow:boolean) {
+  litter(x:number,z:number,a:number,length:number,hex:number,value:number,fresh=false){
+    const p:Point=[x,ground(x,z)+.024,z]
+    this.plant(fresh?Growth.Drift:Growth.Litter,p)
+    this.leaf(p,a,length,.012,length*.24,.026,hex,value,0)
+    this.mode=Growth.Wood
+  }
+  mesh(scene:T.Scene,mat:T.Material,depth?:T.MeshDepthMaterial) {
     if(!this.idx.length) return
     const g=new T.BufferGeometry()
     g.setIndex(this.idx)
@@ -187,9 +221,11 @@ class Brush {
     g.setAttribute('normal',new T.Int8BufferAttribute(this.nor,3,true))
     g.setAttribute('color',new T.Uint8BufferAttribute(this.col,3,true))
     g.setAttribute('bend',new T.Uint8BufferAttribute(this.wt,1,true))
+    g.setAttribute('growthData',new T.Int8BufferAttribute(this.growth,4))
     const obj=new T.Mesh(g,mat)
     obj.receiveShadow=true
-    obj.castShadow=shadow
+    obj.castShadow=!!depth
+    if(depth)obj.customDepthMaterial=depth
     g.computeBoundingSphere()
     scene.add(obj)
     return obj
@@ -201,11 +237,13 @@ function paintGrove(b:Brush,x:number,z:number,scale:number,plant:'shrub'|'berry'
   const p:Point=[x,ground(x,z)-.045,z]
   if(plant==='shrub'||plant==='berry') {
     b.shrub(p,scale,plant==='berry')
+    b.plant(Growth.Fern,p)
     // A tangle of young shoots at the edge of an established plant.
     for(let i=0;i<6;i++){
       const a=x+z+2.4*i
       b.leaf(p,a,.53*scale,.16*scale,.067*scale,.15*scale,0x739144,.78,.26)
     }
+    b.mode=Growth.Wood
   }
   else if(plant==='fern') b.fern(p,scale)
   else if(plant==='grass'||plant==='reed') {
@@ -258,10 +296,10 @@ function patches(b:Brush,fine:Brush,tileX:number,tileZ:number,trees:Tree[]) {
       const d=.47+b.rand()*1.86
       const x=tree.x+Math.cos(angle)*d,z=tree.z+Math.sin(angle)*d
       if(bank(x,z)<0 || protectedArea(x,z))continue
-      const y=ground(x,z)
       if(j===0 && pathDistance(x,z)>.45 && slope(x,z)<.56) paintGrove(b,x,z,.68+b.rand()*.4,'fern')
       else if(j===2 && pathDistance(x,z)>.35) {
         // A broken twig lies flat and dark, distinct from pale split wood.
+        const y=ground(x,z)
         const end=at([x,y,z],a,.58,0)
         end[1]=ground(end[0],end[2])+.021
         if(Math.abs(end[1]-y)<.11) {
@@ -270,8 +308,8 @@ function patches(b:Brush,fine:Brush,tileX:number,tileZ:number,trees:Tree[]) {
           fine.leaf(fork,a+.84,.28,0,.024,.022,0x694a2e,.72,0)
         }
       }
-      else fine.leaf([x,y+.024,z],a+b.rand()*4,.14+b.rand()*.12,.012,.043,.024,
-        [0xa66627,0xbe8136,0xc19a41,0x82522d][j%4],.73+b.rand()*.28,0)
+      else fine.litter(x,z,a+b.rand()*4,.14+b.rand()*.12,
+        [0xa66627,0xbe8136,0xc19a41,0x82522d][j%4],.73+b.rand()*.28)
     }
   }
 }
@@ -328,8 +366,26 @@ function hinterland(b:Brush,fine:Brush,tx:number,tz:number,trees:Tree[]){
     for(let j=0;j<(leafFall?12:4);j++){
       const [x,,z]=at([t.x,t.y,t.z],a+b.rand()*1.9,.4+b.rand()*1.74,0)
       if(bank(x,z)<0)continue
-      fine.leaf([x,ground(x,z)+.02,z],a+b.rand()*4,.16+b.rand()*.13,.012,.05,.026,
-        leafFall?(j%3?0xac7739:0xc69855):0x775537,.84,0)
+      fine.litter(x,z,a+b.rand()*4,.16+b.rand()*.13,
+        leafFall?(j%3?0xac7739:0xc69855):0x775537,.84)
+    }
+  }
+}
+
+// Broad leaves collect in overlapping drifts around deciduous trees. Keep
+// the seasonal layer in existing tile batches and avoid blocking the path.
+function leafDrifts(b:Brush,tx:number,tz:number,trees:Tree[]){
+  for(const t of trees){
+    if((t.kind!=='aspen' && t.kind!=='birch') || Math.floor(t.x/14)!==tx || Math.floor(t.z/14)!==tz)continue
+    const origin:Point=[t.x,t.y,t.z]
+    const tone=t.kind==='birch'?0xd69939:0xb56027
+    for(let i=0;i<2;i++){
+      const patch=at(origin,t.seed+2.4*i,.76+b.rand()*1.32,0)
+      for(let j=0;j<7;j++){
+        const [x,,z]=at(patch,2.4*j,b.rand()*.86,0)
+        if(bank(x,z)<0 || protectedArea(x,z) || pathDistance(x,z)<-.31)continue
+        b.litter(x,z,b.rand()*tau,.178+b.rand()*.147,j%4?tone:0x85502c,.82+b.rand()*.4,true)
+      }
     }
   }
 }
@@ -355,14 +411,67 @@ function border(b:Brush) {
 }
 
 export function flora(scene:T.Scene,trees:Tree[],obstacles:Circle[],shade?:Shade,stones:Stone[]=[]){
-  const time={value:0}
+  const uniforms={
+    // canopy, fresh growth, senescence, winter
+    growthSeason:{value:new T.Vector4(1,0,0,0)},
+    // snow, rain, accumulated leaf litter, airborne leaves
+    floorState:{value:new T.Vector4(0,0,0,0)},
+    // XZ drift, strength, real time
+    airMotion:{value:new T.Vector4(0,0,0,0)}
+  }
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  mat.onBeforeCompile=shader=>{
-    shader.uniforms.tBreeze=time
-    shader.vertexShader='uniform float tBreeze; attribute float bend;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+  // The shadow and colour passes share the same roots and deformation.
+  mat.onBeforeCompile=depth.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms)
+    shader.vertexShader=`
+      uniform vec4 growthSeason, floorState, airMotion;
+      attribute float bend;
+      attribute vec4 growthData;
+    `+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      float gust = 0.056*sin(tBreeze*1.6-position.x*1.05+position.z*.7) + .025*sin(tBreeze*3.8+position.z*3.0);
-      transformed.xz+=vec2(gust, .023*sin(tBreeze*2.1-position.x*.85))*bend;
+      float habit=growthData.w;
+      float green=growthSeason.x;
+      float buds=growthSeason.y;
+      float ochre=growthSeason.z;
+      float snow=floorState.x;
+      float live=clamp(green+.23*buds,0.,1.);
+      float scale=1.;
+      if(habit==${Growth.Blade}.)scale=(.35+.65*live)*(1.-.71*snow);
+      if(habit==${Growth.Rush}.)scale=(.7+.3*live)*(1.-.28*snow);
+      if(habit==${Growth.Fern}.)scale=live*(1.-.52*ochre)*(1.-.9*snow);
+      if(habit==${Growth.Bloom}.)scale=live*(1.-smoothstep(.02,.53,ochre))*(1.-snow);
+      if(habit==${Growth.Leaf}.)scale=green*(1.-.35*ochre);
+      if(habit==${Growth.Fruit}.)scale=green*(1.-buds)*(1.-ochre);
+      if(habit==${Growth.Litter}.)scale=(.63+.37*floorState.z)*(1.-smoothstep(.05,.66,snow));
+      if(habit==${Growth.Drift}.)scale=floorState.z*(1.-smoothstep(.04,.57,snow));
+      vec3 root=floor((position-growthData.xyz/64.)*16.+.5)/16.;
+      transformed=mix(root,position,scale);
+      float phase=airMotion.w*1.78-dot(position.xz,airMotion.xy)*1.53+.63*position.z;
+      float gust=.12+.085*sin(phase)+.036*sin(phase*2.17+position.x*.66);
+      transformed.xz+=airMotion.xy*gust*bend*scale;
+      transformed.y-=airMotion.z*airMotion.z*.04*bend*scale;
+      float cover=0.;
+      if(habit==${Growth.Wood}.){
+        float fleck=.075*sin(position.x*4.3+position.z*7.1);
+        cover=smoothstep(.21,.83,snow+fleck)*smoothstep(.95-.69*snow,1.,normal.y);
+        transformed.y+=.068*cover;
+      }
+      #ifdef LAMBERT
+        vec3 pigment=vColor.rgb;
+        float value=dot(pigment,vec3(.26,.65,.09));
+        if(habit==${Growth.Blade}. || habit==${Growth.Rush}. || habit==${Growth.Fern}. || habit==${Growth.Leaf}.){
+          pigment*=vec3(.85,1.02,.93);
+          pigment=mix(pigment,value*vec3(1.03,1.35,.38),buds*.81);
+          vec3 dry=habit==${Growth.Leaf}. ? vec3(1.69,.47,.12) : vec3(1.31,.83,.31);
+          pigment=mix(pigment,value*dry,ochre);
+          pigment=mix(pigment,value*vec3(.95,.73,.48),growthSeason.w);
+          cover=snow*smoothstep(.29,.93,bend)*.55;
+        }
+        if(habit==${Growth.Twig}.)cover=snow*bend;
+        pigment*=1.-floorState.y*.28;
+        vColor.rgb=mix(pigment,vec3(.76,.84,.91)*(.8+.2*normal.y),cover);
+      #endif
     `)
     // Folded leaves have painted normals, preserving color on both sides.
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
@@ -378,19 +487,27 @@ export function flora(scene:T.Scene,trees:Tree[],obstacles:Circle[],shade?:Shade
     const seed=42139+tx*1019+tz*3701
     const b=new Brush(seed,shade), f=new Brush(seed+460)
     patches(b,f,tx,tz,tileTrees)
-    b.mesh(scene,mat,false)
-    const mesh=f.mesh(scene,mat,false)
+    leafDrifts(b,tx,tz,tileTrees)
+    b.mesh(scene,mat)
+    const mesh=f.mesh(scene,mat)
     if(mesh) detail.push(mesh)
   }
   const edge=new Brush(1930,shade)
   border(edge)
-  edge.mesh(scene,mat,true)
+  edge.mesh(scene,mat,depth)
   const bark=deadfall(roots,stones,obstacles,shade)
-  for(const b of bark.values()) b.mesh(scene,mat,true)
-  leaves(scene,trees,time)
+  for(const b of bark.values()) b.mesh(scene,mat,depth)
+  leaves(scene,trees,uniforms)
   let reduced=false
-  return (seconds:number,quality:'high'|'balanced'|'low')=>{
-    time.value=seconds
+  return (seconds:number,quality:'high'|'balanced'|'low',e:Environment)=>{
+    const late=e.day+e.hour/24
+    // Ground litter persists after the last leaves fall, then fades before
+    // the year wraps. Airborne leaves peak earlier and stop at bare crowns.
+    const carpet=late<200?0:Math.max(e.leafFall,Math.min(1,(late-287)/24))*Math.min(1,(366-late)/25)
+    const airborne=e.leaves*Math.min(1,.07+e.leafFall*1.94)*(1-e.spring)
+    uniforms.growthSeason.value.set(e.leaves,e.spring,e.autumn,e.winter)
+    uniforms.floorState.value.set(e.snow,e.wetness,carpet,airborne)
+    uniforms.airMotion.value.set(e.windX,e.windZ,e.wind,seconds)
     if(reduced===(quality==='low'))return
     reduced=quality==='low'
     for(const m of detail)m.visible=!reduced
@@ -564,8 +681,8 @@ function deadfall(roots:Grid<Tree>,stones:Stone[],obstacles:Circle[],shade?:Shad
 
 // A small number of turning leaves peel away from the canopy. Their size
 // tapers at either end of the arc so the loop has no visible hard reset.
-function leaves(scene:T.Scene,trees:Tree[],time:{value:number}){
-  const origins=trees.filter((t,i)=>i%4===0 && t.height>5)
+function leaves(scene:T.Scene,trees:Tree[],uniforms:Record<string,T.IUniform>){
+  const origins=trees.filter(t=>(t.kind==='birch'||t.kind==='aspen') && t.height>5)
   const leaf=new T.BufferGeometry()
   leaf.setAttribute('position',new T.Float32BufferAttribute([
     0,0,-.102, -.049,.013,-.02, .011,.024,.106, .057,.034,.014
@@ -574,17 +691,19 @@ function leaves(scene:T.Scene,trees:Tree[],time:{value:number}){
   leaf.setAttribute('fall',new T.InstancedBufferAttribute(Float32Array.from(origins,o=>o.height*.59),1))
   const m=new T.MeshBasicMaterial({side:T.DoubleSide})
   m.onBeforeCompile=shader=>{
-    shader.uniforms.tBreeze=time
-    shader.vertexShader='uniform float tBreeze; attribute float fall;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    Object.assign(shader.uniforms,uniforms)
+    shader.vertexShader='uniform vec4 airMotion, floorState; attribute float fall;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       float id=float(gl_InstanceID);
-      float t=fract(tBreeze*(.06+mod(id,5.)*.004)+id*.618034);
+      float t=fract(airMotion.w*(.06+mod(id,5.)*.004)+id*.618034);
       float phase=t*14.+id*2.;
       float c=cos(phase),s=sin(phase);
       transformed.xz=mat2(c,s,-s,c)*transformed.xz;
       transformed.yz=mat2(s,-c,c,s)*transformed.yz;
-      transformed*=min(1.,min(t*8.,(1.-t)*6.));
-      transformed+=vec3(t*2.8-.5+.7*s,.08+fall*(1.-t)+.14*sin(phase*2.),.85*cos(phase*.7));
+      float density=smoothstep(fract(id*.414214),fract(id*.414214)+.08,floorState.w);
+      transformed*=min(1.,min(t*8.,(1.-t)*6.))*density;
+      transformed+=vec3(.56*s,.08+fall*(1.-t)+.14*sin(phase*2.),.62*cos(phase*.7));
+      transformed.xz+=airMotion.xy*t*5.;
     `)
   }
   const inst=new T.InstancedMesh(leaf,m,origins.length)

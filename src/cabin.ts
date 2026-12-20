@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Environment} from './environment'
 
 type V = [number, number, number]
 const vec = (a: V) => new T.Vector3(...a)
@@ -27,6 +28,74 @@ function grain() {
   map.generateMipmaps=map.needsUpdate=true
   timberMap=map
   return map
+}
+
+// The fixed joinery, deck and loose bundles share the same weather uniforms.
+// Keep the masks in model space so they stay registered to the carpentry.
+const precipitation={value:new T.Vector2()}
+type Exposure='house'|'open'|'deck'|'bundle'|'bench'|'warm'
+const masks:Record<Exposure,string>={
+  open:'',
+  warm:'catchment=0.; wet*=.19;',
+  bench:`
+    catchment*=.38+.57*smoothstep(.08,.91,abs(q.x));
+    catchment*=.5+.5*smoothstep(-.22,.14,q.z);
+  `,
+  deck:`
+    float edge=abs(q.z+.065*sin(2.4*q.x));
+    float pressed=1.-smoothstep(.24,.93,edge);
+    catchment*=1.-.54*pressed*(1.-smoothstep(.02,.16,q.y));
+    if(q.y<-.02) catchment*=.24;
+  `,
+  bundle:`
+    float cord=1.-smoothstep(.042,.068,abs(abs(q.x)-.31));
+    catchment*=.76*(1.-cord)*smoothstep(.13,.37,q.y);
+  `,
+  house:`
+    float roof=step(5.34-.735*abs(q.x),q.y);
+    float sheltered=(1.-roof)*(1.-smoothstep(0.,.29,max(abs(q.x)-3.39,abs(q.z)-2.84)));
+    float hot=1.-smoothstep(.54,1.08,max(abs(q.x-2.),abs(q.z+1.18)));
+    catchment*=(1.-sheltered)*(1.-hot*roof);
+    catchment*=mix(1.,.42,roof);
+    if(q.z>2.9 && q.y<.6) catchment*=.35+.65*smoothstep(.45,1.23,abs(q.x+.2));
+    wet*=1.-.88*sheltered;
+  `
+}
+
+function finishTimber(mat:T.MeshLambertMaterial,exposure:Exposure){
+  mat.customProgramCacheKey=()=> 'joinery-'+exposure
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.precipitation=precipitation
+    shader.vertexShader='varying vec4 woodSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      woodSurface=vec4(position,normal.y);
+    `)
+    shader.fragmentShader='varying vec4 woodSurface; uniform vec2 precipitation;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 q=woodSurface.xyz;
+        float catchment=smoothstep(.22,.85,woodSurface.w);
+        float wet=precipitation.y*(.28+.72*catchment);
+        ${masks[exposure]}
+        float coverage=0.;
+        if(precipitation.x>0. && catchment>0.){
+          vec2 p=q.xz+q.y*vec2(.31,-.25);
+          float speckle=texture2D(map,p*.23).r-.83;
+          float depth=precipitation.x*catchment+.085*sin(8.*p.x+5.*p.y)
+            +.075*cos(17.*p.y-4.*p.x)+speckle*.63;
+          coverage=smoothstep(.12,.66,depth)*smoothstep(0.,.22,precipitation.x*catchment);
+        }
+        wet*=1.-coverage;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.54,.61,.67),wet);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.843,.93),coverage);
+      `)
+      .replace('#include <opaque_fragment>',`
+        // Cool reflected sky catches the wet planes at shallow viewing angles.
+        float sheen=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        outgoingLight+=wet*(.08+.27*sheen*sheen)*reflectedLight.indirectDiffuse.b*vec3(.6,.84,1.);
+        #include <opaque_fragment>
+      `)
+  }
 }
 
 // Batch each static construction, including the orientation and wear of individual timbers.
@@ -87,13 +156,14 @@ class Joinery {
     }
     for(let i=1;i<7;i++)this.face(ring[0],ring[i+1],ring[i],ring[i],c)
   }
-  add(parent:T.Group, unlit=false) {
+  add(parent:T.Group, unlit=false, exposure:Exposure='open') {
     const g=new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.p,3))
     g.setAttribute('color', new T.Float32BufferAttribute(this.c,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
     g.computeVertexNormals()
     const mat=unlit ? new T.MeshBasicMaterial({vertexColors:true}) : new T.MeshLambertMaterial({vertexColors:true,map:grain(),color:new T.Color(1.18,1.18,1.18)})
+    if(mat instanceof T.MeshLambertMaterial)finishTimber(mat,exposure)
     const mesh=new T.Mesh(g,mat)
     mesh.receiveShadow=mesh.castShadow=!unlit
     parent.add(mesh)
@@ -269,9 +339,105 @@ function house(parent:T.Group) {
     for(const x of [-.7,-.395])m.beam([x,y,2.621],[x,y,2.65],.034,.034,0x928878,6)
   }
   m.beam([.23,1.34,2.65],[.424,1.378,2.68],.043,.05,iron)
-  m.add(parent)
-  growth.add(parent)
+  m.add(parent,false,'house')
+  growth.add(parent,false,'house')
   return lights.add(parent,true)
+}
+
+// The lower envelope sits inside the cedar decking. As the pack thickens,
+// high spots crest the shakes first. Two extra rows turn the lip back under
+// the eaves so the overhang has a real edge and casts a shadow.
+function snowRoof(parent:T.Group){
+  const nx=38,nz=32, stride=nx*2+1
+  const topology:number[]=[], colors:number[]=[]
+  const profile:Array<{
+    x:number,z:number,base:number,depth:number,gate:number,dx:number,dz:number,rim:number,curl:number
+  }>=[]
+  const {sin,cos,abs,max,min}=Math
+  const smooth=T.MathUtils.smoothstep
+  for(let j=-nz;j<=nz;j++) for(let i=-nx;i<=nx;i++){
+    const u=T.MathUtils.clamp(i/(nx-2),-1,1),v=T.MathUtils.clamp(j/(nz-2),-1,1)
+    const x=u*3.48,z=v*2.85
+    const rim=max(0,abs(i)-nx+2,abs(j)-nz+2)
+    const scallop=.5+.26*sin(6*z+2*x)+.17*sin(14*x-10*z)+.07*cos(25*z+13*x)
+    const wave=.5+.23*sin(x*2.1+z*2.8)+.16*sin(x*4.7-z*4.2)+.1*cos(3*x+9*z)
+    const heat=1-smooth(max(abs(x-2),abs(z+1.18)),.47,1.08)
+    const drift=.062*wave+.036*scallop+.026*sin(z*1.72)
+    const cold=.94-.89*heat
+    const ridge=1-smooth(abs(x),0,.5)
+    const depth=(.27+drift+.063*ridge)*cold
+    const k=profile.length
+    const shade=(rim===2?.48:rim===1?.84:1)*(.87+.13*wave-.23*heat)
+    colors.push(shade*.79,shade*.87,shade*.97)
+    profile.push({
+      x,z,base:5.435-.735*abs(x),depth,
+      gate:.136-.49*wave+.1*cos(x*5.4-z*3.3),
+      dx:u*smooth(abs(u),.87,1)*(.177+.119*scallop),
+      dz:v*smooth(abs(v),.87,1)*(.178+.117*scallop),
+      rim, curl:.045+.083*scallop
+    })
+    if(i<nx&&j<nz)topology.push(k,k+stride,k+1,k+1,k+stride,k+stride+1)
+  }
+  const g=new T.BufferGeometry()
+  const pos=new T.BufferAttribute(new Float32Array(profile.length*3),3).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('position',pos)
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.setIndex(topology)
+  g.boundingSphere=new T.Sphere(new T.Vector3(0,4.35,0),5.45)
+  const blanket=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}))
+  blanket.castShadow=blanket.receiveShadow=true
+  blanket.visible=false
+  parent.add(blanket)
+  let previous=-1
+  return (snow:number)=>{
+    blanket.visible=snow>.006
+    if(!blanket.visible||abs(snow-previous)<.002)return
+    previous=snow
+    for(let i=0;i<profile.length;i++){
+      const a=profile[i]
+      const amount=min(1,max(0,snow-a.gate)/(1-a.gate))*smooth(snow,0,.205)
+      const lip=smooth(amount,.3,.93)
+      const x=a.x+a.dx*lip
+      const y=a.base+a.depth*amount-.735*abs(a.dx)*lip-a.curl*lip*a.rim
+      // Tuck the last row back beneath the shingles.
+      if(a.rim===2)pos.setXYZ(i,a.x,a.base,a.z)
+      else pos.setXYZ(i,x,y,a.z+a.dz*lip)
+    }
+    pos.needsUpdate=true
+    g.computeVertexNormals()
+  }
+}
+
+// A few streams gather in the low points between the shingles. The strings
+// break into droplets as gravity accelerates them away from the drip edge.
+function runoff(parent:T.Group){
+  const count=38
+  const g=new T.BufferGeometry()
+  const pos=new T.BufferAttribute(new Float32Array(count*6),3).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('position',pos)
+  g.boundingSphere=new T.Sphere(new T.Vector3(0,1.5,0),6)
+  const water=new T.LineBasicMaterial({transparent:true,depthWrite:false})
+  const drips=new T.LineSegments(g,water)
+  drips.visible=false
+  parent.add(drips)
+  return (t:number,e:Environment)=>{
+    drips.visible=e.rain>.025
+    if(!drips.visible)return
+    const drops=Math.ceil(count*Math.sqrt(e.rain))
+    g.setDrawRange(0,drops*2)
+    water.opacity=.39*e.rain+.09
+    water.color.setRGB(.43,.59,.68).multiplyScalar(1-.77*e.dusk+e.flash)
+    for(let i=0;i<drops;i++){
+      const phase=(t*(.86+.31*Math.sin(i*11.7))+i*.618)%1
+      const x=(i%2?-1:1)*(3.637+.035*Math.sin(i))
+      const z=((i*7)%18-8.5)*.33+.032*Math.sin(11*i)
+      for(let j=0;j<2;j++){
+        const f=Math.max(0,phase-.032*j)
+        pos.setXYZ(2*i+j,x+.81*e.windX*f*f,2.87*(1-f*f),z+.81*e.windZ*f*f)
+      }
+    }
+    pos.needsUpdate=true
+  }
 }
 
 function hearth(parent:T.Group) {
@@ -290,7 +456,7 @@ function hearth(parent:T.Group) {
     const theta=i*tau/7
     m.beam([.57*Math.cos(theta),.1,.57*Math.sin(theta)],[.1*Math.cos(theta),.43+.16*m.r(),.1*Math.sin(theta)],.16,.16,0x482317,7,0,heart,.26)
   }
-  m.add(parent); coals.add(parent,true)
+  m.add(parent,false,'warm'); coals.add(parent,true)
 
   // Curling tongues of fire, hot core rising into tips of red-orange.
   const fire=new T.BufferGeometry()
@@ -317,16 +483,25 @@ function hearth(parent:T.Group) {
   const heat=new T.BufferAttribute(new Float32Array(48),4).setUsage(T.DynamicDrawUsage)
   sparks.setAttribute('position',dust)
   sparks.setAttribute('color',heat)
-  sparks.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2)
+  sparks.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3)
   const embers=new T.Points(sparks,new T.PointsMaterial({
     size:2,vertexColors:true,sizeAttenuation:false,transparent:true,depthWrite:false,
     blending:T.AdditiveBlending
   }))
+  // Additive sprites must fade into haze. Mixing in fog RGB would leave
+  // glowing dots beyond the visible cabin during storms.
+  embers.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+        gl_FragColor.a*=1.-smoothstep(fogNear,fogFar,vFogDepth);
+      #endif
+    `)
+  }
   parent.add(embers)
   const light=new T.PointLight(0xff812d,2.8,7,1.5)
   const coalTint=new T.Color(0xff812d),flameTint=new T.Color(0xff993e)
   parent.add(light)
-  return (t:number,night:number)=>{
+  return (t:number,night:number,e:Environment)=>{
     // A low, broad pool catches the bench and the traveler's clothes. Keep the
     // source near the tips so the inner stones still read against the flames.
     const pulse=1+.044*Math.sin(6.1*t)+.029*Math.sin(9.3*t+.75*Math.sin(2*t))+.018*Math.sin(17.1*t)
@@ -339,16 +514,18 @@ function hearth(parent:T.Group) {
       for(let k=0;k<=4;k++){
         const p=k/4
         const r=.139*(1-p)*(k===0?.6:1)
-        const drift=p*p*(.105+.11*Math.cos(6*t+phase+p))
+        const drift=p*p*(.38*e.windX+.11*Math.cos(6*t+phase+p))
         for(let j=0;j<5;j++){
           const theta=j*tau/5
-          pos.setXYZ(offset+k*5+j,x+drift+r*Math.cos(theta), .135+p*h*(1+Math.sin(f)*.18+Math.sin(f*1.51)*.09),z+r*Math.sin(theta)+Math.sin(f+p)*.065*p)
+          pos.setXYZ(offset+k*5+j,x+drift+r*Math.cos(theta), .135+p*h*(1-.16*e.wind)*(1+Math.sin(f)*.18+Math.sin(f*1.51)*.09),z+r*Math.sin(theta)+Math.sin(f+p)*.065*p+.38*e.windZ*p*p)
         }
       }
     }
     for(let i=0;i<12;i++){
       const p=(t*(.45+.165*Math.cos(i*3))+i/12)%1
-      dust.setXYZ(i,Math.sin(i)*.27+.12*Math.cos(t*6+i)+p*p*.78,.2+p*(1.45+.64*Math.sin(i)),.24*Math.cos(i*17)+Math.sin(t*5+i)*.09)
+      dust.setXYZ(i,Math.sin(i)*.27+.12*Math.cos(t*6+i)+p*p*1.8*e.windX,
+        .2+p*(1.45+.64*Math.sin(i))*(1-.14*e.wind),
+        .24*Math.cos(i*17)+Math.sin(t*5+i)*.09+p*p*1.8*e.windZ)
       const glow=T.MathUtils.smoothstep(p,0,.18)*(1-T.MathUtils.smoothstep(p,.56,1))
       heat.setXYZW(i,1,.63-.5*p,.064-.055*p,glow)
     }
@@ -370,8 +547,10 @@ function motes(scene:T.Scene,count:number,additive:boolean) {
   g.setAttribute('tint',tints)
   g.instanceCount=count
   const mat=new T.ShaderMaterial({
+    fog:true,uniforms:T.UniformsUtils.clone(T.UniformsLib.fog),
     transparent:true,depthWrite:false,blending:additive?T.AdditiveBlending:T.NormalBlending,
     vertexShader:`
+      uniform float fogNear,fogFar;
       attribute vec4 centerSize;
       attribute vec4 tint;
       varying vec2 offset;
@@ -382,6 +561,7 @@ function motes(scene:T.Scene,count:number,additive:boolean) {
         gl_Position=projectionMatrix*p;
         offset=position.xy*2.;
         pigment=tint;
+        pigment.a*=1.-smoothstep(fogNear,fogFar,-p.z);
       }`,
     fragmentShader:`
       varying vec2 offset;
@@ -410,19 +590,19 @@ function smoke(scene:T.Scene,lodge:T.Group,pit:T.Group) {
     [-1.95,1.9,2.83,2.65,.135],[1.78,1.9,2.83,2.65,.135],
     [3.46,1.9,.66,2.1,.11],[.86,2.08,3.02,1.3,.32]
   ]
-  return (t:number,night:number,pulse:number)=>{
+  return (t:number,night:number,pulse:number,e:Environment)=>{
     const base=lodge.position, camp=pit.position
     for(let i=0;i<12;i++){
       const p=(i/12+t*.163)%1
-      plume.centers.setXYZW(i,base.x+2+p*p*4+p*.3*Math.sin(t*2+p*11),base.y+6.1+p*3.6,
-        base.z-1.18+p*.48*Math.sin(p*8+t),.96+3.65*p)
+      plume.centers.setXYZW(i,base.x+2+p*p*7.9*e.windX+p*.3*Math.sin(t*2+p*11),base.y+6.1+p*(4.2-1.8*e.wind),
+        base.z-1.18+p*.48*Math.sin(p*8+t)+p*p*7.9*e.windZ,.96+3.65*p)
       const fade=T.MathUtils.smoothstep(p,0,.06)*Math.pow(1-p,1.42)
       plume.tints.setXYZW(i,.93-.48*night,.87-.4*night,.79-.25*night,.34*fade)
     }
     for(let i=0;i<8;i++){
       const p=(i/8+t*.39)%1
-      plume.centers.setXYZW(i+12,camp.x+.14+p*p*1.15+.12*Math.sin(t*3+p*10),
-        camp.y+.66+2.14*p,camp.z+.15*Math.sin(p*14+t*2),.57+1.5*p)
+      plume.centers.setXYZW(i+12,camp.x+.1+(p+p*p)*2.1*e.windX+.12*Math.sin(t*3+p*10),
+        camp.y+.66+(2.44-.95*e.wind)*p,camp.z+.15*Math.sin(p*14+t*2)+(p+p*p)*2.1*e.windZ,.57+1.5*p)
       const warm=night*(1-p)**2
       plume.tints.setXYZW(i+12,.59-.32*night+.72*warm,.53-.25*night+.19*warm,
         .46-.14*night,.107*Math.sin(p*Math.PI)*(1-p*.7))
@@ -459,7 +639,7 @@ function yard(parent:T.Group) {
     m.beam([x,height,-.178],[x,height,.24],.076,.04,c)
     m.beam([x,height,.224],[x,.31+.017*Math.cos(i),.277],.075,.031,c)
   }
-  m.add(parent)
+  m.add(parent,false,'bench')
 }
 function block(parent:T.Group) {
   const m=new Joinery()
@@ -487,6 +667,7 @@ export function cabin(scene:T.Scene) {
   const building=new T.Group()
   building.position.set(-4,0,-4)
   const glow=house(building)
+  const cover=snowRoof(building),drip=runoff(building)
   // Share a source between the lantern and the neighboring pane. These short
   // range lights also illuminate passing characters, without extra shadow maps.
   const lamp=new T.PointLight(0xff932e,.28,4,1.5)
@@ -516,10 +697,13 @@ export function cabin(scene:T.Scene) {
     {x:3.07,z:3.55,w:1.15,d:.51},
     {x:4.13,z:3.23,w:1.15,d:.51},
   ]
-  return {building,obstacles,update:(t:number,dusk:number)=>{
-    const night=T.MathUtils.smoothstep(dusk,.06,.96)
-    const pulse=flame(t,night)
-    plume(t,night,pulse)
+  return {building,obstacles,update:(t:number,e:Environment)=>{
+    precipitation.value.set(e.snow,e.wetness)
+    cover(e.snow)
+    drip(t,e)
+    const night=T.MathUtils.smoothstep(e.dusk+.15*e.cloud+.075*e.snowfall,.06,.96)
+    const pulse=flame(t,night,e)
+    plume(t,night,pulse,e)
     lamp.position.set(.86+.19*night,2.01,2.97+.4*night)
     lamp.distance=4+1.68*night
     lamp.intensity=.28+6.92*night*(1+.023*Math.sin(t*4.2)+.012*Math.sin(t*8.9))
@@ -543,7 +727,7 @@ export function firewood() {
     for(const side of [-1,1])m.beam([x,.088,.237*side],[x,.44,.065*side],.091,.05,0xffc544)
     m.beam([x,.437,-.073],[x,.437,.073],.091,.05,0xffc544)
   }
-  m.add(bundle)
+  m.add(bundle,false,'bundle')
   bundle.rotation.y=.58
   return bundle
 }
@@ -573,7 +757,7 @@ export function bridge(length:number,width:number) {
     m.beam([-half,.89,z],[half,.89,z],.148,.16,0x8d5e36,7,0,heart)
     m.beam([-half,.42,z],[half,.42,z],.096,.094,0x74452e)
   }
-  m.add(span)
+  m.add(span,false,'deck')
   return span
 }
 
@@ -604,14 +788,20 @@ export function waymarks(scene:T.Scene,sites:number[][],ground:(x:number,z:numbe
     clothStrip.castShadow=true
   }
   stakes.add(root);scene.add(root)
-  return (time:number)=>{
-    ribbons.forEach(({mesh:{geometry:g},span,droop},i)=>{
+  return (time:number,e:Environment)=>{
+    const azimuth=Math.atan2(-e.windZ,e.windX)
+    const lift=T.MathUtils.smoothstep(e.wind,0,.8)
+    cloth.color.setHex(0xcc5725).multiplyScalar(1-.22*e.wetness)
+    ribbons.forEach(({mesh,span,droop},i)=>{
+      const g=mesh.geometry
+      mesh.rotation.y=azimuth
       const p=g.attributes.position
       for(let j=0;j<p.count;j++){
         const t=j%13/12,f=Math.floor(j/13)/2
-        const wind=Math.sin(3.4*time+i-8*t)
-        const length=t*(span-.12*f+.076*Math.cos(f*tau))
-        p.setXYZ(j,length,.071*t*wind-droop*t*t-.2*f*(1-.34*t),-.14*t+t*.13*wind+.026*f)
+        const wind=Math.sin(3.4*time+i-8*t+1.1*e.wind*Math.sin(5.1*time+i))
+        const length=t*(span-.12*f+.076*Math.cos(f*tau))*(.31+.89*lift)
+        p.setXYZ(j,length,(.014+.093*e.wind)*t*wind-droop*t*(1.4-1.14*lift)-.2*f*(1-.34*t),
+          -.07*t+t*(.034+.14*e.wind)*wind+.026*f)
       }
       p.needsUpdate=true;g.computeVertexNormals()
     })

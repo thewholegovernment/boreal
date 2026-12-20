@@ -1,3 +1,4 @@
+import type {Environment} from './environment'
 import {cabinShadows} from "./cabin"
 import * as T from 'three'
 import {marsh,smooth,ground,bank,pathDistance,rng} from './land'
@@ -108,13 +109,56 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   }
   const fleck=new T.CanvasTexture(grain)
   fleck.wrapS=fleck.wrapT=T.RepeatWrapping
+  // Smaller material fields are independent of the hand-painted pigment.
+  // Shelter, wind-scour, trampling and proximity to water affect deposition.
+  const cover=new Uint8Array(512*512*4)
+  for(let i=0;i<density.length;i++){
+    const x=(i%512)*4/scale-extent,z=(i>>9)*4/scale-extent
+    const path=smooth(.76,-.29,fields[i*3])
+    const fire=smooth(2.35,.58,Math.hypot(x-3,z-1.7))
+    const drift=noise(x*.31,z*.34)*.55+noise(x*.81,z*.73)*.32
+    cover[i*4]=255*smooth(.12,1.45,density[i])
+    cover[i*4+1]=255*(.5+drift)
+    cover[i*4+2]=255*Math.min(1,.24*path+fire)
+    cover[i*4+3]=255*smooth(1.37,-.31,fields[i*3+1])
+  }
+  const shelter=new T.DataTexture(cover,512,512)
+  shelter.magFilter=shelter.minFilter=T.LinearFilter
+  shelter.needsUpdate=true
+  const climate={value:new T.Vector4()},season={value:new T.Vector4()}
   const mat=new T.MeshLambertMaterial({map})
   mat.onBeforeCompile=s=>{
-    s.uniforms.fleck={value:fleck}
-    s.fragmentShader='uniform sampler2D fleck;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    Object.assign(s.uniforms,{fleck:{value:fleck},shelter:{value:shelter},climate,season})
+    s.fragmentShader=`
+      uniform sampler2D fleck,shelter;
+      uniform vec4 climate,season;
+    `+s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       float grit=texture2D(fleck,vMapUv*33.25).g-.50;
-      diffuseColor.rgb*=1.+grit*.76;
+      vec4 soil=texture2D(shelter,vec2(vMapUv.x,1.-vMapUv.y));
+      vec3 earth=diffuseColor.rgb;
+      float raised=soil.g+grit*.3;
+      if(climate.x>.001)raised+=.27*(texture2D(fleck,vMapUv*9.7).g-.5);
+      float frost=smoothstep(.71,1.05,raised+climate.w*.38)*climate.w;
+      float wet=climate.y*(1.-.46*raised);
+      float puddle=smoothstep(.82,1.39,climate.y+.53*soil.a+.29-raised);
+      float plant=smoothstep(-.08,.03,earth.g-earth.r);
+      earth*=mix(vec3(1.),vec3(.92,1.19,1.16),season.x*plant);
+      earth*=mix(vec3(1.),vec3(1.24,.74,.62),season.y*plant);
+      earth*=mix(vec3(1.),vec3(.99,.74,.7),season.z);
+      earth=mix(earth,vec3(.105,.071,.055),wet*.33);
+      earth*=1.-wet*.51;
+      earth+=puddle*vec3(.083,.105,.127)*(.7+grit);
+      earth=mix(earth,vec3(.37,.46,.48),frost*.57);
+      // The fire pit melts first. Drifts persist longer in shaded pockets.
+      float cold=climate.x+.14*(soil.r-.4)-soil.b*.99-.32*soil.a;
+      float snow=smoothstep(.04,.21,cold-.05-.65*raised)*smoothstep(.0,.16,climate.x);
+      float contact=smoothstep(.005,.12,diffuseColor.r);
+      vec3 pack=vec3(.74,.85,.93)*(.59+.32*contact+.16*raised-.25*soil.r-.22*soil.b);
+      diffuseColor.rgb=mix(earth,pack,snow)*(1.+grit*mix(.76,.35,snow));
+    `).replace('#include <opaque_fragment>',`
+      outgoingLight+=puddle*(1.-snow)*climate.z*vec3(.027,.036,.043);
+      #include <opaque_fragment>
     `)
   }
   const patchGeometry=new T.PlaneGeometry(9.5,9.5,24,24).rotateX(-Math.PI/2)
@@ -130,5 +174,11 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)
   }
-  return (x:number,z:number,r:number)=>ao(x,z,r,r)
+  return {
+    shade:(x:number,z:number,r:number)=>ao(x,z,r,r),
+    update(e:Environment){
+      climate.value.set(e.snow,e.wetness,e.daylight,smooth(1,-4,e.temperature))
+      season.value.set(e.spring,e.autumn,e.winter,e.leafFall)
+    }
+  }
 }

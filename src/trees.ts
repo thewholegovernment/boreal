@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { ground } from './land'
+import { ground, smooth } from './land'
+import type { Environment } from './environment'
 
 export type Tree = {
   x:number; y:number; z:number
@@ -100,7 +101,16 @@ function specimen(kind:Tree['kind'],seed:number) {
   const evergreen=fir||pine, snag=kind==='snag'
   const rand=random(seed)
   const pos:number[]=[],norm:number[]=[],color:number[]=[],uv:number[]=[],idx:number[]=[]
+  // Keep all wood first in the index stream so a bare winter crown can
+  // skip its leaf geometry altogether, including in the depth pass.
+  const leaves:number[]=[], shoot:number[]=[], bud:number[]=[]
+  const phase=random(seed*351)
+  const species=evergreen?1:birch?2:3
   function vertex(p:T.Vector3,n:T.Vector3,c:T.Color,tile:number,u:number,v:number) {
+    if(tile>=4){
+      shoot.push(0,0,0,0)
+      bud.push(0,0,0)
+    }
     pos.push(p.x,p.y,p.z)
     norm.push(n.x,n.y,n.z)
     color.push(c.r,c.g,c.b)
@@ -126,7 +136,8 @@ function specimen(kind:Tree['kind'],seed:number) {
   const foliage=new T.Color(fir?0x498672:pine?0x839b62:birch?0xb7c454:0xeaaa3d)
   // Curved fronds carry broad, blended normals. Staggered tips prevent
   // the concentric rings that regular conifer whorls make from above.
-  function frond(p:T.Vector3,a:number,reach:number,rise:number,width:number,light:number,roll:number) {
+  function frond(p:T.Vector3,a:number,reach:number,rise:number,width:number,light:number,roll:number,origin=p) {
+    const timing=phase()
     const tile=Math.floor(rand()*2)+(evergreen?0:2)
     const c=foliage.clone().multiplyScalar(light)
     let k=pos.length/3
@@ -139,10 +150,12 @@ function specimen(kind:Tree['kind'],seed:number) {
       const n=radial(a,.45+.35*t,.84).normalize()
       for(const d of [-1,1]){
         const edge=mid.clone().add(radial(a+1.57,d*width*.5,d*width*roll*.5))
-        const tint=c.clone().multiplyScalar((.52+.72*t)*(1+d*.1))
-        vertex(edge,n,tint,tile,(d+1)*.5,t)
+        const exposure=(.52+.72*t)*(1+d*.1)
+        shoot.push(species,timing,t,exposure*light)
+        bud.push(origin.x,origin.y,origin.z)
+        vertex(edge,n,c.clone().multiplyScalar(exposure),tile,(d+1)*.5,t)
       }
-      if(j<2)idx.push(k,k+1,k+2,k+1,k+3,k+2)
+      if(j<2)leaves.push(k,k+1,k+2,k+1,k+3,k+2)
     }
   }
   const radius=fir?.18:pine?.22:snag?.2:.154
@@ -182,6 +195,7 @@ function specimen(kind:Tree['kind'],seed:number) {
       }
     }
   } else if(!snag){
+    const twigs:{point:T.Vector3,angle:number}[]=[]
     for(let i=0;i<15;i++){
       const a=i*2.4+rand()*.87,t=i/15
       const p=stem(2.3+5.62*t+rand()*.42)
@@ -190,17 +204,27 @@ function specimen(kind:Tree['kind'],seed:number) {
       for(let j=-1;j<=1;j++) {
         const b=a+j*.87+rand()*.33
         const leaf=q.clone().add(radial(b,.55+rand()*.48,.34+rand()*.71))
-        wood(q,leaf,.045,.01,4)
-        frond(q,b,1.88,.48+rand()*.55,1.95,.86+t*.53+rand()*.27,rand()*.68-.34)
-        frond(leaf.clone().add(new V(0,-.23,0)),b+1.69,1.52,.71,1.71,.93+t*.48+rand()*.37,rand()*.9-.45)
-        frond(leaf.clone().add(new V(0,.36,0)),b-1.35,1.19,.36,1.47,.95+t*.52+rand()*.24,.17)
+        wood(q,leaf,.045,.018,4)
+        twigs.push({point:leaf,angle:b})
+        frond(q,b,1.88,.48+rand()*.55,1.95,.86+t*.53+rand()*.27,rand()*.68-.34,leaf)
+        frond(leaf.clone().add(new V(0,-.23,0)),b+1.69,1.52,.71,1.71,.93+t*.48+rand()*.37,rand()*.9-.45,leaf)
+        frond(leaf.clone().add(new V(0,.36,0)),b-1.35,1.19,.36,1.47,.95+t*.52+rand()*.24,.17,leaf)
       }
+    }
+    // Thin, darker extensions catch the light as the crown opens in winter.
+    // Append these after the crown so they never perturb the summer silhouette.
+    for(const {point,angle} of twigs){
+      const tip=point.clone().add(radial(angle+rand()-.5,.3+rand()*.47,.36+rand()*.62))
+      wood(point,tip,.021,.004,3,.43)
+      if(rand()<.54)wood(point.clone().lerp(tip,.32),
+        point.clone().add(radial(angle+1.13,.41,.35+rand()*.34)),.015,.003,3,.36)
     }
   }
   const geo=new T.BufferGeometry()
-  for(const [k,values,size] of [['position',pos,3],['normal',norm,3],['color',color,3],['uv',uv,2]] as const)
+  geo.userData.woodCount=idx.length
+  for(const [k,values,size] of [['shoot',shoot,4],['bud',bud,3],['position',pos,3],['normal',norm,3],['color',color,3],['uv',uv,2]] as const)
     geo.setAttribute(k,new T.Float32BufferAttribute(values,size))
-  geo.setIndex(idx)
+  geo.setIndex(idx.concat(leaves))
   return geo
 }
 
@@ -270,23 +294,100 @@ export function forest(scene:T.Scene,trees:Tree[]) {
     blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,
     blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor
   })
+  const weather={
+    windTime:clock,
+    breeze:{value:new T.Vector3()},
+    season:{value:new T.Vector4()},
+    climate:{value:new T.Vector4()}
+  }
+  // Shared by color and depth passes. The tree-level offset comes from the
+  // seeded instance transform, so batching or a camera move cannot change it.
+  const branchInputs=`
+    uniform float windTime;
+    uniform vec3 breeze;   // XZ direction × speed, strength
+    uniform vec4 season;   // leaf coverage, spring, autumn, late summer
+    uniform vec4 climate;  // snow, winter, wetness, leaf fall
+    attribute vec4 shoot;  // wood/needle/birch/aspen, timing, tip distance, light
+    attribute vec3 bud;
+  `
+  const bend=`
+    #include <begin_vertex>
+    vec3 base=instanceMatrix[3].xyz;
+    float individual=fract(13.82*instanceMatrix[0].x+7.21*instanceMatrix[2].z);
+    float timing=.62*shoot.y+.38*individual;
+    float burden=climate.x*(.62+.38*shoot.y);
+    if(shoot.x>1.5){
+      float coverage=min(season.x,1.-climate.w);
+      float growth=smoothstep(.66*timing,.66*timing+.34,coverage);
+      transformed=mix(bud,position,growth);
+    }else if(shoot.x>.5){
+      // A soft bolster over the middle of the bough, and a hanging tip.
+      float u=shoot.z;
+      transformed.y+=burden*(.68*u*(1.-u)-.29*u*u);
+    }
+    // Resolve the same passing gust in each tree's rotated coordinate frame.
+    float phase=dot(base.xz,vec2(.29,.17))+transformed.y*.21;
+    vec2 gust=vec2(dot(instanceMatrix[0].xz,breeze.xy),
+                   dot(instanceMatrix[2].xz,breeze.xy))/instanceMatrix[1].y;
+    float sway=.20+.13*sin(windTime*1.36+phase)+.061*sin(windTime*3.3+phase*2.7);
+    float flex=clamp(transformed.y*.1,0.,1.);
+    transformed.xz+=gust*flex*flex*sway*(1.-.27*climate.x);
+  `
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  depth.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,weather)
+    s.vertexShader=branchInputs+s.vertexShader.replace('#include <begin_vertex>',bend)
+  }
   mat.onBeforeCompile=(s,renderer)=>{
+    Object.assign(s.uniforms,weather)
     s.uniforms.useCoverage={value:!!renderer.getContext().getContextAttributes()?.antialias}
-    s.uniforms.windTime=clock
     s.uniforms.opening=opening
     s.uniforms.eyeSubject=subject
-    s.vertexShader='uniform float windTime; varying vec3 toSubject; varying float aboveRoot; uniform vec3 eyeSubject;\n'+s.vertexShader
-      .replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        vec3 base=instanceMatrix[3].xyz;
-        float phase=base.x*.8+base.z*.48+position.y*.33;
-        transformed.x+=pow(max(0.,position.y*.1),2.)*(.095*sin(windTime*1.1+phase)+.032*cos(phase*2.6+windTime*2.15));
+    s.vertexShader=branchInputs+`
+      varying vec3 toSubject;
+      varying float aboveRoot;
+      varying vec2 powder;
+      uniform vec3 eyeSubject;
+    `+s.vertexShader
+      .replace('#include <begin_vertex>',bend+`
+        powder=vec2(0.);
+        if(shoot.x>1.5){
+          // Pigments in linear light. Upper, exposed leaves turn first.
+          float aspen=step(2.5,shoot.x);
+          vec3 summer=mix(vec3(.368,.529,.088),vec3(.21,.387,.063),aspen);
+          vec3 lime=mix(vec3(.43,.67,.101),vec3(.61,.72,.17),individual);
+          vec3 springLeaf=mix(summer,lime,season.y*(.66+.32*timing));
+          vec3 gold=mix(vec3(.88,.565,.056),vec3(.94,.392,.029),aspen);
+          float warm=season.w*aspen*(.2+.5*individual);
+          float turn=smoothstep(.0,.71,season.z+.42*(timing-.5)+.1*(shoot.z-.5));
+          float rust=smoothstep(.23,.93,season.z+.54*(individual-.42)+.17*shoot.y);
+          vec3 lateLeaf=mix(gold,vec3(.61,.074,.024),rust*(.35+.61*individual));
+          vec3 pigment=mix(springLeaf,lateLeaf,max(warm,turn));
+          vColor.rgb=pigment*shoot.w*instanceColor;
+        }else if(shoot.x>.5){
+          vColor.rgb*=mix(vec3(1.),vec3(.68,.81,.94),climate.y);
+          vColor.rgb+=vec3(.091,.114,.014)*season.y*shoot.z;
+          // Inner needles stay dark, while exposed sprays catch the snow.
+          float load=climate.x*(.64+.52*shoot.y);
+          powder=vec2(load-.64*abs(2.*shoot.z-1.),.53+.36*shoot.w);
+        }else{
+          powder=vec2(climate.x*max(0.,normal.y),.63);
+        }
+        vColor.rgb*=1.-climate.z*.18;
       `).replace('#include <project_vertex>',`
         #include <project_vertex>
         toSubject=mvPosition.xyz-eyeSubject;
         aboveRoot=position.y*instanceMatrix[1].y;
       `)
-    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float aboveRoot;\n'+s.fragmentShader
+    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float aboveRoot; varying vec2 powder;\n'+s.fragmentShader
+      .replace('#include <color_fragment>',`
+        // Reuse the painted needle values for patches of wind-scoured ice.
+        float paint=diffuseColor.r;
+        #include <color_fragment>
+        float cap=smoothstep(.55,1.03,powder.x+.34*paint);
+        vec3 snowTint=vec3(.72,.84,.92)*powder.y*(.81+.28*paint);
+        diffuseColor.rgb=mix(diffuseColor.rgb,snowTint,cap);
+      `)
       .replace('#include <alphatest_fragment>',`
         // Use the same subpixel mask across layers to open a sightline through
         // multiple crowns. Without MSAA, fall back to stable screen dithering.
@@ -296,7 +397,9 @@ export function forest(scene:T.Scene,trees:Tree[]) {
         float front=smoothstep(-.32,.41,toSubject.z);
         float canopy=smoothstep(.62,2.6,aboveRoot);
         float clearance=mix(1.,opening*(2.16+.51*smoothstep(2.,11.,toSubject.z)),canopy);
+        // Break up the edge of a sightline in stacked, tall crowns.
         float distanceFromPlayer=length(toSubject.xy*vec2(.91,1.12));
+        clearance+=.39*canopy*sin(2.*toSubject.x+toSubject.y)*sin(toSubject.y*1.83);
         float visibility=1.-front*(1.-smoothstep(clearance,clearance+.87+1.3*canopy,distanceFromPlayer));
         if(visibility<=0.) discard;
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -326,11 +429,14 @@ export function forest(scene:T.Scene,trees:Tree[]) {
   }
   const dummy=new T.Object3D()
   const cameraFrustum=new T.Frustum(),projection=new T.Matrix4()
+  const deciduous:T.BufferGeometry[]=[]
   const filters:((shadow?:T.Frustum)=>void)[]=[]
   for(const [id,batch] of batches) {
     const geo=specimen(batch[0].kind,723+Number(id.slice(-1))*21)
     geo.computeBoundingBox()
     const group=new T.InstancedMesh(geo,mat,batch.length)
+    group.customDepthMaterial=depth
+    if(batch[0].kind==='birch'||batch[0].kind==='aspen')deciduous.push(geo)
     group.instanceMatrix.setUsage(T.DynamicDrawUsage)
     const instances=batch.map(tree=>{
       const rand=random(tree.seed*127)
@@ -342,7 +448,7 @@ export function forest(scene:T.Scene,trees:Tree[]) {
       const transform=dummy.matrix.clone()
       const light=.84+.36*rand()
       const color=new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light)
-      const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.2*s)
+      const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.58*s)
       return {transform,color,bounds}
     })
     let visible=0,total=0
@@ -380,11 +486,23 @@ export function forest(scene:T.Scene,trees:Tree[]) {
     scene.add(group)
   }
   let sun:T.DirectionalLight|undefined
-  return (timeSeconds:number,player:T.Vector3,camera:T.OrthographicCamera)=>{
+  let lastLeaves=-1,lastSnow=-1
+  return (timeSeconds:number,player:T.Vector3,camera:T.OrthographicCamera,e:Environment)=>{
+    weather.breeze.value.set(e.windX,e.windZ,e.wind)
+    weather.season.value.set(e.leaves,e.spring,e.autumn,smooth(206,245,e.day+e.hour/24))
+    weather.climate.value.set(e.snow,e.winter,e.wetness,e.leafFall)
+    const coverage=Math.min(e.leaves,1-e.leafFall)
+    for(const geo of deciduous)geo.setDrawRange(0,coverage<=0?geo.userData.woodCount:Infinity)
     clock.value=timeSeconds
     opening.value=T.MathUtils.clamp((camera.top-camera.bottom)/15,.92,1.31)
     cameraFrustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sun??=scene.children.find((o):o is T.DirectionalLight=>o instanceof T.DirectionalLight&&o.castShadow)
+    // Cached mobile shadows also need a refresh after a season jump.
+    if(sun&&(Math.abs(lastLeaves-coverage)>.025||Math.abs(lastSnow-e.snow)>.08)){
+      sun.shadow.needsUpdate=true
+      lastLeaves=coverage
+      lastSnow=e.snow
+    }
     let shadow:T.Frustum|undefined
     if(sun&&(sun.shadow.autoUpdate||sun.shadow.needsUpdate)){
       sun.updateMatrixWorld()

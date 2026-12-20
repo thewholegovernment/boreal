@@ -61,9 +61,36 @@ const declarations = /* glsl */`
   uniform vec3 skyColor;
   uniform vec3 foamColor;
   uniform vec2 source;
+  uniform vec2 windDrift;
+  uniform vec2 gust;
+  uniform float roughnessWind;
+  uniform float runoff;
+  uniform float freeze;
+  uniform float snowpack;
+  uniform float rainfall;
+  uniform float overcast;
+  uniform float discharge;
   varying vec3 pos;
   varying vec4 f;
   float brush(vec2 p) {return texture2D(grain, p).r;}
+
+  // Short-lived expanding circles on open water. Each staggered impact
+  // stays within its cell so a rain shower needs no particle buffers.
+  float rainRings(vec2 p) {
+    vec2 q=mat2(1.42,-.92,.92,1.42)*p;
+    vec2 cell=floor(q);
+    vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
+    h+=dot(h,h.yzx+19.19);
+    float cycle=seconds*1.82+fract((h.x+h.y)*h.z);
+    float age=fract(cycle);
+    h=fract(h+floor(cycle)*vec3(.701,.832,.515));
+    vec2 r=fract(q)-(.29+.42*h.xy);
+    float radius=length(r);
+    float ring=1.-smoothstep(.019,.059,abs(radius-.213*age));
+    float pin=1.-smoothstep(.0,.071,radius);
+    float strength=(1.-age)*smoothstep(.0,.095,age);
+    return (ring+pin*(1.-age))*strength*smoothstep(h.z,h.z+.19,rainfall*1.15);
+  }
 `
 
 const current = /* glsl */`
@@ -72,8 +99,8 @@ const current = /* glsl */`
   vec2 lane = vec2(f.w,mix(p.y,p.x,tributary));
   float still = smoothstep(4.,11.,f.y);
   float drift = mix(.78,.19,still);
-  float shift = brush((p+vec2(t*.04,-t*.42))*.13) - .5;
-  vec2 flow = lane + vec2(shift*.45,-t*drift);
+  float shift = brush((p+vec2(t*.04,-t*.42)-windDrift)*.13) - .5;
+  vec2 flow = lane + vec2(shift*.45,-discharge*drift);
   float bands = brush(flow*vec2(.26,.049));
   float wash = brush(flow*.17 + shift*.1);
   // Shallow edges pick up reflected greens, the quiet pool reflects more sky.
@@ -83,7 +110,7 @@ const current = /* glsl */`
   albedo = mix(albedo,vec3(.015,.16,.211),smoothstep(.45,1.,depth));
   albedo *= .79 + .35*bands + .42*shift;
   vec2 horizon = vec2(p.x-.45*p.y,p.y+.45*p.x);
-  vec2 chop = horizon + vec2(0.,shift*.25 - t*.17);
+  vec2 chop = horizon + vec2(0.,shift*(.25+.38*roughnessWind) - t*.17)-windDrift;
   float wave = brush(chop*vec2(.14,.8) + vec2(-t*.019,0.));
   float wave2 = brush(horizon*vec2(.18,.56)+vec2(.0,t*.085));
   float sky = smoothstep(.35,.74,wave*.38+wash*.42+wave2*.2);
@@ -93,7 +120,9 @@ const current = /* glsl */`
   float reflection = sky*(.77+.23*depth+.21*still);
   albedo += skyColor*reflection;
   float streak = smoothstep(.627,.74,bands+shift*.18) * smoothstep(.5,.79,wash) * (.5+wave);
-  albedo += vec3(.122,.16,.14)*streak;
+  albedo += vec3(.122,.16,.14)*streak*(1.+runoff);
+  albedo = mix(albedo,vec3(.1,.188,.207),overcast*.24);
+  albedo += vec3(.063,.087,.09)*(wave-.33)*roughnessWind;
 
   // Broken rings at the foot of the drop and around midstream boulders.
   vec2 plunge = p-source;
@@ -108,16 +137,41 @@ const current = /* glsl */`
   float eddy = smoothstep(.62,1.,sin(ripple*27.-t*3.7)) * curl * smoothstep(.21,.59,wave);
   float froth = max(1.-smoothstep(.045,.19,ripple),1.-smoothstep(.01,.14,f.y+shift*.22));
   float foam = clamp(froth*smoothstep(.27,.69,wave)*.7 + eddy + ring + mist*.91 + curl*.28 + spill*smoothstep(.26,.81,bands)*.76,0.,1.);
-  float flash = smoothstep(.605+.038*lightArc.y,.743,facet);
+  foam = min(1.,foam*(1.+.48*runoff));
+  if (rainfall>.01) foam=max(foam,.76*rainRings(p));
+  float flash = smoothstep(.605+.038*lightArc.y,.743,facet)*(1.-.83*overcast);
   albedo = mix(albedo,foamColor,max(foam,flash*.75));
-  diffuseColor = vec4(albedo, min(.994,.41+.64*smoothstep(.0,.65,depth)+foam+flash));
+  float opacityWater=min(.994,.41+.64*smoothstep(.0,.65,depth)+foam+flash);
+  if(freeze>.001){
+    // Compare distance from the wet bank with the local half-width.
+    // The leading edge breaks into floes while the plunge pool stays open.
+    float reach=max(.0,f.y)/max(.1,abs(f.w)+f.y);
+    float shelves=brush(p*.067);
+    float rime=brush(p*.27);
+    float threshold=clamp(reach*.75+.115+(.5-shelves)*.44+(.5-rime)*.29,.026,.924);
+    float currentHeat=1.-smoothstep(2.,4.1,length((p-source+vec2(.0,1.05))*vec2(.87,1.)));
+    float sheet=smoothstep(threshold,threshold+.061,freeze)*(1.-currentHeat);
+    float line=1.-smoothstep(.003,.016,abs(rime-.53));
+    float rim=4.*sheet*(1.-sheet);
+    float gleam=brush(horizon*vec2(.062,.48));
+    vec3 iceColor=mix(vec3(.105,.3,.399),vec3(.41,.666,.731),shelves*.73+gleam*.36);
+    iceColor+=vec3(.12,.15,.16)*(line*.79+rim);
+    // Broken snow cover leaves strips of blue ice and fine pressure seams.
+    float cover=smoothstep(.33,.81,snowpack*.83-rime*.89+.49*shelves);
+    iceColor=mix(iceColor,vec3(.76,.84,.89)*(.84+.23*gleam),cover);
+    albedo=mix(albedo,iceColor,sheet);
+    flash*=1.-sheet;
+    reflection=mix(reflection,.23*gleam,sheet);
+    opacityWater=mix(opacityWater,.994,sheet);
+  }
+  diffuseColor = vec4(albedo,opacityWater);
   totalEmissiveRadiance += albedo*mix(.06,.018,twilight)
     + glintColor*flash + skyColor*reflection*(.055+.095*twilight);
 `
 
 const cascade = /* glsl */`
   float k = f.x;
-  vec2 uv = vec2(pos.x,k*1.7-seconds*1.21);
+  vec2 uv = vec2(pos.x,k*1.7-discharge*1.21);
   float veil = brush(uv*vec2(.48,.6));
   float jet = brush(uv*vec2(1.23,.36) + veil*.08);
   float droplets = brush(uv*vec2(.87,1.3) + jet*.14);
@@ -141,25 +195,31 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
   const uniforms = {
     seconds: {value: 0}, twilight: {value: 0}, grain: {value: brushField()},
     source: {value: new T.Vector2(x, impact)},
+    windDrift: {value:new T.Vector2()}, gust: {value:new T.Vector2()},
+    roughnessWind: {value:0}, runoff: {value:0}, discharge:{value:0},
+    freeze: {value:0}, snowpack: {value:0}, rainfall: {value:0}, overcast: {value:0},
     lightArc: {value: new T.Vector2()}, glintColor: {value: new T.Vector3()},
     skyColor: {value: new T.Vector3()}, foamColor: {value: new T.Vector3()}
   }
   function material(fall: boolean, east=false) {
-    const mat = new T.MeshLambertMaterial({transparent:true, depthWrite:true})
+    const mat = new T.MeshLambertMaterial({transparent:true, depthWrite:true, fog:true})
     mat.customProgramCacheKey = () => fall ? 'cascade' : east ? 'tributary' : 'current'
     mat.onBeforeCompile = shader => {
       Object.assign(shader.uniforms,uniforms,{tributary:{value:east?1:0}})
       shader.vertexShader = declarations + 'attribute vec4 field;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', /* glsl */`
           #include <begin_vertex>
+          transformed.y += runoff*.072;
           pos = position;
           f = field;
           ${fall ? `
+            transformed.xz += gust*.17*f.x*f.x;
             transformed.x += .054*f.x*sin(pos.x*4.7+f.x*18.-seconds*5.);
             transformed.z += .077*f.x*cos(pos.x*6.+f.x*19.-seconds*5.);
             transformed.y += .06*(1.-f.x)*sin(pos.x*4.6+f.x*10.-seconds*3.8);
           ` : `
-            transformed.y += .018*sin(pos.x*2.3+pos.z*3.4-seconds*2.)*smoothstep(.0,.6,f.y);
+            float waveHeight=(.018+.022*roughnessWind)*(1.-freeze);
+            transformed.y += waveHeight*sin(pos.x*2.3+pos.z*3.4-seconds*2.)*smoothstep(.0,.6,f.y);
           `}
         `)
       shader.fragmentShader = declarations + shader.fragmentShader.replace('#include <color_fragment>',fall ? cascade : current)
@@ -231,8 +291,27 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
   const mist = spray(x,base,impact,uniforms)
   mist.renderOrder=-1
   scene.add(mist)
+  let previous=0, extraFlow=0
   return (timeSeconds:number,e:Environment) => {
     const { daylight:day, golden:gold, moon, dusk, sunX, sunY }=e
+    // Accumulate phase instead of multiplying elapsed time by a changing
+    // current speed. This prevents visible jumps when wind or melt changes.
+    const dt=Math.max(0,Math.min(.25,timeSeconds-previous))
+    previous=timeSeconds
+    const drift=uniforms.windDrift.value
+    drift.x+=dt*e.windX*.52
+    drift.y+=dt*e.windZ*.52
+    uniforms.gust.value.set(e.windX,e.windZ)
+    uniforms.roughnessWind.value=e.wind
+    uniforms.freeze.value=e.ice
+    uniforms.snowpack.value=min(1,e.snow+.06*e.snowfall)
+    uniforms.rainfall.value=e.rain
+    const runoff=min(1,e.spring+.13*e.wetness)
+    uniforms.runoff.value=runoff
+    extraFlow+=runoff*dt*.38
+    uniforms.discharge.value=timeSeconds+extraFlow
+    const cloud=min(1,e.cloud+.25*e.fog)
+    uniforms.overcast.value=cloud
     uniforms.seconds.value=timeSeconds
     uniforms.twilight.value=dusk
     // Compute the linear-light palette once per frame, shared by all reaches.
@@ -241,6 +320,11 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
     uniforms.skyColor.value.set(.052+.017*day+.34*gold, .058+.061*day+.071*gold+.024*moon, .135+.076*moon-.053*gold)
     uniforms.glintColor.value.set(.054+.43*day+.49*gold+.046*moon, .073+.37*day+.11*gold+.092*moon, .117+.23*day-.073*gold+.172*moon)
     uniforms.foamColor.value.set(.81-.23*dusk+.13*gold,.95-.15*dusk-.117*gold,.91+.073*dusk-.19*gold)
+    const tint=uniforms.skyColor.value.multiplyScalar(1-.73*cloud)
+    tint.x+=.091*cloud+.41*e.flash
+    tint.y+=.112*cloud+.49*e.flash
+    tint.z+=.132*cloud+.62*e.flash
+    uniforms.glintColor.value.multiplyScalar(1-.79*cloud+e.flash*1.8)
   }
 }
 
@@ -248,9 +332,14 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
 // and a few much slower, diffusing puffs share the same emitter.
 function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
   const mat = new T.ShaderMaterial({
-    uniforms, transparent:true, depthWrite:false,
+    // Clone Three's fog bindings only. Keep the live water uniforms shared.
+    uniforms: {...T.UniformsUtils.clone(T.UniformsLib.fog), ...uniforms},
+    fog:true, transparent:true, depthWrite:false,
     vertexShader:/* glsl */`
+      #include <fog_pars_vertex>
       uniform float seconds;
+      uniform vec2 gust;
+      uniform float runoff;
       varying vec2 corner;
       varying vec3 seed;
       void main(){
@@ -260,17 +349,21 @@ function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
         float age = fract(phase+seconds*mix(1.48,.46,haze));
         float radius = mix(.017+.024*fract(id*.321),.35+age*.92,haze);
         vec3 p = vec3(3.83*(fract(id*.153)-.5),.08,.33*sin(id*19.));
-        p.x += age*(.46*sin(id*7.)+haze*.72);
+        p.xz += gust*age*(.31+haze*.86);
+        p.y += runoff*.072;
+        p.x += age*(.46*sin(id*7.)+haze*.22);
         p.y += mix(age*(1.-age)*(1.3+phase*2.6),age*1.43,haze);
         p.z += age*(.54+.59*fract(id*.713));
-        vec4 mv = modelViewMatrix*vec4(p,1.);
-        mv.xy += position.xy*radius;
+        vec4 mvPosition = modelViewMatrix*vec4(p,1.);
+        mvPosition.xy += position.xy*radius;
         corner = position.xy;
         seed = vec3(id,age,haze);
-        gl_Position = projectionMatrix * mv;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }
     `,
     fragmentShader:/* glsl */`
+      #include <fog_pars_fragment>
       uniform float twilight;
       uniform sampler2D grain;
       uniform vec3 foamColor;
@@ -284,6 +377,7 @@ function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
         vec3 light = foamColor*mix(.91,.10,twilight)+.31*glintColor;
         gl_FragColor = vec4(light,opacity);
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }
     `
   })

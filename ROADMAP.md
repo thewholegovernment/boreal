@@ -2,11 +2,11 @@
 
 ## Playable now
 
-One hand-shaped region joins the homestead, mixed woods, stream, pool, falls, bridge, climbing trail and overlook. The traveller can walk, run, gather three bundles of fallen wood and make the round trip to the lookout. There are alternate routes and more bundles than required. Completion leaves the scene open for exploration. The cabin is exterior only.
+The northern wilderness now extends well beyond the original homestead, mixed woods, stream, pool, falls, bridge, climbing trail and overlook. Timed daylight, forecast weather and four seasons share a single calendar. The same clearings change gradually with snow, ice, wet ground and individual tree growth. The traveller can walk, run, gather three bundles of fallen wood and make the round trip to the lookout. There are alternate routes and more bundles than required. Completion leaves the scene open for exploration. The cabin is exterior only.
 
 The strongest composition is [the clearing at dusk](docs/screens/dusk.png). Window light and fire form a pair of warm anchors around the figure. The traveller’s pale sleeves still read against the ground. In the [lookout view](docs/screens/lookout.png), the same cabin, fire and bridge establish how far the traveller has climbed. The [forest](docs/screens/woodland.png) gets its depth from overlapping sprays of leaves and needles, varied heights and a darker floor under the trees. The local foliage cutaway preserves a small walking corridor through that density.
 
-## Visual review and changes
+## Original visual review and changes
 
 Early camera tests compared a 35° view from the opposite side of the cabin, a 43° oblique view and a steep 52° view. The first crowded the door with trees, the last flattened the façade. The default settles near 40°. The actual clearance from roofs, trees and hills matters more than one pitch everywhere. Iteration on the scene included the following passes after the initial playthrough.
 
@@ -18,7 +18,21 @@ Early camera tests compared a 35° view from the opposite side of the cabin, a 4
 
 - Strict TypeScript, production bundling, local Chromium readback, simulated keyboard travel, collection and return, and a deployed-page check through GitHub Actions. Objective tests drive roughly 1,200 simulation steps, with the route selected in advance. They cannot measure a first-time player's sense of direction.
 - Chromium touch emulation at 844 × 390 CSS pixels checked running, independent action and joystick touches, pinch zoom, clean mode, restoration, the developer reset and entering fullscreen. The gallery also includes a device scale factor 2 landscape capture. Physical phones were unavailable.
-- Early Balanced measurements from eight advancing frames at 844 × 390 CSS pixels in software Chromium with SwiftShader recorded 149–155 main-pass draws and about 320–333 thousand main-pass triangles. Each draw plus a synchronous pixel readback took 2.09–2.54 seconds on this shared cloud CPU. This was a slow software inspection run before the final tree batching and trail changes. It is unsuitable for judging real-time hardware performance. No GPU or phone frame rate is established. Use the performance display on target hardware and compare identical viewpoints.
+- The navigation flood covers 34,062.5 m² on a half-metre grid and reaches all 19 landmarks. The same method found 5,504.75 m² in the checkpoint. These are estimates of connected walkable area.
+- Clock and calendar tests check midnight rollover, pause and the solar arc. The annual simulation visits every weather category and compares surface and sky conditions at two different step sizes.
+
+## Rendering measurements
+
+The cloud Linux CPU ran Chromium 156 with SwiftShader, touch emulation at 844 × 390 CSS pixels, DPR 1, Balanced quality and 0.9 render scale. Each sample in `tests/motion.mjs` advances six 1/30-second simulation steps, renders once and waits on a synchronous one-pixel readback. Each median uses eight samples after a warm-up frame. Draw and triangle counts exclude the shadow pass. The timings include that pass and the software renderer’s readback cost. Samples were recorded before the last fog adjustment to distant smoke, glows and bundle shadows. They do not establish frame rates on GPUs or physical phones.
+
+| Walk east from | Median elapsed | Draws | Triangles |
+| --- | ---: | ---: | ---: |
+| Original cabin afternoon · `396e3c4` | 2,073 ms | 152–158 | 273,504–287,768 |
+| Expanded cabin afternoon | 2,217 ms | 122–125 | 223,157–236,440 |
+| Old pines · winter dusk and heavy snow | 2,981 ms | 86–89 | 181,653–186,326 |
+| Cabin · winter dusk and heavy snow | 1,760 ms | 125–129 | 239,850–251,942 |
+
+The afternoon median rose about 7% despite lower submission counts. In heavy cloud Balanced refreshes the faint directional shadows every third frame or when invalidated. A previous run under the old pines with every-frame shadow updates had a median of 3,691 ms. Both snow runs use the same winter dusk preset. The cabin run includes direct fire and window illumination. The forest run stresses overlapping foliage beyond the reach of those lights.
 
 ## Remaining limitations and priorities
 
@@ -26,4 +40,5 @@ Early camera tests compared a 35° view from the opposite side of the cabin, a 4
 2. Observe first-time players on both routes. Strong foreground cuts can still show stippled edges. Distant ledges sometimes project close to the bridge. At dusk, dark patches and the small bindings can hide a bundle at wide zoom. A steep southern climb can appear shorter than it is. Check the player against obstructions away from the marked routes.
 3. Check rapid direction changes and foot placement across irregular rock margins. Very tight pivots can slip, and knees may overlap the coat briefly. Terrain, stepping timbers and elliptical colliders approximate some irregular edges. The river uses painted currents and analytic wakes. It has no dynamic reflections or fluid simulation.
 4. Test landscape orientation lock, Safari's fullscreen fallback, safe areas, page resizing, simultaneous touches and PNG handling on real devices. Watch for accidental browser gestures. Preserve browser play without fullscreen.
-5. Ask whether the route encourages a second walk and whether dusk makes returning rewarding. Future expedition planning, seasons or shelter interactions are possibilities. The time period, story, expanded regions and survival systems remain undecided.
+5. Observe whether first-time visitors can read nearby obstacles while losing track of the way home. Compare the same approach to the cabin during summer, twilight and a winter storm. Calibrate seasonal rates against a chosen northern North American region before attaching gameplay consequences.
+6. Snow depth, freeze and wetness are normalized estimates. The renderer varies coverage by surface, warmth, exposure and shelter. There is no volume-conserving snowpack, meteorological data feed or load-bearing ice simulation. Navigation uses the same geometry in all seasons. The 365-day calendar repeats its weather pattern and omits leap days. Point lights have limited range and cast no additional shadow maps.

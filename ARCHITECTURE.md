@@ -13,26 +13,42 @@ The frame advances simulation and renders the new state. Time is measured in sec
 | Module | Responsibility |
 | --- | --- |
 | land | Authored path polylines and mathematical height, bank, river and slope queries |
-| region | Seeded placement within the designed landscape, resource and cairn sites, deliberate clearances |
+| region | Central trail, seeded placements, resource and cairn sites, deliberate clearances |
+| wilderness | Outer stands, marshes, open pockets, rock belts and inspection sites |
 | terrain | Ground mesh tiles, a shared continuous painted material, small repeating brush strokes, baked contact shadows |
 | trees and flora | Species meshes, painted botanical atlas, spatial instance groups, batched ground cover, timber and leaf motion |
 | rocks and water | Ring lofts, fracture, weathering, current, plunge jets, foam and spray |
 | cabin | Timber construction, masonry, fittings, hearth, bridge, tied wood, trail timbers and cloth |
-| world and air | Scene assembly, shadows, time-of-day blending, pollen, edge shading and selective occlusion |
+| world | Scene assembly and per-frame delivery of camera, elapsed time, quality and environment state |
+| environment and climate | Solar calendar, seasonal growth, forecast, precipitation and surface conditions |
+| lighting, air and weather | Sun, moon, shadows, fog, precipitation, pollen, edge shading and selective occlusion |
+| environmentUI and presets | Developer controls, fixed inspection conditions and the quick light switch |
 | travel | Water, slope, structure, rail, stone, trunk and fallen timber collision plus debug geometry |
 
-The scene is a Y-up metre space. X increases east, Z south. Placement reads the same analytic height field that drives travel. The mesh approximates it with triangles. `floor` substitutes the bridge deck. `navigation` inflates boxes, circles and stone ellipses for a 24 cm player radius and tries sliding along one axis on impact. Small ground detail is walkable. Decorative stair timbers are embedded in the slope. A collision check uses the continuous slope beneath them.
+The scene is a Y-up metre space. X increases east, Z south. Placement reads the same analytic height field that drives travel. The mesh approximates it with triangles. `floor` substitutes the bridge deck. `navigation` bins trunks and boulders into 5 m cells, inflates footprints for a 24 cm player radius and tries sliding along one axis on impact. Small ground detail is walkable. Stair timbers follow the underlying slope. Snow and ice leave height, collisions and crossing rules unchanged.
+
+## Time and climate
+
+`main.ts` advances a single `Environment` on each simulation step. Its calendar has 365 days and rolls into the next year at midnight after day 365. Clock speed is simulated minutes per real second. At the default speed of 1, a day lasts 24 minutes of running simulation. At speed 0, the calendar holds while movement and animation continue. The quick light switch eases to afternoon or just after the current sunset.
+
+The sun follows local solar time at 48° N. Declination and hour angle drive direction, day length and the dawn and dusk blends. Day of year controls growth, colour change and leaf fall. These curves run independently of the current storm.
+
+`climate.ts` blends deterministic six-hour forecasts across the year. Temperature partitions precipitation into rain and snow. In automatic mode, `Environment.advance` integrates surface wetness, snow cover and ice in steps of at most a quarter of a simulated hour. A direct date change via `seek` starts from seasonal estimates. A manual weather override isolates a chosen effect for inspection. Wind bearing is the direction of travel clockwise from north. Renderers use the shared XZ components to keep their movement consistent.
+
+`presets.ts` bundles a date, hour, weather and surface state for repeatable comparisons. A preset pauses the calendar and disables automatic weather while keeping the camera, player and objectives in place. Restore both automatic weather and a running clock to observe natural transitions.
 
 ## View and lighting
 
 The orthographic camera has fixed 24° yaw and exponential tracking, a small velocity lead and a baseline 40° downward pitch. It looks more steeply into the switchback. A line of height samples toward the eye increases pitch where a foreground rise threatens to cover the traveller. The view eases wider and shallower near the overlook to frame the cabin and river. Free inspection stores position, zoom and pitch in three session-only slots. The camera reset returns to follow mode.
 
-A hemisphere light and a warm directional source blend toward a cooler sky and faint sunset. The shadow camera snaps to texel boundaries. Low reuses its light map over short moves and retains a contact shadow under the player. The building and geology use a screen-space cutaway only where the surface is closer than the player. Tree leaves use alpha coverage and the same principle with a wider soft edge. Do not apply this shader to the ground. A sightline through the ground exposes the clear colour.
+A hemisphere light supplies sky and ground fill. Sun and moon share a directional light and a shadow camera snapped to texel boundaries. Balanced refreshes faint shadows every third frame in heavy cloud, with early invalidation on major changes. Low reuses its shadow map between updates and retains a contact shadow under the player. The building and geology use a screen-space cutaway only where the surface is closer than the player. Tree leaves use alpha coverage and the same principle with a wider soft edge. Keep the ground opaque. A sightline through it exposes the clear colour.
 
 The artwork uses sRGB source colours and linear lighting. Shared materials and shader extensions rely on Three r180 chunk names. A dependency update should include browser shader compilation, a comparison of the botanical atlas and water, and a check of the shadow pass.
 
 ## Tools and tests
 
-The ordinary URL runs requestAnimationFrame. Appending `?test` exposes `window.boreal` and leaves the clock under test control. The same input, world, collision, rig, shaders and objectives are used. `step(dt)` advances simulation and `draw()` renders a frame. `state()` returns objective and position data. Tests use readback to reject blank output. The route test holds real game key codes against short targets on the authored centreline, checking every pickup and both legs of the trip. It establishes traversability. First-time wayfinding still needs human testing.
+The ordinary URL runs requestAnimationFrame. Appending `?test` exposes `window.boreal` and leaves stepping under test control. `step(dt)` advances the game, `draw()` renders a frame and `state()` returns objective and position data. `environment` exposes the same clock and weather state used in play.
+
+`tests/play.mjs` checks landmark positions and rejects blank output. `reach.mjs` samples connected ground on a 0.5 m grid from the cabin and checks for escapes. Its area estimate can miss narrow gaps. `clock.mjs` checks the clock controls, solar direction and midnight rollover. `environment.mjs` tests the developer controls and advances a full year twice at different steps. `routes.mjs` sends keyboard events along the trail and checks three pickups, the lookout and the return. First-time wayfinding still needs human testing.
 
 `tests/mobile.mjs` sends multitouch through the Chromium protocol. `tests/motion.mjs` samples advancing frames with synchronous pixel readback. `tests/gallery.mjs` captures unmodified browser output. The developer panel in ordinary play includes landmark travel, collision and performance views, light, bookmarks, camera and objective reset. Rendering statistics come from the Three renderer's main pass and exclude the extra shadow draw cost.

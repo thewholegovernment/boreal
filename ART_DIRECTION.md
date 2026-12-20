@@ -2,7 +2,7 @@
 
 The cabin should feel small in the woods and generous when you come home. A pair of amber windows, smoke above the shingles and the gap between two trees can make that return legible from a distance. Give each place a few such identifying features. Leave room for the player to notice them.
 
-The setting borrows materials and working clothes from the eighteenth century. Keep its geography, history and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream. Keep the generators and placement decisions editable.
+The setting is northern North America in the eighteenth century. Use the cut of a shirt, split timber, hand tools and the snowshoes by the cabin to establish time and place. Leave specific historical events and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream.
 
 ## Composing a playable view
 
@@ -20,7 +20,7 @@ Build subsequent views in this order.
 
 ## Colour and light
 
-The woods are just beginning to turn. Cool firs hold the composition together, with warmer pine, pale birch and occasional amber aspen. Concentrate the brightest warm colours in small areas. These sRGB values are useful starting tints before texture variation and lighting.
+The arrival view is a clear late-summer afternoon. Cool firs hold the composition together, with warmer pine, pale birch and occasional amber aspen. Concentrate the brightest warm colours in small areas. These sRGB values are useful starting tints before texture variation, seasonal changes and lighting.
 
 | Material | Reference | Role in the view |
 | --- | --- | --- |
@@ -31,15 +31,26 @@ The woods are just beginning to turn. Cool firs hold the composition together, w
 | Waistcoat and linen | `#c44b1c`, `#ffebbf` | A small, high-contrast silhouette in motion |
 | Leather and trousers | `#542d20`, `#394143` | Dark accents that separate the limbs from the trail |
 
-In the afternoon, rake warm light across the scene from screen left. Keep cool skylight in the hollows. Broken tree shadows should reveal the grade of a slope while the trail remains traceable under them. Keep contact darkening under trunks, stones, feet and the cabin even when dynamic shadows are reduced.
+Follow the sun from east to west. Let the long shadows at dawn shorten and swing across the trail before dusk. Keep cool skylight in the hollows. Broken shadows should reveal the grade while the trail remains traceable. Keep contact darkening under trunks, stones, feet and the cabin even when dynamic shadows are reduced.
 
 At dusk, cool the ambient light and soften the sun. Bring out the window panes and the pool of flickering light around the fire. Retain separation between mud, rock and tree trunks. Reserve atmospheric haze for distance, especially the valley seen from above. The near bank and the player's face still need local contrast.
+
+## Seasons and weather
+
+| Season | What to emphasize | Readability check |
+| --- | --- | --- |
+| Spring | Retreating snow, wet stone, pale new leaves and fresh moss | Damp earth should still show the tread and bank edges. |
+| Summer | Deep green stands broken by small sunlit openings | Trace the next turn beneath the full canopy. |
+| Autumn | Uneven yellow, ochre and rust among the birches and aspens, then litter and bare limbs | Keep the red cairn cloth and the traveller distinct from falling leaves. |
+| Winter | Dark evergreen interiors beneath snow, bare branches and broken blue ice | Keep the traveller visible against bright ground and make bridge rails easy to follow. |
+
+Night should leave enough cool light to pick out trunks and steps beyond the fire. Give rain a direction and allow wet surfaces to catch the sky. Let fog shorten sightlines gradually. Preserve nearby silhouettes under the densest weather, especially with touch controls on screen. Use the same wind direction in cloth, grass, crowns and precipitation.
 
 ## Forest density and sightlines
 
 Design the forest in depth. First place the tall trunks that frame a turn or opening. Lay a second line of overlapping crowns behind them and vary the distance to the next stand. Alternate long views beneath high pine branches with shorter views between low fir skirts. Place the occasional pale trunk or bare snag where it can be remembered from both directions.
 
-- Vary the spread, height, lean and age of a stand. Mature trees can reach 9–15 metres, several times the roof height. Break their rhythm with 2–5 metre saplings and gaps where light can reach the floor.
+- Vary the spread, height, lean and age of a stand. Most mature trees reach 9–15 metres. Reserve the tallest 16–22 metre trunks for occasional veterans, especially in the old pines. Break their rhythm with 2–5 metre saplings and gaps where light can reach the floor.
 - Give each species a distinct outline. Use staggered, curved sprays for evergreens and overlapping leaf clusters for broadleaf crowns. Keep a few branch gaps and an uneven outer edge. Stagger heights and azimuths so the camera never sees a wheel of branches.
 - Let the floor change under the canopy. Use darker needle litter, leaves and soft contact shadows under trunks. Put grasses and flowers in sunny pockets, ferns by damp edges and moss on sheltered stone. Preserve bare tread through these groups.
 - Check the sightline from the camera through the figure to the next few steps. A tree can stand well clear of a route and still project over it. Shift a foreground trunk along the edge, raise its lowest branch or narrow its crown before thinning the stand.
@@ -51,7 +62,7 @@ Give each surface a broad silhouette, a middle scale of brushwork or constructio
 
 **Ground and stone.** Blend the colour of the trail into the surrounding soil with uneven margins. Weather the middle of a path less than its edges so it remains continuous on a small screen. Group fractured stone by bedding direction. Set the bases into the slope, scatter a few smaller pieces at the foot and carry lichen across facets. A high, steep face should correspond to an actual barrier. Keep visual gaps consistent with collision.
 
-**Water.** Read depth from the bank inward. Move from damp brown gravel through transparent green shallows into deeper teal. Use current streaks along the channel, small ripples around exposed stones and a broken white edge at the falls. Leave large calm areas on the pool. The lighter, continuous deck of the bridge should be the obvious way across.
+**Water.** Read depth from the bank inward. Move from damp brown gravel through transparent green shallows into deeper teal. Use current streaks along the channel, small ripples around exposed stones and a broken white edge at the falls. Leave large calm areas on the pool and mere. Use pale shallows for tributary fords. The plank bridge remains the main crossing even when the water freezes. Preserve a visible contrast between ice and walkable ground.
 
 **Timber and shelter.** Give logs exposed end grain, overlapping joints and a grounded stone course. Break up roof edges with individual shakes. Keep the door and window proportions tied to the figure. Group objects by use, such as the axe with the chopping block and the bench by the fire. The cabin is an exterior landmark in this milestone.
 
@@ -63,7 +74,7 @@ The sections in `src/player.ts` taper and shift to form clothing, folds and hair
 
 ## Visual review
 
-Capture the running game without external image enhancement. Compare the same view after each substantial revision. Include both times of day at the cabin, deep shade, a forest edge, the bridge approaches, waterfall, steep trail and lookout. Repeat on a phone-sized landscape viewport with controls visible. Check the following while moving.
+Capture the running game without external image enhancement. Compare the same view after each substantial revision. Include the cabin through a day and night, deep shade, a forest edge, both bridge approaches, waterfall, steep trail and lookout. Compare the fen, burn scar and birch hollow across seasons. Repeat on a phone-sized landscape viewport with controls visible. Check the following while moving.
 
 - Can you recognize the figure at the edge of a shadow and predict where the next step will land?
 - Can you identify a bundle and a crossing without the HUD?

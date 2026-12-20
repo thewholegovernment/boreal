@@ -45,9 +45,11 @@ export function air(scene:T.Scene){
   }))
   wash.renderOrder=60;wash.frustumCulled=false;scene.add(wash)
   return (t:number,center:T.Vector3,e:Environment)=>{
-    uniforms.focus.value.copy(center);uniforms.clock.value=t;uniforms.dusk.value=e.dusk
+    uniforms.focus.value.copy(center);uniforms.clock.value=t
     uniforms.sunX.value=e.sunX
-    uniforms.light.value=.16+.84*e.daylight
+    uniforms.light.value=(.16+.84*e.daylight)*(1-e.winter)*(1-e.cloud)*(1-e.rain)*(1-e.snowfall)
+    dust.visible=uniforms.light.value>.09
+    uniforms.dusk.value=Math.max(e.dusk,e.cloud)
   }
 }
 

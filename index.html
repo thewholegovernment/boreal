@@ -51,6 +51,7 @@
   <button id="photo">Capture PNG</button>
  </section>
  <section id="tools" hidden>
+  <select id="preset" aria-label="Environment presets"><option value="">Environment presets…</option></select>
   <label>Travel to<select id="place"></select></label>
   <button id="travel">Go to landmark</button>
   <div id="clock" role="group" aria-label="World clock">
@@ -71,6 +72,17 @@
     </select>
    </label>
   </div>
+  <label>Automatic environment<input type="checkbox" id="automatic" checked></label>
+  <details id="climate">
+   <summary>Calendar &amp; weather</summary>
+   <small>Presets pause time. Manual weather edits hold conditions until you resume automatic simulation.</small>
+   <label>Date<input type="date" id="date" min="1700-01-01" max="9999-12-31"></label>
+   <label>Season<select id="season"></select></label>
+   <div id="calendar"></div>
+   <small id="sunTimes"></small>
+   <label>Weather<select id="weather"></select></label>
+   <div id="sliders"></div>
+  </details>
   <label>Free camera<input id="free" type="checkbox"></label>
   <small>Use movement controls to pan and pinch or scroll to zoom.</small>
   <button id="resetCam">Reset camera</button>

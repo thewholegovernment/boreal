@@ -24,6 +24,8 @@ export function lighting(scene:T.Scene,player:T.Group){
   const haze=new T.Fog(0xb5ced0,52,117)
   scene.fog=haze;scene.background=haze.color
   const cachedCenter=new T.Vector3(Infinity,Infinity,Infinity)
+  const storm=new T.Color(0x90a2b5),winter=new T.Color(0xd3e5ff)
+  const cold=new T.Color(0xa5c9f7),horizon=new T.Color(0xc6d6db)
   const glow={value:0}
   // Preserve fabric and skin values in deep shade without a silhouette halo.
   const fabrics=new Set<T.MeshLambertMaterial>()
@@ -46,13 +48,34 @@ export function lighting(scene:T.Scene,player:T.Group){
     sun.intensity=direct*(1.93+.55*smooth(.01,.44,sunY))+.64*moon
     haze.near=52-5*dusk
     haze.far=117-6*dusk-3*golden+2*Math.sin(.068*t)
-    glow.value=.03+.127*dusk
-    // Low quality keeps a stationary light and shadow field between refreshes.
+    const chill=Math.max(.34*e.autumn,e.winter),cloud=e.cloud
+    const cover=cloud*(.75+.25*cloud)
+    const dispersal=1-.87*cover
+    sun.color.lerp(winter,.61*chill*(1-golden)).lerp(storm,.35*cover)
+    sky.groundColor.lerp(cold,.47*e.snow)
+    sky.color.lerp(storm,.45*cover).lerp(winter,.21*chill*daylight)
+    sky.intensity=sky.intensity*(1+.18*cover+.1*e.snow)+2.2*e.flash
+    sun.intensity*=dispersal
+    // Diffuse skies lower contrast while fog shortens the view behind the subject.
+    haze.color.lerp(horizon,daylight*(.25*chill+.63*e.fog))
+    haze.color.lerp(storm,.53*cover*daylight)
+    if(e.snowfall>0)haze.color.lerp(storm,.72*e.snowfall).multiplyScalar(1-.72*e.snowfall*dusk)
+    haze.color.multiplyScalar(1+e.flash*.62)
+    haze.near-=Math.sqrt(e.fog)*(12-3*dusk)
+    const distance=Math.sqrt(e.fog)
+    haze.far+=(distance+(Math.pow(e.fog,1.2)-distance)*e.snowfall)*(67-haze.far)
+    glow.value=.03+.127*dusk+.05*cover
+    // In thick cloud the directional light is diffuse and much weaker.
+    // Reuse those faint shadows between refreshes on Balanced. Jumps,
+    // time changes and rapid movement still invalidate them immediately.
+    shadow.intensity=1-.43*smooth(.28,1,cover)
+    shadow.autoUpdate=quality==='high'||(quality==='balanced'&&cloud<.8)
+    if(quality==='balanced'&&!shadow.autoUpdate&&++age>=3)shadow.needsUpdate=true
     const night=sunY<-.08
-    const changed=night!==lastNight || Math.abs(e.hour-lastHour)>.065
-    if(shadow.autoUpdate||changed||center.distanceToSquared(cachedCenter)>16||shadow.needsUpdate){
-      cachedCenter.copy(center);shadow.needsUpdate=true
-      lastNight=night;lastHour=e.hour
+    const changed=night!==lastNight || lastDay!==e.day || Math.abs(e.hour-lastHour)>.065
+    if(shadow.autoUpdate||changed||center.distanceToSquared(cachedCenter)>(quality==='low'?16:2.25)||shadow.needsUpdate){
+      cachedCenter.copy(center);shadow.needsUpdate=true;age=0
+      lastNight=night;lastHour=e.hour;lastDay=e.day
       direction.set(night?-sunX:sunX,night?.26-.64*sunY:Math.max(.22,sunY),night?-sunZ:sunZ).setLength(46)
       right.crossVectors(sun.up,direction).normalize()
       up.crossVectors(direction,right).normalize()
@@ -65,9 +88,10 @@ export function lighting(scene:T.Scene,player:T.Group){
       sun.position.copy(sun.target.position).add(direction)
     }
   }
-  let lastHour=-1,lastNight=false
+  let age=0,quality:Quality='high'
+  let lastDay=-1,lastHour=-1,lastNight=false
   function shadows(q:Quality){
-    shadow.autoUpdate=q!=='low'
+    quality=q
     shadow.needsUpdate=true
     player.traverse(o=>{if(o instanceof T.Mesh && !o.material.transparent)o.castShadow=q!=='low'})
     shadow.mapSize.setScalar(q==='high'?2048:q==='balanced'?1024:512)

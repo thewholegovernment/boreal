@@ -1,3 +1,4 @@
+import {weather} from './weather'
 import {lighting} from './lighting'
 import type {Environment} from './environment'
 import {air,cutaway} from './air'
@@ -14,7 +15,7 @@ import {ground,trails,floor,deck,span,bridgeX,bridgeZ} from './land'
 export type Quality='high'|'balanced'|'low'
 export function world(scene:T.Scene){
   const {trees,circles,stones,rocksInStream}=compose()
-  const shade=terrain(scene,trees,stones)
+  const earth=terrain(scene,trees,stones)
   const lodge=cabin(scene)
   const cloth=waymarks(scene,cairns,ground)
   trailWork(scene,trails[0].slice(8),ground)
@@ -25,9 +26,20 @@ export function world(scene:T.Scene){
     const normal=new T.Vector3(floor(x-.36,z)-floor(x+.36,z),.72,floor(x,z-.36)-floor(x,z+.36)).normalize()
     w.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal))
     const contact=new T.Mesh(new T.PlaneGeometry(1.64,.94).rotateX(-Math.PI/2),new T.ShaderMaterial({
-      transparent:true,depthWrite:false,
-      vertexShader:'varying vec2 v; void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.08,.04,.02,.66*(1.-smoothstep(.17,.5,length(v))));}'
+      transparent:true,depthWrite:false,fog:true,uniforms:T.UniformsUtils.clone(T.UniformsLib.fog),
+      vertexShader:`
+        uniform float fogNear,fogFar;
+        varying vec3 contact;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          contact=vec3(uv-.5,1.-smoothstep(fogNear,fogFar,-p.z));
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:`
+        varying vec3 contact;
+        void main(){
+          gl_FragColor=vec4(.08,.04,.02,.66*contact.z*(1.-smoothstep(.17,.5,length(contact.xy))));
+        }`
     }))
     contact.position.y=.035;w.add(contact)
     scene.add(w);return w
@@ -35,21 +47,25 @@ export function world(scene:T.Scene){
   const player=createPlayer(scene)
   const wind=forest(scene,trees)
   const stoneMeshes=new T.Group()
-  rocks(stoneMeshes,stones)
+  const stone=rocks(stoneMeshes,stones)
   scene.add(stoneMeshes)
   const reveal=cutaway([lodge.building,stoneMeshes])
   const mist=air(scene)
-  const meadow=flora(scene,trees,circles,shade,stones)
+  const precipitation=weather(scene)
+  const meadow=flora(scene,trees,circles,earth.shade,stones)
   const flow=water(scene,rocksInStream)
   const light=lighting(scene,player.root)
   function render(t:number,e:Environment,camera:T.OrthographicCamera,center:T.Vector3,q:Quality){
     light.update(t,e,center)
-    cloth(t)
+    cloth(t,e)
     mist(t,center,e)
     reveal(player.root.position,camera)
-    wind(t,player.root.position,camera)
-    lodge.update(t,e.dusk)
-    meadow(t,q)
+    wind(t,player.root.position,camera,e)
+    lodge.update(t,e)
+    meadow(t,q,e)
+    earth.update(e)
+    stone(e)
+    precipitation(t,e,player.root,camera,center,q)
     flow(t,e)
   }
   return {invalidate:light.invalidate,shadows:light.shadows,player,wood,lodge,circles,stones,render}

@@ -207,6 +207,8 @@ export function createPlayer(scene:T.Scene) {
   makeHead(head,tail,mat)
   const bag=satchel(body,mat)
   const legs=[-1,1].map(side=>({...makeLeg(pelvis,side,mat), ...makeArm(body,side,mat)}))
+  root.userData.boots=legs.map(leg=>leg.heel)
+  root.userData.head=head
   const shadow=contactShadow(root)
   const planted=new T.Quaternion()
   const anklePose=new T.Euler()

@@ -1,3 +1,4 @@
+import {environmentChecks,calendarChecks} from "./environment.mjs"
 import {clockChecks} from "./clock.mjs"
 import {reach} from './reach.mjs'
 import {touchChecks} from "./mobile.mjs"
@@ -24,6 +25,8 @@ try{
  if(!process.argv[2]||process.env.CHECK){
    console.log(await reach(page))
    await clockChecks(page)
+   await calendarChecks(page)
+   await environmentChecks(page,mobile)
    await page.evaluate(()=>window.boreal.draw())
    const pixels=await page.evaluate(()=>{
      const g=window.boreal
@@ -44,7 +47,16 @@ try{
   const data=await page.evaluate(([key,light,zoom,q])=>{
     const game=window.boreal
     if(q)game.preset(q)
-    game.view(key,+light,+zoom)
+    if(Number.isFinite(+light))game.view(key,+light,+zoom)
+    else{
+      game.jump(key)
+      const preset=document.getElementById('preset')
+      preset.value=light
+      if(!preset.value)throw Error('Unknown preset '+light)
+      preset.dispatchEvent(new Event('change'))
+      for(let i=0;i<45;i++)game.step(1/30)
+      game.draw()
+    }
     return document.querySelector('canvas').toDataURL()
   },[key,light,zoom,process.env.Q])
   writeFileSync((process.env.OUT||'/workspace/scratch')+'/'+file+'.png',Buffer.from(data.split(',')[1],'base64'))
