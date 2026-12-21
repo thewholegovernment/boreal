@@ -6,14 +6,17 @@ export const food={
   cooked:{name:'Roast venison',nutrition:52,water:4},
   roastHare:{name:'Roast hare',nutrition:32,water:3},
   roastTrout:{name:'Roast trout',nutrition:42,water:6},
-  smoked:{name:'Smoked trout',nutrition:34,water:-4}
+  smoked:{name:'Smoked trout',nutrition:34,water:-4},
+  driedHare:{name:'Smoked hare',nutrition:27,water:-3},
+  driedBerries:{name:'Dried berries',nutrition:9,water:-1},
+  driedMushrooms:{name:'Dried chanterelles',nutrition:11,water:-2}
 }
 export type Food=keyof typeof food
 export function supplies(){
   return {axe:1,hatchet:1,knife:1,steel:1,canteen:1,pot:1,coat:1,satchel:1,bedroll:0,canvas:0,rod:0,
     wood:2,branches:2,tinder:2,log:0,berries:0,mushrooms:0,bread:2,dried:2,raw:0,cooked:0,
     trout:0,dressed:0,roastTrout:0,smoked:0,gun:0,shot:0,hide:0,pelt:0,hare:0,roastHare:0,
-    snare:0,boxTrap:0,leather:0,fur:0,lining:0}
+    snare:0,boxTrap:0,leather:0,fur:0,lining:0,driedHare:0,driedBerries:0,driedMushrooms:0}
 }
 export type Stock=ReturnType<typeof supplies>
 export type Item=keyof Stock
@@ -74,29 +77,35 @@ export const items:Record<Item,Definition>={
   fur:{name:'Dressed fur',category:'Materials',weight:.18,
     description:'A supple hare skin with the fur intact. Pair it with buckskin for a lining.'},
   berries:{name:food.berries.name,category:'Food',weight:.12,
-    description:'A handful of forest berries. A little nourishment and a welcome drink.'},
+    description:'A juicy handful. Eat fresh or dry over an outdoor fire for winter.'},
   mushrooms:{name:food.mushrooms.name,category:'Food',weight:.11,
-    description:'Golden caps gathered in the shade. A light woodland snack.'},
+    description:'Golden caps from the shade. Eat soon or dry over an outdoor fire.'},
   bread:{name:food.bread.name,category:'Food',weight:.16,
-    description:'Twice-baked biscuits for the trail. Best taken with a drink.'},
+    description:'Twice-baked biscuits that keep through the winter. Best taken with a drink.'},
   dried:{name:food.dried.name,category:'Food',weight:.14,
     description:'Cured strips, ready to eat. Filling, though they leave a thirst.'},
   raw:{name:'Raw venison',category:'Food',weight:.38,
-    description:'A haunch cut into portions. Roast a piece over a steady flame before eating.'},
+    description:'Roast a portion or slice it with a knife and smoke it over an outdoor fire.'},
   cooked:{name:food.cooked.name,category:'Food',weight:.3,
     description:'Tender meat browned over a fire. A hearty meal after a day in the woods.'},
   hare:{name:'Hare meat',category:'Food',weight:.32,
-    description:'Lean meat from a hare. Roast it over the fire before eating.'},
+    description:'Lean meat. Roast it now or cut strips with a knife and smoke them outdoors.'},
   roastHare:{name:food.roastHare.name,category:'Food',weight:.26,
     description:'Browned over the coals. A light meal after a morning on the trail.'},
   trout:{name:'Brook trout',category:'Food',weight:.7,
     description:'A whole fish from cold water. Clean it with a hunting knife before cooking.'},
   dressed:{name:'Cleaned trout',category:'Food',weight:.48,
-    description:'Ready for the fire. Roast for a hearty meal or smoke to keep for the trail.'},
+    description:'Roast for a hearty meal or smoke over an outdoor fire for the trail.'},
   roastTrout:{name:food.roastTrout.name,category:'Food',weight:.39,
     description:'Tender flakes of fish with crisp skin. Eat soon while the flesh is fresh.'},
   smoked:{name:food.smoked.name,category:'Food',weight:.23,
-    description:'Firm, dry fish cured in wood smoke. Keeps well for a long journey.'}
+    description:'Firm, dry fish cured in wood smoke. Keeps well for a long journey.'},
+  driedHare:{name:food.driedHare.name,category:'Food',weight:.16,
+    description:'Thin strips of hare cured in wood smoke. Light enough for a long stretch of trail.'},
+  driedBerries:{name:food.driedBerries.name,category:'Food',weight:.05,
+    description:'Sweet, wrinkled fruit. Put by a few handfuls for the lean months.'},
+  driedMushrooms:{name:food.driedMushrooms.name,category:'Food',weight:.05,
+    description:'Golden slivers with a deep woodland scent. Keep them dry in the larder.'}
 }
 const keys=Object.keys(items) as Item[]
 const provisions=keys.filter(k=>items[k].category==='Food')
@@ -107,27 +116,35 @@ const count=(n:number)=>Number.isSafeInteger(n)&&n>0
 
 export function emptyStock(){return Object.fromEntries(keys.map(k=>[k,0])) as Stock}
 
-// Absolute deadlines in minutes survived. Keeping them with each stock
-// preserves the age of individual fish across stack splits and cache moves.
+// Absolute deadlines in survival minutes, adjusted as food warms or cools.
+// A transfer always moves the oldest portions and their dates together.
 export const fishLife={trout:12*60,dressed:24*60,roastTrout:36*60,smoked:12*24*60}
 export type Fish=keyof typeof fishLife
 export function isFish(item:Item):item is Fish{return Object.hasOwn(fishLife,item)}
 export const fishKeys=Object.keys(fishLife) as Fish[]
-type Deadlines=Record<Fish,number[]>
+export const foodLife={
+  ...fishLife,raw:36*60,hare:24*60,cooked:48*60,roastHare:36*60,berries:48*60,mushrooms:24*60,
+  dried:60*1440,driedHare:40*1440,driedBerries:60*1440,driedMushrooms:60*1440
+}
+export type Perishable=keyof typeof foodLife
+export const perishableKeys=Object.keys(foodLife) as Perishable[]
+export function isPerishable(item:Item):item is Perishable{return Object.hasOwn(foodLife,item)}
+type Deadlines=Record<Perishable,number[]>
 const expiry=new WeakMap<Stock,Deadlines>()
-export function fishDates(stock:Stock):Deadlines{
+export function foodDates(stock:Stock):Deadlines{
   let dates=expiry.get(stock)
   if(!dates){
-    dates={trout:[],dressed:[],roastTrout:[],smoked:[]}
+    // Initial pack, cabin and canoe provisions start aging on minute zero.
+    dates=Object.fromEntries(perishableKeys.map(k=>[k,Array<number>(stock[k]).fill(foodLife[k])])) as Deadlines
     expiry.set(stock,dates)
   }
   return dates
 }
+export const fishDates=foodDates
 function spoil(stock:Stock,now:number){
-  const dates=expiry.get(stock)
-  if(!dates)return 0
+  const dates=foodDates(stock)
   let lost=0
-  for(const item of fishKeys){
+  for(const item of perishableKeys){
     const queue=dates[item]
     let n=0
     while(n<queue.length&&queue[n]<=now)n++
@@ -140,10 +157,24 @@ function spoil(stock:Stock,now:number){
   return lost
 }
 
+function moveStack(from:Stock,to:Stock,item:Item,n:number){
+  if(from===to||!count(n)||n>from[item]||!Number.isSafeInteger(to[item]+n))return false
+  if(isPerishable(item)){
+    const source=foodDates(from)[item],dest=foodDates(to)[item]
+    if(source.length!==from[item]||dest.length!==to[item])return false
+    for(const t of source.splice(0,n))dest.push(t)
+    dest.sort((a,b)=>a-b)
+  }
+  from[item]-=n
+  to[item]+=n
+  return true
+}
+
 export class Stores {
   pack=supplies()
   chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2,bedroll:1,canvas:1,
     rod:1,gun:1,shot:12,snare:2,boxTrap:1}
+  larder=emptyStock()
   pile=3
   round=false
   records:Record<string,number>={}
@@ -224,33 +255,44 @@ export class Stores {
     if(boxTrap)this.transfer('boxTrap',boxTrap,false)
     return 'Took '+[snare&&snare+(snare===1?' snare':' snares'),boxTrap&&'a box trap'].filter(Boolean).join(' and ')
   }
-  addFish(item:Fish,n:number,now:number){
-    if(!Number.isFinite(now)||now<0||!this.room(item,n))return false
-    const queue=fishDates(this.pack)[item]
+  addFood(item:Perishable,n:number,now:number){
+    if(!isPerishable(item)||!Number.isFinite(now)||now<0||!this.room(item,n))return false
+    const queue=foodDates(this.pack)[item]
     if(queue.length!==this.pack[item])return false
-    const deadline=Math.ceil(now)+fishLife[item]
+    const deadline=Math.ceil(now)+foodLife[item]
     for(let i=0;i<n;i++)queue.push(deadline)
     queue.sort((a,b)=>a-b)
     this.pack[item]+=n
     return true
   }
-  removeFish(item:Fish,n:number){
-    const queue=fishDates(this.pack)[item]
+  removeFood(item:Perishable,n:number){
+    if(!isPerishable(item))return false
+    const queue=foodDates(this.pack)[item]
     if(!count(n)||n>queue.length||queue.length!==this.pack[item])return false
     queue.splice(0,n)
     this.pack[item]-=n
     return true
   }
-  remaining(stock:Stock,item:Fish,now:number){
-    const next=expiry.get(stock)?.[item][0]??now
-    return Math.min(fishLife[item],Math.max(0,Math.ceil(next-now)))
+  addFish(item:Fish,n:number,now:number){return this.addFood(item,n,now)}
+  removeFish(item:Fish,n:number){return this.removeFood(item,n)}
+  remaining(stock:Stock,item:Perishable,now:number){
+    const next=foodDates(stock)[item][0]??0
+    return Math.min(foodLife[item],Math.max(0,Math.ceil(next-Math.floor(now))))
   }
   expire(stocks:Stock[],now:number){
-    const lost=spoil(this.pack,now)
-    for(const stock of stocks)if(stock!==this.pack)spoil(stock,now)
+    const minute=Math.floor(now)
+    const lost=spoil(this.pack,minute)
+    for(const stock of stocks)if(stock!==this.pack)spoil(stock,minute)
     return lost
   }
+  putBy(item:Item){
+    if(items[item].category!=='Food')return 'Only food belongs in the larder'
+    const n=this.chest[item]
+    if(!moveStack(this.chest,this.larder,item,n))return 'Nothing to put by'
+    return 'Put by '+items[item].name.toLowerCase()+(n>1?' × '+n:'')
+  }
   transfer(item:Item,n:number,toChest:boolean,container=this.chest,campCache=false){
+    if(container===this.larder&&items[item].category!=='Food')return 'Only food belongs in the larder'
     if(item==='log')return 'Set down the log first'
     if(toChest&&campCache&&(item==='bedroll'||item==='canvas'))return 'Keep the shelter kit with you'
     const from=toChest?this.pack:container,to=toChest?container:this.pack
@@ -258,14 +300,7 @@ export class Stores {
     if(!toChest&&!this.room(item,n))return 'Make room in your satchel'
     if(toChest&&item==='satchel'&&this.weight-this.amount(item)>withoutBag)return 'Lighten your load first'
     if(this.unique(item)&&(n!==1||to[item]))return 'Only one of each tool or garment'
-    if(isFish(item)){
-      const source=fishDates(from)[item],dest=fishDates(to)[item]
-      if(source.length!==from[item]||dest.length!==to[item])return 'That quantity is unavailable'
-      dest.push(...source.splice(0,n))
-      dest.sort((a,b)=>a-b)
-    }
-    from[item]-=n
-    to[item]+=n
+    if(!moveStack(from,to,item,n))return 'That quantity is unavailable'
     // A worn lining stays on when only spare copies move.
     if(this.canEquip(item)&&!this.pack[item])this.equipped[item]=false
     if(!toChest&&item==='satchel')this.equipped.satchel=true

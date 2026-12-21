@@ -6,12 +6,16 @@ import {rng} from '../land'
 import type {Environment} from '../environment'
 import type {Fire} from './sim'
 import type {Site} from './sites'
+import type {Stock} from './supplies'
+import {larderArt} from './larderArt'
 
 const {PI,sin,cos}=Math
 const oak=0x9e6038, heart=0xc98b51, bark=0x603722, iron=0x393330, flax=0xe0bf85
 const signs=[-1,1]
+const larderSite:Site={id:'larder',kind:'larder',x:-1.4,z:-2.32,stand:{x:-1.705,z:-1.4,yaw:PI-.399}}
 const sites:Site[]=[
   {id:'bed',kind:'bed',x:-2.8,z:-.61,stand:{x:-2.8,z:-.2,yaw:0}},
+  larderSite,
   {id:'chest',kind:'chest',x:-2.64,z:1.99,stand:{x:-2.64,z:1.13,yaw:0}},
   {id:'fire',kind:'fire',x:.56,z:-2.12,stand:{x:.46,z:-1.16,yaw:PI}},
   {id:'rack',kind:'rack',x:2.53,z:-2.4,stand:{x:2.53,z:-1.51,yaw:PI}},
@@ -21,11 +25,13 @@ const sites:Site[]=[
 const solids=[
   [-2.8,-1.43,1.21,2.26],[-2.64,1.99,1.52,.76],[.56,-2.37,2.17,1.27],
   [2.53,-2.4,1.27,.65],[3.06,.63,.5,1.45],[2.57,1.97,1.64,.9],
-  [-3.53,.49,.4,.89],[3.24,-1.05,.61,.62]
+  [-3.53,.49,.4,.89],[3.24,-1.05,.61,.62],[larderSite.x,larderSite.z,1.52,.84]
 ]
 function open(x:number,z:number){
+  // Keep the foot of the bed clear for sitting, but close the sliver
+  // behind the headboard now that the larder meets the back wall.
   return Math.abs(x)<3.51&&Math.abs(z)<2.64&&!solids.some(([u,v,w,h],i)=>
-    Math.abs(x-u)<w/2+(i===4?.07:.19)&&Math.abs(z-v)<h/2+(i===0?.065:.18))
+    Math.abs(x-u)<w/2+(i===4?.07:.19)&&Math.abs(z-v)<h/2+(i===0&&z>v?.065:.18))
 }
 
 // Bake plain boards and cut timbers into vertex-coloured batches.
@@ -362,6 +368,7 @@ export function interior(){
     ball(g,[0xba6937,0xd9944a,0xaa5044][i%3],[x,y,z],[.094,.107,.088])
     rod(g,0x637745,[x,y+.093,z],[x+.037,y+.17,z],.018)
   })
+  const shelve=larderArt(scene,larderSite.x,larderSite.z)
 
   const sky=new T.HemisphereLight(0xf9e8d1,0x94726a,1.12)
   const key=new T.DirectionalLight(0xffddaa,1.95)
@@ -416,8 +423,8 @@ export function interior(){
   const night=new T.Color(0x99b7d2),morning=new T.Color(0xffe1ae)
   const dawn=new T.Color(0xffa252),moon=new T.Color(0x718ebb)
   const ice=new T.Color(0xbfdfee),light=new T.Color(0xfff0d1)
-  function render(t:number,e:Environment,f:Fire,woods:number,provisions:number){
-    timber(woods);supplies(provisions);shafts(e)
+  function render(t:number,e:Environment,f:Fire,woods:number,provisions:number,larder:Stock){
+    timber(woods);supplies(provisions);shelve(larder);shafts(e)
     const day=e.daylight,bright=day*(1-.58*e.cloud),flicker=.95+.036*sin(12*t)+.045*cos(7.41*t)
     pane.color.copy(moon).lerp(ice,day).lerp(light,bright).lerp(dawn,e.golden)
     key.color.copy(night).lerp(morning,day).lerp(dawn,e.golden)

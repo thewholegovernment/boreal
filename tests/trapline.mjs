@@ -111,7 +111,7 @@ for(const run of runs){
   finish(d,'setBox',bank)
   finish(d,'setSnare',ridge)
   assert.equal(pack.snare+pack.boxTrap,0)
-  pack.berries=1
+  assert(d.stores.addFood('berries',1,d.body.minutes))
   const extra=choice(d,'baitTrap',bank)
   finish(d,'baitTrap',bank)
   extra.effect()

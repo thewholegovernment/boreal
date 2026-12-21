@@ -8,6 +8,7 @@ import * as axe from '../animation/axe'
 import * as timber from '../animation/timber'
 import * as cooking from '../animation/cooking'
 import * as meals from '../animation/meals'
+import * as morsels from './morsels'
 import * as warmth from '../animation/warmth'
 import * as rest from '../animation/rest'
 import {blend,ease,grips,keys,lerp,point} from '../animation/motion'
@@ -21,7 +22,7 @@ import * as hides from './hideMotion'
 
 export type Carry='log'|'firewood'|'axe'|'rod'|keyof typeof hunt.loads
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
-const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling,hunt,line,hides]
+const families=[gestures,axe,timber,cooking,meals,morsels,warmth,rest,angling,hunt,line,hides]
 const clips=[stand,...families.flatMap(f=>f.actions)]
 // Stay on the support through the accelerated interval. Use the same
 // authored transfers as the library for the approach and recovery.

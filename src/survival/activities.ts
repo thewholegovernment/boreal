@@ -5,14 +5,20 @@ import {assessJourney,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
 import {castChoice} from './fishing'
 import {cleanTrout,cookingOptions} from './provisions'
-import {food,isFish,type Food,type Item} from './supplies'
+import {food,isPerishable,type Food,type Item} from './supplies'
 import {campChoices,fieldCut,takeLoad} from './fieldwork'
 import type {Site} from './sites'
 
 export const subjects={
-  run:'Hare run',hideFrame:'Hide frame',tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  larder:'Larder',run:'Hare run',hideFrame:'Hide frame',tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
+}
+
+const meals:Record<Food,string>={
+  bread:'eat-bread',berries:'eat-berries',mushrooms:'eat-chanterelles',
+  dried:'eat-strips',driedHare:'eat-strips',driedBerries:'eat-dried-berries',driedMushrooms:'eat-chanterelles',
+  cooked:'eat-stew',roastHare:'eat-stew',roastTrout:'eat-fillet',smoked:'eat-fillet'
 }
 
 export interface Choice {
@@ -26,6 +32,7 @@ export interface Choice {
   repeats?:number
   minutes?:number
   work?:Work
+  rackSize?:number
   warning?:JourneyWarning
   riskHome?:boolean
   height?:number
@@ -39,12 +46,13 @@ export function activities(day:Day,hooks:Hooks){
   const labor=()=>body.canWork?undefined:'Catch your breath'
   function meal(item:Food):Choice{
     const f=food[item]
-    return {id:item,name:'Eat '+f.name.toLowerCase(),clip:item==='berries'||item==='mushrooms'?'eat-berries':item==='cooked'||item==='roastHare'?'eat-stew':'eat-bread',
-      cue:item==='cooked'||item==='roastHare'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
+    const clip=meals[item]
+    return {id:item,name:'Eat '+f.name.toLowerCase(),clip,
+      cue:clip==='eat-stew'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
       effect:()=>{
         if(!stores.pack[item])return 'None left'
-        if(isFish(item)){
-          if(!stores.removeFish(item,1))return 'None left'
+        if(isPerishable(item)){
+          if(!stores.removeFood(item,1))return 'None left'
         }else stores.pack[item]--
         body.eat(f.nutrition,f.water)
         return f.name+' eaten'
@@ -88,6 +96,7 @@ export function activities(day:Day,hooks:Hooks){
         {id:'bed',name:'Sleep',effect:()=>{hooks.open('sleep');return ''}},
         {id:'rest',name:'Rest · 1 hour',work:'rest',clip:day.inside?'rest-edge':'rest-fire',minutes:60,effect:()=>'You rested for an hour'},
         ...site.camp?[cache,...campChoices(day,site.camp)]:[]]
+      case 'larder':return [{id:'larder',name:'Open larder',effect:()=>{hooks.open('chest');return ''}}]
       case 'chest':return [{id:'chest',name:day.away?'Open cache':'Open chest',effect:()=>{hooks.open('chest');return ''}}]
       case 'water':return [
         {id:'water',name:'Drink',clip:'drink-stream',cue:'sip',speed:1.25,effect:()=>{day.drink(true);return 'Drank fresh water'}},
@@ -113,8 +122,10 @@ export function activities(day:Day,hooks:Hooks){
         return [{id:kind,name:branch?'Gather kindling':'Gather',clip:branch?'pick-branches':kind==='berries'?'pick-berries':'pick-mushroom',
           cue:branch?'Lift fork':'pluck',reason:branch&&!stores.fits(n*stores.amount(kind)+stores.amount('tinder'))?'Make room in your satchel':room(kind,n),
           effect:()=>{
-            hit();pack[kind]+=n
-            if(branch)pack.tinder++
+            if(site.disabled)return 'Nothing left to gather'
+            if(branch){pack.branches+=n;pack.tinder++}
+            else if(!stores.addFood(kind,n,body.minutes))return 'Make room in your pack'
+            hit()
             return branch?'Gathered 3 sticks and dry tinder':'Gathered '+n+' '+food[kind].name.toLowerCase()
           }}]
       }
@@ -150,9 +161,6 @@ export function activities(day:Day,hooks:Hooks){
             {id:'warm',name:'Warm hands · 20 min',work:'warm',clip:'fire-palms',minutes:20,effect:()=>'You warmed your hands'},
             ...pack.trout?[cleanTrout(day)]:[],
             ...cookingOptions(day,fire),
-            {id:'cook',name:'Roast venison · 15 min',work:'idle',clip:'cook-roast',minutes:15,cue:'check roast',
-              reason:weak||(!pack.raw?'Bring raw venison from the chest':undefined),
-              effect:()=>{pack.raw--;pack.cooked++;return 'Venison roasted'}},
             {id:'boil',name:'Boil water · 10 min',work:'idle',clip:'cook-stir',minutes:10,cue:'scrape rim',
               reason:weak||tool('pot','a cooking pot')||tool('canteen','your canteen')||(!day.water?'Fill your canteen':day.boiled?'Water already boiled':undefined),
               effect:()=>{day.boiled=true;return 'Water boiled'}},

@@ -136,7 +136,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       if(saves.error&&saves.error!==error)message(saves.error)
       else if(alert&&alert!==lastAlert)message(alert)
       else if(day.spoiled){
-        message(day.spoiled===1?'A trout has spoiled':day.spoiled+' portions of trout spoiled')
+        message(day.spoiled===1?'A portion spoiled in your pack':day.spoiled+' portions spoiled in your pack')
         day.spoiled=0
       }
       else if(wet&&!lastWet)message('Your clothes are wet')

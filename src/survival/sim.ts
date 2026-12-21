@@ -165,6 +165,10 @@ export class Survival {
       }
       const previous=Math.floor(this.minutes)
       this.minutes+=m
+      // Fractional frame steps can land just short of a whole minute.
+      // Align the personal clock and every minute-based system together.
+      const boundary=Math.round(this.minutes)
+      if(Math.abs(this.minutes-boundary)<1e-8)this.minutes=boundary
       if(c.onMinute&&Math.floor(this.minutes)>previous)c.onMinute(previous+1)
       elapsed+=m
       if(m>0){

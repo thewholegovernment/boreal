@@ -228,3 +228,43 @@
  .ledger .bk-tools button .glyph{display:none}
  .bk-run{padding:.16em 0;font-size:.9em}
 }
+
+/* The cabin shelves and the facing leaves of the winter food ledger. */
+.ledger .bk-home button{font-size:.82em;white-space:nowrap}
+.ledger .bk-home button[aria-pressed=true]{color:var(--pine)}
+.bk-entries .bk-soon{background:#91331a}
+.bk-cats.bk-foodonly{min-height:2.35em;justify-content:center}
+.bk-cats .bk-cool{display:flex;align-items:center;gap:.45em;font:italic .93em Georgia,serif;color:var(--umber)}
+.ledger .bk-reserve{text-align:center}
+.ledger .bk-reserve .bk-heading,.ledger .bk-priority .bk-heading{font-size:1.26em}
+.ledger .bk-reserve p{min-height:0;font-style:italic;margin:.4em auto .7em}
+.bk-shelves{flex:1;display:grid;grid-template-rows:1fr 1fr;min-height:0}
+.ledger .bk-shelf{display:grid;grid-template-columns:26% 1fr;gap:4%;align-items:center;text-align:left;color:var(--sepia);min-height:0}
+.ledger .bk-shelf+.bk-shelf{border-top:1px dotted var(--rule)}
+.ledger .bk-shelf>span{display:grid;gap:.22em}
+.ledger .bk-shelf strong{display:flex;align-items:center;color:var(--pine);gap:.36em;font:normal 1.28em Georgia,serif}
+.ledger .bk-shelf strong .glyph{width:.74em}
+.ledger .bk-shelf em{color:var(--umber);font-size:.94em}
+.ledger .bk-shelf .bk-low{color:#91331a;font-weight:bold}
+.ledger .bk-shelf>.glyph{width:68%;height:auto;justify-self:center;opacity:.55}
+.ledger .bk-shelf .item-art{max-height:5.8em}
+.ledger .bk-actions [data-do=discard]::before{background:#6b4c32}
+.ledger .bk-actions [data-do=confirmDiscard]::before{background:#773421}
+@media(max-height:520px),(max-width:800px){
+ .ledger .bk-home,.ledger .bk-home button{min-height:41px}
+ .ledger .bk-home button{font-size:.75em}
+ .ledger .bk-shelf{font-size:.95em;grid-template-columns:23% 1fr;gap:3%}
+ .ledger .bk-shelf>span{gap:.1em}
+ .ledger .bk-shelf strong{font-size:1.18em}
+ .ledger .bk-shelf .item-art{max-height:4.5em}
+ .ledger .bk-life{font-size:.9em}
+}
+@media(max-height:345px),(max-width:667px){
+ .ledger .bk-home button .glyph{display:none}
+ .ledger .bk-shelf{font-size:.92em;grid-template-columns:20% 1fr}
+ .ledger .bk-shelf .item-art{max-height:4em}
+ .ledger .bk-actions [data-do=discard]{letter-spacing:.04em;padding-inline:.4em}
+}
+@media(max-width:540px) and (orientation:portrait){
+ .ledger .bk-home,.ledger .bk-reserve .bk-heading{padding-right:35px}
+}

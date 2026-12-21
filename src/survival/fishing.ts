@@ -51,7 +51,7 @@ export function castChoice(day:Day,site:Site):Choice{
   return {id:'fish',name:'Cast a line',reason:closed||(!stores.pack.rod?rod:!stores.room('trout')?
     'Make room for a trout':body.danger||undefined),effect(){
     const record=day.fishing[site.id]
-    if(!record||pool(day,site).closed||!stores.pack.rod||!stores.addFish('trout',1,body.minutes))
+    if(!record||pool(day,site).closed||!stores.pack.rod||!stores.addFood('trout',1,body.minutes))
       return 'The trout slipped free'
     const hours=(day.away?16:20)+Math.round(day.air.winter*16)
     record.returns=record.returns.filter(t=>t>body.minutes)

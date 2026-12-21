@@ -37,9 +37,10 @@ function dress(day:Day,r:Route,a:Animal):Choice{
     effect(){
       const reason=check()
       if(reason)return reason
+      if(!s.addFood(r.deer?'raw':'hare',r.deer?5:1,day.body.minutes))return 'Make room in your pack'
       a.cleared=true
-      if(r.deer){s.pack.raw+=5;s.pack.hide++;return 'Venison × 5 · Deer hide'}
-      s.pack.hare++;s.pack.pelt++
+      if(r.deer){s.pack.hide++;return 'Venison × 5 · Deer hide'}
+      s.pack.pelt++
       return 'Hare meat · Hare pelt'
     }}
 }

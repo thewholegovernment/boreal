@@ -56,7 +56,7 @@ export function crossingScene(day:Day,w:ReturnType<typeof world>){
     ...patches.map(([k,x,z,id])=>[k,id,x,z,id*.92] as const),
     ['tree',1100,-21,-.25,.66],['tree',1101,-7.25,-20.25,2.43],
     ['tree',1102,16.5,-2.75,3.87],['tree',1103,19,-13,4.12]
-  ],floor)
+  ],floor,day.env)
   solids.push(...wild.circles)
   const sites=[...fixtures,...wild.sites]
   function water():Site|undefined{

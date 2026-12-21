@@ -2,7 +2,7 @@ import {weatherNames} from '../climate'
 import {newReach} from '../crossing/basin'
 import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
-import {emptyStock,fishDates,fishKeys,fishLife,type Item,type Stock} from './supplies'
+import {emptyStock,foodDates,foodLife,fishKeys,isFish,items,perishableKeys,type Item,type Stock} from './supplies'
 import {validWildlife} from './wildlife'
 import {validLine} from './trapline'
 import type {Play} from './play'
@@ -16,9 +16,9 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:6,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    version:7,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
     camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
-    fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(fishDates),
+    fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(foodDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
       wind,rain,snowfall,cloud,fog,thunder,ice,snow,wetness}
   }
@@ -32,17 +32,20 @@ const dropSchema:Drop={id:0,region:'home',x:0,z:0,yaw:0,item:'wood',count:1}
 const count=(n:number)=>Number.isSafeInteger(n)&&n>=0
 const ratio=(n:number)=>n>=0&&n<=1
 
-// Match the order of [pack, ...day.storage], including each camp cache.
-function stocksOf({stores,reach,camps}:Page){
+// The larder comes after every camp so the old trout queues keep their indices.
+function oldStocks({stores,reach,camps}:Page){
   return [stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
 }
-function validDates(page:Page,stocks:Stock[]){
+function stocksOf(page:Page){return [...oldStocks(page),page.stores.larder]}
+function validDates(page:Page,stocks:Stock[],legacy=false){
   const now=Math.ceil(page.body.minutes)
-  return page.freshness.length===stocks.length&&page.freshness.every((dates,i)=>
-    dates&&typeof dates==='object'&&Object.keys(dates).length===fishKeys.length&&fishKeys.every(item=>{
-      const queue=dates[item],life=fishLife[item]
+  const keys=legacy?fishKeys:perishableKeys
+  return Array.isArray(page.freshness)&&page.freshness.length===stocks.length&&page.freshness.every((dates,i)=>
+    dates&&typeof dates==='object'&&Object.keys(dates).length===keys.length&&keys.every(item=>{
+      const queue=dates[item],life=foodLife[item]
       return Array.isArray(queue)&&queue.length===stocks[i][item]&&queue.every((t,j)=>
-        Number.isSafeInteger(t)&&t>=life&&t<=now+life&&(!j||t>=queue[j-1]))
+        (legacy?Number.isSafeInteger(t)&&t>=life&&t<=now+life:
+          Number.isFinite(t)&&t>0&&t<=now+life+1e-6)&&(!j||t>=queue[j-1]))
     }))
 }
 
@@ -89,6 +92,7 @@ function introduce<T extends object>(target:T,fields:Partial<T>){
 function decode(raw:string):Page{
   const page=JSON.parse(raw) as Page
   const cabinOnly=page?.version===1
+  const beforeFishing=page?.version<=3
   if(page?.version===1||page?.version===2){
     introduce(page,{camps:[],drops:[]})
     introduce(page.stores.pack,{bedroll:0,canvas:0})
@@ -107,14 +111,14 @@ function decode(raw:string):Page{
   if(page?.version===3||page?.version===4){
     const {pack,chest,equipped,durability}=page.stores
     // V1 received new, current-format caches above. Upgrade only old stocks.
-    const stocks=stocksOf(page)
+    const stocks=oldStocks(page)
     const older=cabinOnly?[pack,chest]:stocks
     if(page.version===3){
       for(const stock of older)
         introduce(stock,{rod:stock===chest?1:0,trout:0,dressed:0,roastTrout:0,smoked:0})
       introduce(equipped,{rod:false})
       introduce(durability,{rod:100})
-      introduce(page,{fishing:{},freshness:stocks.map(fishDates)})
+      introduce(page,{fishing:{}})
     }
     for(const stock of older)
       introduce(stock,{gun:stock===chest?1:0,shot:stock===chest?12:0,hide:0,pelt:0,hare:0,roastHare:0})
@@ -126,11 +130,35 @@ function decode(raw:string):Page{
   }
   if(page?.version===5){
     const {pack,chest,equipped}=page.stores
-    for(const stock of cabinOnly?[pack,chest]:stocksOf(page)){
+    for(const stock of cabinOnly?[pack,chest]:oldStocks(page)){
       introduce(stock,{snare:stock===chest?2:0,boxTrap:stock===chest?1:0,leather:0,fur:0,lining:0})
     }
     introduce(equipped,{lining:false})
     introduce(page,{line:{sets:[],rack:null}})
+    page.version=6
+  }
+  if(page?.version===6){
+    const stocks=oldStocks(page)
+    if(beforeFishing?Object.hasOwn(page,'freshness'):!validDates(page,stocks,true))
+      throw Error('Inconsistent fishing supplies')
+    for(const stock of cabinOnly?[page.stores.pack,page.stores.chest]:stocks)
+      introduce(stock,{driedHare:0,driedBerries:0,driedMushrooms:0})
+    introduce(page.stores,{larder:emptyStock()})
+    // Bound allocations before expanding old, untrusted counts into dates.
+    // Preserve old fish ages exactly. Only previously unaged food starts fresh.
+    let budget=100000
+    const now=Math.ceil(page.body.minutes)
+    page.freshness=stocks.map((stock,i)=>{
+      for(const k of perishableKeys)
+        if(!count(stock[k])||(budget-=stock[k])<0)throw Error('Invalid food count')
+      const dates=foodDates(stock)
+      for(const k of perishableKeys){
+        if(!beforeFishing&&isFish(k))dates[k]=page.freshness[i][k]
+        else dates[k].fill(now+foodLife[k])
+      }
+      return dates
+    })
+    page.freshness.push(foodDates(page.stores.larder))
     page.version=schema.version
   }
   validate(page)
@@ -158,7 +186,9 @@ function validate(page:Page){
   const traps=(kind:'snare'|'boxTrap')=>total(kind)+page.line.sets.filter(t=>t.kind===kind).length
   if(traps('snare')!==2||traps('boxTrap')!==1)throw Error('Inconsistent trap ownership')
   if(total('gun')!==1)throw Error('Inconsistent long gun ownership')
-  if(total('rod')!==1||!validDates(page,stocks))throw Error('Inconsistent fishing supplies')
+  if(total('rod')!==1)throw Error('Inconsistent rod ownership')
+  if(!validDates(page,stocks)||(Object.keys(stores.larder) as Item[]).some(k=>stores.larder[k]&&items[k].category!=='Food'))
+    throw Error('Inconsistent provisions')
   if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
      total('canvas')+camps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
   for(const [id,n] of Object.entries(records)){
@@ -227,7 +257,7 @@ export function journal(day:Day, play:Play){
     day.fishing=page.fishing
     day.wildlife=page.wildlife
     day.line=page.line
-    stocksOf(page).forEach((stock,i)=>Object.assign(fishDates(stock),page.freshness[i]))
+    stocksOf(page).forEach((stock,i)=>Object.assign(foodDates(stock),page.freshness[i]))
     day.spoiled=stores.expire(day.storage,body.minutes)
     day.nearCamp=undefined
     day.sheltered=day.inBedroll=false

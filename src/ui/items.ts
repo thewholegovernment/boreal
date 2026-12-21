@@ -1,4 +1,4 @@
-import type {Item} from '../survival/supplies'
+import type {Item,Stock} from '../survival/supplies'
 
 // Original field studies in a 100-unit square. Broad silhouettes and a second
 // layer of pen strokes keep the same plate useful at both journal scales.
@@ -268,6 +268,50 @@ function strip(x:number,y:number,a:number){
 }
 const dried=strip(7,49,-29)+strip(12,66,-38)+strip(14,43,2)+strip(21,71,-15)+strip(26,83,-34)+
   pen('M31 32L60 70M36 29L64 66',ink,4.4)+pen('M31 32L60 70M36 29L64 66',gold,2.1)
+
+// Pantry goods. String, linen and the darker, wrinkled edges distinguish
+// the preserves from the loose berries and golden caps in the field.
+const driedHare=group('rotate(32 50 50)',
+  pen('M48 23C8 3 85 -12 55 22',ink,5)+pen('M48 23C8 3 85 -12 55 22',light,2.6)+
+  row(4,i=>group('translate('+(42+i*6)+' 22) rotate('+(17-i*10)+') scale(1 '+[.93,1.07,.87,.98][i]+')',
+    shape('M-5 0L4 -2 5 14 10 28 7 41 9 54 5 64 -5 65 -10 51 -9 31 -6 26Z','6b311f')+
+    wash('M-4 5L3 4 6 22 4 32 6 47 1 60 -6 54 -7 32 -3 22Z','bd5a29')+
+    pen('M-3 12L-2 26 -5 33V46M1 27L3 39M-5 49L-3 54','f29e56',2)+
+    pen('M3 26L-2 32M-4 44L3 37M2 50L-4 55M4 54L-1 58',bark,1.6)))+
+  shape('M34 20L66 16 67 27 36 32Z','ad6940')+
+  pen('M35 23L65 18M36 26L66 22M37 30L66 25',light,1.9)+
+  pen('M43 17L55 31M56 18L46 30M50 24L68 40',ink,4.4)+
+  pen('M43 17L55 31M56 18L46 30M50 24L68 40','e3a358',2.3))
+function driedFruit(x:number,y:number,i:number){
+  return group('translate('+x+' '+y+') rotate('+(i*23)+')',
+    shape('M-6 -3L-2 -6 2 -7 6 -4 7 1 3 6 -3 5 -7 1Z',i%2?'922d28':'691f27',1.5)+
+    pen('M-4 -2L-1 -4 2 -4','e89464',1.7)+pen('M-2 4L-2 0 1 1 4 -2',ink,1.35))
+}
+const driedBerries=
+  shape('M12 31Q26 17 45 21L66 22 81 34 73 55 26 53Z',bark)+
+  [[22,30],[34,23],[48,20],[60,24],[69,30],[23,37],[37,33],[49,35],[59,37],[47,28],[51,37]].map(([x,y],i)=>driedFruit(x,y,i)).join('')+
+  shape('M15 39L72 39 69 49 81 68 78 76 55 87 24 83 11 76 14 62 23 50Z','976b45')+
+  wash('M18 45L62 48 70 69 66 78 52 84 31 81 17 73 26 60 21 64 29 51Z','e1b379')+
+  wash('M35 52L29 69 42 61 53 60 58 73 48 81 20 75Z','f3d799')+
+  pen('M17 64L25 58M24 74L34 54M28 71L36 58M50 54L54 61M62 50L74 69M59 77L66 71M44 81L55 78',bark,1.5)+
+  shape('M12 29L27 37 41 36 55 40 80 29 79 43 61 51 38 49 23 50 13 46Z','dfbb84')+
+  pen('M14 33L24 40 30 39 37 39 55 43 74 35','ffebbd',3)+
+  pen('M23 38L26 42M30 47L30 41M44 39L43 44M60 45L68 40M75 42L71 44',russet)+
+  pen('M18 47Q39 57 73 47',ink,5)+pen('M18 47Q39 57 73 47','d5883f',2.5)+
+  driedFruit(80,77,2)+driedFruit(65,84,1)+driedFruit(87,64,4)
+const driedMushrooms=
+  pen('M8 23C9 -4 43 6 39 34S89 98 93 49',ink,4)+
+  pen('M8 23C9 -4 43 6 39 34S89 98 93 49',light,2)+
+  [[28,27,-8],[66,29,24],[82,49,39],[20,55,-24],[43,52,6],[64,73,28],[27,77,-19]].map(([x,y,a])=>
+    group('translate('+x+' '+y+') rotate('+a+')',
+      shape('M-16 0L-9 -5 6 -6 14 -11 13 0 1 6 6 17 -4 19 -7 5Z','c7873a')+
+      wash('M-11 0L1 -2 9 -4 -2 4 1 15 -2 16 -5 5Z',light)+
+      pen('M-11 1L-6 4M7 0L-4 4 1 16M0 9L3 14',bark,1.2)+
+      shape('M-19 4L-20 -3 -14 -9 -7 -9 -2 -14 6 -12 11 -16 17 -13 18 -7 11 -3 3 -4 -10 3Z','a15a25')+
+      pen('M-17 0L-12 -6 -5 -5 0 -10 6 -8 14 -11','f0ad43',3.6)+
+      pen('M-15 -4L-10 -5M3 -10L6 -9',light,1.7))).join('')+
+  pen('M8 23Q8 28 17 39M9 50Q11 67 20 73M30 87Q44 99 61 84M80 67L91 51',ink,4)+
+  pen('M8 23Q8 28 17 39M9 50Q11 67 20 73M30 87Q44 99 61 84M80 67L91 51',light,2)
 const raw=group('rotate(-22 50 50)',
   shape('M8 49Q7 22 33 21Q55 19 71 35Q81 41 91 60Q99 84 74 84L47 80 21 80Q2 76 8 49','8f3125')+
   shape('M8 43Q10 22 30 21Q53 17 67 33Q91 46 91 60Q93 77 73 75L51 70 33 72Q2 76 8 43','e9bc8b')+
@@ -500,11 +544,60 @@ const lining=
   rivet(41,49)+rivet(41,66)+rivet(60,49)+rivet(60,66)
 
 const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,rod,trout,dressed,roastTrout,smoked,
-  snare,boxTrap,leather,fur,lining,
+  snare,boxTrap,leather,fur,lining,driedHare,driedBerries,driedMushrooms,
   gun,shot,hide,pelt,hare:haunch(false),roastHare:haunch(true),
   coat,satchel,bedroll,canvas,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
 export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'
+}
+
+// The shelf under the cabin window. Only draw the foods on this shelf.
+// The striped cloth and empty basket identify the larder even when bare.
+export function larderStudy(stock:Stock){
+  const crock=(x:number,c:string,glaze:string)=>group('translate('+x+' 62)',
+    shape('M-8 -19Q-16 -13 -9 -1Q0 2 9 -1Q16 -13 8 -19Z',c,1.4)+
+    pen('M-8 -13L-8 -7M-6 -14L-6 -12M-6 -4H5',glaze,1.7)+
+    shape('M-11 -17L-8 -22 6 -22 11 -18 10 -14 4 -16 0 -15 -8 -16 -11 -14Z','f9e5b8',1.2)+
+    pen('M-10 -19Q1 -17 10 -19M-6 -21H5',bark,1.6))
+  const pins=([['dried',1],['driedHare',1],['dried',5],['smoked',1],['smoked',4],['smoked',9]] as const).map(([k,n],i)=>
+    group('translate('+[18,33,48,145,161,177][i]+' 8)',
+      (stock[k]<n?'':pen('M0 0V9',bark,1.4)+
+        (k==='smoked'?group('translate(0 33) rotate(-90) scale(.31) translate(0 -50)',
+          cured(0,50,0)+oval(8,51,3,3,ink,0)):
+          group('translate(0 20) rotate('+(i===0?8:-6)+')',
+            oval(0,0,6,k==='dried'?15:11,k==='dried'?'9b3825':'cc7135',1.35)+
+            pen('M-3 -5V3M-5 -8L4 -7M-4 8L5 6',light,1.4))))+rivet(0,0))).join('')
+  const tied=(['raw','hare','cooked','roastHare'] as const).map((k,i)=>stock[k]?
+    group('translate('+(42+16*i)+' 84)',
+      oval(0,0,8,9,['ae4124','e1845d',bark,russet][i],1.3)+pen('M-6 -3L6 5M-3 -7L1 -6',light,2)):'').join('')
+  const fish=(['trout','dressed','roastTrout'] as const).map((k,i)=>stock[k]?
+    group('translate(109 '+(86-7*i)+')',shape('M0 -4L11 -1Q34 -9 49 0Q33 8 11 2L0 5 3 0Z',
+      [slate,'e58764','d58a42'][i],1.2)+oval(42,0,1.6,1.6,ink,0)):'').join('')
+  return '<svg class="bk-frame" aria-hidden="true" viewBox="0 0 196 109" stroke-linejoin="round" stroke-linecap="round">'+
+    wash('M3 101L56 98 49 96 165 98 145 100 191 101 165 103 21 103Z','b48c56')+
+    shape('M60 6H132V54H60Z','d6dece',2)+
+    wash('M61 38L80 19 94 27 108 14 131 34V53H61Z','96a7a0')+
+    wash('M62 37L80 19 84 30 78 27ZM88 33L108 14 123 29 109 23 111 28 105 24Z','fdf2d8')+
+    row(9,i=>group('translate('+(66+i*7.5)+' 51) scale('+(i%3===1?1.14:.78)+')',
+      wash('M0 -22L-3 -13 -1 -14 -5 -7 -2 -8 -6 0H6L2 -8 4 -7 1 -15 3 -13Z','435344')))+
+    shape('M58 3H62V51H58ZM130 3H134V51H130ZM94 4H97V51H94ZM61 27H131V30H61ZM55 51H137V55H55Z','99552c',1.15)+
+    shape('M9 3H188L187 9H9Z',russet,1.4)+pen('M11 5H56M67 5H166',gold,1.6)+pins+
+    shape('M24 64H171L170 103H164V98H31V103H24Z',bark)+
+    wash('M32 68H163V92H32Z','482c20')+tied+fish+
+    shape('M26 91H170V97H26ZM20 60L26 56H169L176 61V68H20Z','b67540',1.35)+
+    pen('M21 61H173M31 93H140M27 69V89M168 69V88',gold,1.55)+
+    pen('M21 63H143M99 66H157M31 96H87M56 94H135M36 64H83',bark)+
+    shape('M68 56H106L107 78 66 77Z','ffe1a4',1.25)+
+    pen('M72 57L71 76M101 57L102 77','475766',2.4)+
+    oval(46,47,17,4,bark,1.15)+
+    (stock.berries?group('translate(29 33) scale(.25)',berries):'')+
+    (stock.mushrooms?group('translate(42 34) scale(.21)',mushrooms):'')+
+    shape('M28 47Q46 52 64 47L59 60Q46 64 33 60Z','d79242',1.6)+
+    row(3,i=>pen('M'+(30+i)+' '+(51+i*3)+'q16 5 '+(32-2*i)+' 0',bark,1.35))+
+    row(6,i=>pen('M'+(31+i*6)+' 49l'+(4-i*1.6)+' 11',light,1.3))+
+    row(Math.min(7,stock.bread),i=>group('translate(86 '+(59-i*3.1)+') scale(.36 .14)',biscuit(0,0,i%2?4:-4)))+
+    (stock.driedBerries?crock(124,'475870','a4c6bf'):'')+
+    (stock.driedMushrooms?crock(151,russet,gold):'')+'</svg>'
 }
 
 // An ink landscape for the work page. The front poles and loops belong to

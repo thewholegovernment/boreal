@@ -7,6 +7,7 @@ import type {Site} from '../survival/sites'
 import type {Play} from '../survival/play'
 import type {Day} from '../survival/day'
 import {gameName,signName,freshness} from '../survival/hunt'
+import {stockReport} from '../survival/larder'
 import {atRun} from '../survival/furwork'
 import {keeps,cureHours} from '../survival/trapline'
 import {huntControl} from './hunting'
@@ -14,10 +15,11 @@ import {pool} from '../survival/fishing'
 import {message,$,mobile} from '../input'
 import './context.css'
 
-const glyph:Record<Site['kind'],string>={run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
+const glyph:Record<Site['kind'],string>={larder:'larder',run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
 const verbs:Record<string,string>={
+  larder:'larder',smokeHare:'driedHare',dryBerries:'driedBerries',dryMushrooms:'driedMushrooms',
   setSnare:'snare',setBox:'boxTrap',baitTrap:'berry',checkTrap:'tracks',takeCatch:'hare',packTrap:'satchel',
   prepareHide:'leather',preparePelt:'fur',finishHide:'smoke',sewLining:'lining',aim:'aim',reload:'shot',dress:'knife',roastHareMeat:'hare',fish:'rod',clean:'fish',roast:'fish',smoke:'smoke',dry:'smoke',drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
 const casting={idle:'To the bank',cast:'Casting',wait:'Watch the float',bite:'Set hook',haul:'Pulling in',land:'Landing trout'}
@@ -83,6 +85,11 @@ function detail(site:Site,day:Day){
   if(site.kind==='tree'){
     const hits=day.stores.records[site.id]||0
     return hits?hits+' of 3 cuts':''
+  }
+  if(site.kind==='larder'){
+    const {ready,raw}=stockReport(day,day.stores.larder)
+    const n=ready+raw
+    return n?n+(n===1?' portion':' portions'):'Empty'
   }
   if(site.kind==='pile'||site.kind==='rack')return (site.kind==='pile'?day.stores.pile:day.stores.chest.wood)+' pieces'
   return ''
@@ -210,7 +217,9 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         const b=document.createElement('button')
         b.className='pick'+(reason?' blocked':'')
         b.dataset.action=id
-        b.innerHTML=icon(mark)+'<span>'+name+(reason?'<small>'+reason+'</small>':'')+'</span><kbd>'+(++number)+'</kbd>'
+        number++
+        b.innerHTML=icon(mark)+'<span>'+name+(reason?'<small>'+reason+'</small>':'')+'</span>'+
+          (number<=9?'<kbd>'+number+'</kbd>':'')
         b.onclick=()=>reason?message(reason):run()
         panel.append(b)
       }
@@ -248,7 +257,15 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
           'The ford rises after rain. Take the upstream bridge when the water covers the red bands. A lean-to stands on the far bank, a canoe downstream.'
         panel.append(note)
       }
+      let onRack=false
       for(const task of list){
+        if(!!task.rackSize!==onRack){
+          onRack=!!task.rackSize
+          const mark=document.createElement('small')
+          mark.className='fire-course'
+          mark.textContent=onRack?'Preserve on the rack':'By the fire'
+          panel.append(mark)
+        }
         pick(task.id,task.name,verbs[task.id]||(task.id==='watch'?site.quarry!.range.species:site.run?atRun(day,site.run)?.kind||'snare':glyph[site.kind]),()=>{
           close();play.start(task,site)
         },task.reason)

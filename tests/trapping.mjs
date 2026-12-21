@@ -167,7 +167,7 @@ try{
   assert.deepEqual(recovered.pack,{...taken.pack,snare:2})
   console.log('Snare, journal, interrupted setting and retrieval, one catch, reset and recovery passed')
 
-  await page.evaluate(()=>{window.boreal.day.stores.pack.berries++})
+  await page.evaluate(()=>{const {day}=window.boreal;day.stores.addFood('berries',1,day.body.minutes)})
   await visit('run-overlook')
   const box=await perform('setBox','set-box')
   assert.equal(box.sets[0].kind,'boxTrap')
@@ -226,7 +226,9 @@ try{
   assert.equal((await state()).rack.dry,1)
   const leather=await perform('finishHide','finish-hide')
   assert.equal(leather.rack,null)
-  assert.deepEqual(leather.pack,{...hide.pack,wood:hide.pack.wood-1,leather:1})
+  assert.equal(hide.pack.hare,1)
+  assert.deepEqual(leather.pack,{...hide.pack,hare:0,wood:hide.pack.wood-1,leather:1},
+    'The untreated hare spoiled during the 30-hour wait for the hide')
   const sewn=await perform('sewLining','sew-lining')
   assert.deepEqual(sewn.pack,{...leather.pack,leather:0,fur:0,lining:1})
   await tap('#satchelBtn')

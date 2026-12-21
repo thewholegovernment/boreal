@@ -2,8 +2,10 @@ import {weatherNames} from '../climate'
 import type {Day} from '../survival/day'
 import type {Play} from '../survival/play'
 import type {Journal} from '../survival/save'
-import {food,items,isFish,fishLife,type Item,type Food,type Category} from '../survival/supplies'
-import {illustration} from './items'
+import {food,items,isPerishable,type Item,type Food,type Category} from '../survival/supplies'
+import {lifeLeft} from '../survival/larder'
+import {illustration,larderStudy} from './items'
+import {shelfLife,useSoon,winterNotes} from './larderbook'
 import {lineNotes} from './trapbook'
 import {portrait} from './portrait'
 import {icon} from './icons'
@@ -11,16 +13,11 @@ import './book.css'
 
 type Leaf='satchel'|'status'|'chest'
 type Filter='All'|Category
+type Shelf='chest'|'larder'
 const categories:Record<Filter,string>={All:'satchel',Tools:'tools',Food:'food',Materials:'wood',Clothing:'coat'}
 const keys=Object.keys(items) as Item[]
 const kg=(n:number)=>Number(n.toFixed(2))+' kg'
 const pct=(n:number)=>Math.round(n)+'%'
-function shelfLife(minutes:number){
-  if(minutes<60)return minutes+'m'
-  const hours=Math.floor(minutes/60),days=Math.floor(hours/24)
-  if(days)return days+'d'+(hours%24?' '+hours%24+'h':'')
-  return hours+'h'+(minutes%60?' '+minutes%60+'m':'')
-}
 
 // A small tile of flecks and loose fibres. Generate it once, outside the frame loop.
 let texture=''
@@ -108,7 +105,8 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   const storage=screen==='chest'
   const fieldNotes=!!(s.pack.snare||s.pack.boxTrap||s.pack.hide||s.pack.pelt||s.pack.fur||s.pack.leather||
     day.line.sets.length||day.line.rack)
-  const stacks={pack:s.pack,chest:play.container}
+  const home=storage&&(play.container===s.chest||play.container===s.larder)
+  const stacks={pack:s.pack,chest:home?s.chest:play.container,larder:s.larder}
   const cache=storage&&day.camps.some(c=>c.stock===play.container)
   const chest=cache?'Camp':play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
   const root=document.createElement('div')
@@ -118,11 +116,19 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     '<button class="bk-close" aria-label="Close journal" data-do="close">'+icon('close')+'</button>'
   el.replaceChildren(root)
   const spread=root.querySelector<HTMLElement>('.bk-pages')!
-  let filter:Filter='All'
-  let source:'pack'|'chest'=storage?'chest':'pack'
+  // A satchel transfer uses the most recently visited shelf. The field
+  // cache and expedition stores never gain access to either home shelf.
+  let shelf:Shelf=home&&play.container===s.larder?'larder':'chest'
+  let source:'pack'|Shelf=storage?shelf:'pack'
+  let filter:Filter=shelf==='larder'?'Food':'All'
+  let putAway=false
+  let discard=false
   let selected:Item|undefined=screen==='satchel'&&!day.inside&&s.pack.log?'log':undefined
 
   let pageScroll=0
+  function canDiscard(item:Item){
+    return screen==='satchel'&&s.pack[item]>0&&isPerishable(item)&&!(item in food)&&lifeLeft(day,s.pack,item)<120
+  }
   function detail(item:Item){
     const def=items[item],n=stacks[source][item],on=s.equipped[item],equippable=s.canEquip(item)
     const portions=n===1?'1 item':n+' items'
@@ -132,12 +138,13 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const facts=[kind,kg(s.amount(item)*n)]
     let actions='',description=def.description
     let caption='<div class="bk-plate"><span>'+def.category+'</span></div>'
-    if(n&&isFish(item)){
-      const left=s.remaining(stacks[source],item,day.body.minutes)
-      const warning=left<=Math.min(1440,fishLife[item]/4)
-      const label=left?(n>1?'First spoils in ':'Spoils in ')+shelfLife(left):'Spoiled'
+    if(n&&isPerishable(item)){
+      const left=lifeLeft(day,stacks[source],item)
+      const warning=useSoon(item,left)
+      const label=left?(n>1?'First spoils in ~':'Spoils in ~')+shelfLife(left):'Spoiled'
       caption='<div class="bk-life'+(warning?' bk-low':'')+'">'+icon('clock')+label+'</div>'
     }
+    if(n&&item==='bread')caption='<div class="bk-life">'+icon('clock')+'Keeps indefinitely</div>'
     if(item==='gun'&&n){
       const shots=stacks[source].shot
       const label=(s.loaded?'Loaded':'Empty')+' · '+shots+' spare '+(shots===1?'shot':'shots')
@@ -150,26 +157,31 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
-      facts[0]=play.container[item]+' stored · '+s.pack[item]+' carried'
+      const target=shelf==='larder'?'Larder':chest
+      facts[0]=(home?target+' × '+stacks[shelf][item]:stacks[shelf][item]+' stored')+' · '+s.pack[item]+' carried'
       // A second tap after moving a stack must never touch the next item.
       if(!n){
         facts.splice(1,1)
-        actions=action('reverse',source==='pack'?'View '+chest.toLowerCase():'View satchel')
+        actions=action('reverse',source==='pack'?'View '+target.toLowerCase():putAway?'View larder':'View satchel')
       }else if(cache&&kit&&source==='pack'){
         description='Keep shelter gear in your satchel or pitch it at camp.'
       }else if(item!=='log'){
         actions=action('one',verb+(n>1?' one':''))+(n>1?action('all',verb+' all'):'')
-        if(kit&&source==='chest'&&play.container===s.chest&&s.chest.bedroll&&s.chest.canvas){
+        if(home&&source==='chest'&&def.category==='Food'){
+          actions+=action('putBy','Put by')
+          description='Choose Put by to move '+(n===1?'this portion':'all '+n+' portions')+' straight to the cool larder.'
+        }
+        if(kit&&source==='chest'&&home&&s.chest.bedroll&&s.chest.canvas){
           actions+=action('kit','Take both')
           description='The wool bedroll and canvas fly together weigh '+kg(s.amount('bedroll')+s.amount('canvas'))+'.'
         }
-        if((item==='snare'||item==='boxTrap')&&source==='chest'&&play.container===s.chest&&s.chest.boxTrap&&s.chest.snare){
+        if((item==='snare'||item==='boxTrap')&&source==='chest'&&home&&s.chest.boxTrap&&s.chest.snare){
           const count=s.chest.snare
           const mass=s.amount('boxTrap')+s.amount('snare')*count
           actions+=action('trapKit','Take kit')
           description='A box trap and '+(count===1?'one cord snare':'two cord snares')+' weigh '+kg(mass)+' together. Look for hare runs below the falls.'
         }
-        if(item==='gun'&&source==='chest'&&play.container===s.chest&&s.chest.shot){
+        if(item==='gun'&&source==='chest'&&home&&s.chest.shot){
           const shots=Math.min(12,s.chest.shot)
           actions+=action('huntingKit','Take kit')
           description='The kit includes the gun and enough powder and ball for '+shots+(shots===1?' shot.':' shots.')
@@ -187,6 +199,13 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       }
       if(item==='canteen'&&day.water)actions+=action('drink','Drink')
       if(item==='trout')actions+=action('clean','Clean trout')
+      if(canDiscard(item)){
+        if(discard){
+          description='Discard the oldest portion? It cannot be recovered.'
+          // Keep confirmation away from the trout's original Discard button.
+          actions=action('confirmDiscard','Discard')+action('cancel','Keep')
+        }else actions+=action('discard','Discard one')
+      }
       if(item in food){
         actions+=action('eat','Eat')
         const meal=food[item as Food]
@@ -210,22 +229,34 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       (day.inside?'':'<button data-do="camp" aria-label="Make camp">'+icon('tent')+'Camp</button>')+'</div>':
       day.inside?heading('Satchel'):
       '<div class="bk-trail">'+heading('Satchel')+'<button class="bk-link" data-do="camp">'+icon('tent')+'Make camp'+icon('right')+'</button></div>'
-    const sources=storage?'<div class="bk-titles">'+(['chest','pack'] as const).map(k=>
-      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='pack'?'satchel':cache?'tent':'chest')+(k==='chest'?chest:'Satchel')+'</button>').join('')+'</div>':satchel
-    const nav=(Object.keys(categories) as Filter[]).map(k=>
+    const tabs=home?['chest','larder','pack']:['chest','pack']
+    const sources=storage?'<div class="bk-titles'+(home?' bk-home':'')+'">'+tabs.map(k=>
+      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='pack'?'satchel':cache?'tent':k)+
+      (k==='chest'?chest:k==='larder'?'Larder':'Satchel')+'</button>').join('')+'</div>':satchel
+    const cold=shelf==='larder'
+    const nav=cold?'<span class="bk-cool">'+icon('food')+(source==='pack'?'Store food in the larder':'Cool storage · Food only')+'</span>':
+      (Object.keys(categories) as Filter[]).map(k=>
       '<button data-category="'+k+'" aria-pressed="'+(k===filter)+'" aria-label="'+k+'" title="'+k+'">'+icon(categories[k])+'<span>'+k+'</span></button>').join('')
     const catalog=visible.map(item=>{
       const n=stacks[source][item],name=items[item].name
-      return '<button data-item="'+item+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(item===selected)+'">'+
+      const soon=isPerishable(item)&&useSoon(item,lifeLeft(day,stacks[source],item))
+      const label=name+(soon?' · Use soon':'')
+      return '<button data-item="'+item+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(item===selected)+'">'+
         illustration(item)+(source==='pack'&&s.equipped[item]?'<i aria-label="Equipped">'+icon('check')+'</i>':'')+
+        (soon?'<i class="bk-soon">'+icon('clock')+'</i>':'')+
         (n>1?'<strong>×'+n+'</strong>':'')+'</button>'
     }).join('')
     const weight='<span class="bk-weight">'+s.weight.toFixed(1)+' / '+s.capacity+' kg</span>'
-    const empty='<p class="bk-empty">'+(filter==='All'?'Nothing stored here.':'Nothing in this category.')+'</p>'
+    const notes='<button class="bk-link" data-do="winter">'+icon('larder')+'Winter stores'+icon('right')+'</button>'
+    const empty='<p class="bk-empty">'+(cold?source==='pack'?'No food in your satchel.':'The larder is empty.':
+      filter==='All'?'Nothing stored here.':'Nothing in this category.')+'</p>'
+    const detailPage=selected?detail(selected):cold?larderStudy(s.larder)+'<h2>Cool storage</h2>'+divider+
+      '<p>Bring food in your satchel or choose Put by in the chest.</p>':
+      '<div class="bk-study">'+vignette+illustration('satchel')+'</div>'
     spread.innerHTML='<div class="bk-leaf bk-a">'+sources+divider+
-      '<div class="bk-cats">'+nav+'</div><div class="bk-entries">'+(catalog||empty)+'</div>'+
-      '<div class="bk-foot">'+(storage?'<span>Carried</span>':change('status','Condition'))+weight+'</div></div>'+
-      '<div class="bk-leaf bk-b bk-description">'+(selected?detail(selected):'<div class="bk-study">'+vignette+illustration('satchel')+'</div>')+'</div>'
+      '<div class="bk-cats'+(cold?' bk-foodonly':'')+'">'+nav+'</div><div class="bk-entries">'+(catalog||empty)+'</div>'+
+      '<div class="bk-foot">'+(home?notes:storage?'<span>Carried</span>':change('status','Condition'))+weight+'</div></div>'+
+      '<div class="bk-leaf bk-b bk-description">'+detailPage+'</div>'
     spread.querySelector('.bk-entries')!.scrollTop=scroll
     if(feedback){
       const response=document.createElement('span')
@@ -242,16 +273,18 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const d=btn.dataset
     if(d.open)return open(d.open as Leaf)
     if(d.do==='close')return close()
-    if(d.do==='trapline'){
+    if(d.do==='trapline'||d.do==='winter'){
       pageScroll=spread.querySelector('.bk-entries')!.scrollTop
-      spread.innerHTML=lineNotes(day,divider)
-      if(!ev.detail)spread.querySelector<HTMLButtonElement>('[data-do=pack]')!.focus()
+      discard=false
+      const winter=d.do==='winter'
+      spread.innerHTML=winter?winterNotes(day,divider):lineNotes(day,divider)
+      if(!ev.detail)spread.querySelector<HTMLButtonElement>(winter?'[data-do=back]':'[data-do=pack]')!.focus()
       return
     }
-    if(d.do==='pack'){
+    if(d.do==='pack'||d.do==='back'){
       render()
       spread.querySelector('.bk-entries')!.scrollTop=pageScroll
-      if(!ev.detail)spread.querySelector<HTMLButtonElement>('[data-do=trapline]')!.focus()
+      if(!ev.detail)spread.querySelector<HTMLButtonElement>(d.do==='back'?'[data-do=winter]':'[data-do=trapline]')!.focus()
       return
     }
     if(d.do==='camp'||d.do==='pitch'){
@@ -262,18 +295,36 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     }
     if(d.source||d.category){
       if(d.source)source=d.source as typeof source
-      filter=(d.category||'All') as Filter
-      selected=undefined
-      return render('',false)
+      if(source!=='pack')shelf=source
+      filter=shelf==='larder'?'Food':(d.category||'All') as Filter
+      selected=d.first as Item|undefined
+      putAway=discard=false
+      render('',false)
+      if(d.first)spread.querySelector('[data-item="'+d.first+'"]')?.scrollIntoView({block:'nearest'})
+      return
     }
     if(d.item){
       selected=d.item as Item
+      putAway=discard=false
       render()
       if(ev.detail===0)spread.querySelector<HTMLButtonElement>('.bk-actions button')?.focus()
       return
     }
     if(!selected)return
     const item=selected
+    if(d.do==='discard'||d.do==='cancel'){
+      discard=d.do==='discard'&&canDiscard(item)
+      render()
+      if(!ev.detail)spread.querySelector<HTMLButtonElement>(discard?'[data-do=cancel]':'[data-do=discard]')?.focus()
+      return
+    }
+    if(d.do==='confirmDiscard'){
+      if(!discard||!isPerishable(item)||!canDiscard(item))return
+      discard=false
+      if(!s.removeFood(item,1))return render('Nothing to discard')
+      if(!s.pack[item])selected=undefined
+      return render(saves.save()?'Discarded one portion':saves.error)
+    }
     if(d.do==='reload'){
       if(!s.pack.shot)return render('You need powder and ball')
       if(s.pack.log)return render('Set down the log first')
@@ -302,14 +353,18 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       return
     }
     if(d.do==='reverse'){
-      source=source==='pack'?'chest':'pack'
+      if(putAway){shelf='larder';filter='Food'}
+      source=source==='pack'||putAway?shelf:'pack'
+      putAway=false
       render('',false)
       spread.querySelector('[data-item="'+selected+'"]')?.scrollIntoView({block:'nearest'})
       return
     }
     if(!d.do)return
-    const notice=d.do==='trapKit'?s.takeTrapKit():d.do==='kit'?s.takeCampKit():d.do==='huntingKit'?s.takeHuntingKit():d.do==='equip'?s.equip(item):
-      s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container,cache)
+    putAway=d.do==='putBy'&&home&&source==='chest'
+    const notice=putAway?s.putBy(item):d.do==='trapKit'?s.takeTrapKit():d.do==='kit'?s.takeCampKit():
+      d.do==='huntingKit'?s.takeHuntingKit():d.do==='equip'?s.equip(item):
+      s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',stacks[shelf],cache)
     if(item==='coat'||item==='lining')day.body.insulation=s.insulation
     render(saves.save()?notice:saves.error)
   }

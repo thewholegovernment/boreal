@@ -54,7 +54,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   scene.add(hide.root)
   const room=interior()
   const land=navigation(w.circles,w.stones,w.lodge.obstacles)
-  const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records)
+  const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records,undefined,floor,env)
   trailSign(scene,23,floor(23,-2.1),-2.1)
   let remote:ReturnType<typeof crossingScene>|undefined
   function crossing(){return remote??=crossingScene(day,w)}
@@ -257,13 +257,13 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     request=choice;site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
     return true
   }
-  function needsFire(id:string){
-    return id==='boil'||id==='cook'||id==='roast'||id==='roastHareMeat'||id==='smoke'||id==='dry'
+  function needsFire(choice:Choice){
+    return choice.id==='boil'||choice.cue==='check roast'||!!choice.rackSize
   }
   function commit(){
     if(!request||committed)return
     const work=request
-    const cooking=needsFire(work.id)
+    const cooking=needsFire(work)
     if(cooking&&!canCook(day.fire)){cancel(true);message('The fire is too low');return}
     if(work.minutes&&work.work==='labor'&&!work.timed){
       const actual=day.advance(0,'labor',work.minutes)
@@ -290,6 +290,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(choice.id==='aim'&&site?.quarry)return hunt.begin(site)
     if(choice.id==='fish'&&site?.bank)return fishing.begin(site)
     if(choice.id==='bed')bed=site
+    if(choice.id==='larder')cache=stores.larder
     if(choice.id==='chest')cache=site?.camp?.stock??(site?.id==='fork'||site?.id==='landing'?day.reach[site.id]:undefined)
     if(!choice.clip){
       commit()
@@ -386,7 +387,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const cooking=roasting||current.id==='clean'?'cook':current.id==='boil'?'boil':undefined
       const actual=day.advance(dt,active,cost,riskHome?'return':cooking,travel)
       fraction=next
-      const tooLow=needsFire(current.id)&&!canCook(day.fire)
+      const tooLow=needsFire(current)&&!canCook(day.fire)
       if(actual+.0001<cost||tooLow||body.cause||travel&&!riskHome&&body.danger){
         cancel(true);message(tooLow?'The fire is too low':body.danger||'Interrupted')
       }else if(travel&&next===1){
@@ -423,19 +424,19 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       }
       animals.draw(day,exterior,center,t,surface(),hunt.stalking,request?.id==='dress'?held:undefined)
       ripples(day,exterior,center,t,request?.id==='fish'?held:undefined)
-      if(held&&(request?.id==='smoke'||request?.id==='dry')){
+      if(held&&request?.rackSize){
         rack??=smoker()
         if(rack.root.parent!==exterior)exterior.add(rack.root)
         rack.root.visible=true
         rack.root.position.set(held.x,surface()(held.x,held.z),held.z)
         rack.root.rotation.y=root.rotation.y
-        rack.update(t,day.air,motion.progress,request.id==='dry')
+        rack.update(t,day.air,motion.progress,request.id,request.rackSize)
       }
     }
     if(day.away){
       upland(env,day.upstream)
       crossing().render(t,camera,center,q,held)
-    }else if(day.inside)room.render(t,env,body.hearth,stores.chest.wood,stores.provisions)
+    }else if(day.inside)room.render(t,env,body.hearth,stores.chest.wood,stores.provisions,stores.larder)
     else {
       round.visible=stores.round&&!(request?.id==='split'&&phase==='work')
       wild.update(t,env,pos,held?.kind==='log'||held?.kind==='branches'?held:undefined,camera)

@@ -7,14 +7,15 @@ import {readFileSync} from 'node:fs'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {Day} from './src/survival/day'
-    export {emptyStock} from './src/survival/supplies'
+    export {emptyStock,foodDates,foodLife,isFish} from './src/survival/supplies'
     export {route,alarm,advanceAnimal} from './src/survival/wildlife'
     export {ranges} from './src/survival/ranges'
     export {journal} from './src/survival/save'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
 globalThis.location={search:'?test&survival'}
-const {Day,emptyStock,journal,route,alarm,advanceAnimal,ranges}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Day,emptyStock,foodDates,foodLife,isFish,journal,route,alarm,advanceAnimal,ranges}=
+  await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const records=new Map()
 const key='boreal.survival.test'
 globalThis.localStorage={
@@ -67,7 +68,7 @@ d.stores.pile=14
 d.stores.equip('axe')
 d.stores.transfer('hatchet',1,true)
 d.stores.chest.wood=7
-d.stores.pack.raw=1
+assert(d.stores.addFood('raw',1,d.body.minutes))
 d.stores.round=true
 Object.assign(d.stores.records,{'tree-0':4,'tree-0-yaw':.7,'tree-0-side':1,'tree-0-a':1,'berries-11':1})
 d.fill()
@@ -150,14 +151,29 @@ function addTrapsToExpected(stores,caches=[]){
   stores.chest.boxTrap=1
   stores.equipped.lining=false
 }
-function expectedV6(page){
+function addFoodToExpected(stores,caches=[]){
+  const stocks=[stores.pack,stores.chest,...caches]
+  for(const stock of stocks){
+    Object.assign(stock,{driedHare:0,driedBerries:0,driedMushrooms:0})
+  }
+  stores.larder=emptyStock()
+  return [...stocks,stores.larder]
+}
+function expectedV7(page){
   const caches=[page.reach.fork,page.reach.landing,...page.camps.map(c=>c.stock)]
   if(page.version<5){
     addGunToExpected(page.stores,caches)
     page.wildlife={}
   }
-  addTrapsToExpected(page.stores,caches)
-  return {...page,version:6,line:{sets:[],rack:null}}
+  if(page.version<6){
+    addTrapsToExpected(page.stores,caches)
+    page.line={sets:[],rack:null}
+  }
+  const stocks=addFoodToExpected(page.stores,caches)
+  const now=Math.ceil(page.body.minutes)
+  const freshness=stocks.map((stock,i)=>Object.fromEntries(Object.entries(foodLife).map(([k,life])=>
+    [k,isFish(k)?page.freshness[i]?.[k]??[]:Array(stock[k]).fill(now+life)])))
+  return {...page,version:7,freshness}
 }
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
@@ -165,12 +181,13 @@ const migrated=boot()
 assert.ok(migrated.j.resume(),migrated.j.error)
 assert.equal(records.get(key+'.v1'),original)
 const updated=JSON.parse(records.get(key))
-assert.equal(updated.version,6)
+assert.equal(updated.version,7)
 assert.equal(updated.position.region,'home')
 const cabinStores=addKitToExpected(JSON.parse(original).stores)
 addRodToExpected(cabinStores)
 addGunToExpected(cabinStores)
 addTrapsToExpected(cabinStores)
+addFoodToExpected(cabinStores)
 assert.deepEqual(updated.stores,cabinStores)
 assert.deepEqual(updated.body,JSON.parse(original).body)
 migrated.d.region='crossing'
@@ -202,7 +219,7 @@ const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
 const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV6({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV7({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -293,8 +310,12 @@ assert(upgraded.j.resume(),upgraded.j.error)
 assert.equal(records.get(key+'.v3'),campSave)
 const old=JSON.parse(campSave)
 const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV6({...old,fishing:{},freshness}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV7({...old,fishing:{},freshness}))
 const river=upgraded.d,p=river.stores
+// Use mild temperatures to keep the original minute-for-minute trout test.
+river.env.setWeather('clear')
+river.env.temperature=12
+river.body.indoorTemp=12
 p.transfer('rod',1,false)
 p.equip('rod')
 river.fishing['fish-elm-bend']={attempts:3,returns:[320.5,1440]}
@@ -349,7 +370,7 @@ rejectsEdits(withFish,[
   p=>p.stores.pack.smoked=1,
   p=>p.freshness.pop(),
   p=>p.freshness[0].trout.reverse(),
-  p=>p.freshness[0].trout[0]=720.2,
+  p=>p.freshness[0].trout[0]=0,
   p=>p.freshness[0].trout[1]++,
   p=>p.freshness[2].dressed[0]=-1,
   p=>p.freshness[3].smoked=null,
@@ -378,7 +399,7 @@ assert.equal(woods.j.description,'Day 1 · 10:09 · High Water')
 assert.equal(records.get(key),fishingSave)
 assert(woods.j.resume(),woods.j.error)
 assert.equal(records.get(key+'.v4'),fishingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV6(JSON.parse(fishingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV7(JSON.parse(fishingSave)))
 const kit=woods.d.stores
 assert.equal(kit.remaining(kit.pack,'trout',woods.d.body.minutes),696)
 assert.equal(kit.remaining(woods.d.camps[0].stock,'trout',woods.d.body.minutes),696)
@@ -389,8 +410,8 @@ assert(!kit.equipped.rod)
 kit.pack.shot--
 kit.loaded=true
 kit.durability.gun=93
-kit.pack.hare=2
-kit.pack.roastHare=1
+assert(kit.addFood('hare',2,woods.d.body.minutes))
+assert(kit.addFood('roastHare',1,woods.d.body.minutes))
 kit.pack.pelt=1
 kit.pack.hide=1
 kit.transfer('shot',5,true,woods.d.reach.fork)
@@ -471,7 +492,7 @@ records.set(key,huntingSave)
 const trapper=boot()
 assert(trapper.j.resume(),trapper.j.error)
 assert.equal(records.get(key+'.v5'),huntingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV6(JSON.parse(huntingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV7(JSON.parse(huntingSave)))
 const supplies=trapper.d.stores
 assert.equal(supplies.takeTrapKit(),'Took 2 snares and a box trap')
 supplies.transfer('snare',1,true,trapper.d.camps[0].stock,true)
@@ -576,6 +597,76 @@ assert(homecoming.j.begin())
 assert.equal(records.get(key+'.previous'),spent)
 assert.deepEqual(homecoming.d.line,{sets:[],rack:null})
 assert.deepEqual([homecoming.d.stores.chest.snare,homecoming.d.stores.chest.boxTrap],[2,1])
+
+// A v6 snapshot from a6ddf2a contains all three traps, a partly dried
+// hide and trout of two ages. The new larder comes after the camp cache.
+const trappingSave=readFileSync(new URL('fixtures/trapping-v6.json',import.meta.url),'utf8')
+rejectsEdits(trappingSave,[
+  p=>p.stores.larder=emptyStock(),
+  p=>p.stores.pack.driedHare=1,
+  p=>p.camps[0].stock.driedMushrooms=1,
+  p=>p.stores.chest.berries=Number.MAX_SAFE_INTEGER,
+  p=>p.reach.landing.raw=-1,
+  p=>p.stores.chest.raw=.5,
+  p=>p.freshness.push({}),
+  p=>p.freshness[0].trout[0]=720.25,
+  p=>p.freshness[0].berries=[],
+  p=>p.freshness[4].trout=[]
+])
+records.set(key,trappingSave)
+const provisioner=boot()
+assert(provisioner.j.resume(),provisioner.j.error)
+assert.equal(records.get(key+'.v6'),trappingSave)
+assert.deepEqual(JSON.parse(records.get(key)),expectedV7(JSON.parse(trappingSave)))
+const cellar=provisioner.d.stores
+assert.deepEqual(foodDates(cellar.pack).trout,[825,849])
+assert.deepEqual(foodDates(cellar.pack).hare,[1569,1569])
+assert.deepEqual(foodDates(provisioner.d.camps[0].stock).trout,[825])
+assert.equal(provisioner.d.storage.at(-1),cellar.larder)
+cellar.putBy('raw')
+cellar.putBy('bread')
+assert(cellar.addFood('driedHare',1,129))
+assert(cellar.addFood('driedBerries',1,129))
+assert(cellar.addFood('driedMushrooms',1,129))
+cellar.transfer('driedBerries',1,true,cellar.larder)
+cellar.transfer('driedMushrooms',1,true,provisioner.d.camps[0].stock,true)
+cellar.transfer('driedHare',1,true,provisioner.d.reach.fork)
+assert.equal(cellar.larder.raw,3)
+assert.equal(cellar.larder.bread,2)
+// Ageing accrues at minute boundaries. A reload during the final
+// fraction of a minute must leave the portions exactly as they were.
+provisioner.d.body.minutes=129.5
+foodDates(cellar.pack).hare[0]=129.25
+foodDates(cellar.larder).raw[0]-=.75
+assert(provisioner.j.save(),provisioner.j.error)
+const provisions=records.get(key)
+const winter=boot()
+assert(winter.j.resume(),winter.j.error)
+assert.deepEqual(winter.d.stores,cellar)
+assert.deepEqual(winter.d.storage,provisioner.d.storage)
+assert.equal(winter.d.spoiled,0)
+assert.equal(winter.d.stores.remaining(winter.d.stores.pack,'hare',129.5),1)
+assert(winter.j.save(),winter.j.error)
+assert.equal(records.get(key),provisions)
+assert.equal(records.get(key+'.v6'),trappingSave)
+winter.d.env.setWeather('clear')
+winter.d.env.temperature=12
+assert.equal(winter.d.advance(0,'idle',.5),.5)
+assert.equal(winter.d.stores.pack.hare,1)
+assert.equal(winter.d.spoiled,1)
+rejectsEdits(provisions,[
+  p=>p.stores.larder.wood=1,
+  p=>p.stores.larder.driedBerries++,
+  p=>p.freshness.at(-1).raw.reverse(),
+  p=>p.freshness.at(-1).raw[0]=0,
+  p=>p.freshness.at(-1).raw[0]='1000',
+  p=>p.freshness.at(-1).raw[2]=2160+131,
+  p=>p.freshness.at(-1).bread=[],
+  p=>p.freshness.at(-1).driedBerries=[],
+  p=>p.freshness[4].driedMushrooms=[],
+  p=>p.freshness[2].driedHare=[],
+  p=>delete p.freshness[1].raw
+])
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
@@ -594,4 +685,4 @@ const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('v1–5 migrations, gear, camps, drops, fires, fishing, spoilage, hunting, trapping, backups and invalid storage passed')
+console.log('v1–6 migrations, gear, camps, fishing, trapping, larder, fractional spoilage, backups and invalid storage passed')

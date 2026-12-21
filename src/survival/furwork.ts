@@ -56,7 +56,8 @@ export function lineChoices(day:Day,run:Run):Choice[]{
     const check=()=>current()||(set.status!=='caught'?'No fresh catch':!pack.knife?knife:
       !stores.fits(mass)?noRoom:undefined)
     const take=job(day,'takeCatch','Dress hare',minutes,'line-take'+suffix,check,()=>{
-      pack.pelt++;pack.hare++
+      if(!stores.addFood('hare',1,body.minutes))return noRoom
+      pack.pelt++
       set.status='sprung';set.caught=-1;note('taken')
       return 'Hare meat and pelt · Reset or pack the trap'
     })
@@ -86,12 +87,14 @@ export function lineChoices(day:Day,run:Run):Choice[]{
     })
   const options=[check,packUp]
   if(box&&!set.bait){
-    const bait=job(day,'baitTrap','Bait with berries',2,'line-bait-box',
-      ()=>current()||(set.bait||set.status!=='armed'?'Check the trap first':!pack.berries?'Bring berries':undefined),()=>{
-        pack.berries--;set.bait=true;note('baited')
+    const fruit=pack.berries?'berries':'driedBerries'
+    const bait=job(day,'baitTrap',pack.berries||!pack.driedBerries?'Bait with berries':'Bait with dried berries',2,'line-bait-box',
+      ()=>current()||(set.bait||set.status!=='armed'?'Check the trap first':!pack[fruit]?'Bring fresh or dried berries':undefined),()=>{
+        if(!stores.removeFood(fruit,1))return 'No berries left'
+        set.bait=true;note('baited')
         return 'Bait placed · Leave the run quiet'
       })
-    options.splice(pack.berries?0:1,0,bait)
+    options.splice(pack[fruit]?0:1,0,bait)
   }
   return options
 }

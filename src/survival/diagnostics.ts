@@ -4,7 +4,8 @@ import {riverState} from '../crossing/basin'
 import {bridgeZ,fordZ} from '../crossing/land'
 import {homeTrail} from '../crossing/scene'
 import {Survival,extinguish,ignite,refuel} from './sim'
-import {isFish,items,type Item} from './supplies'
+import {stockReport} from './larder'
+import {isPerishable,items,type Item} from './supplies'
 import {routes,gameName} from './hunt'
 import {banks} from './fishingBanks'
 import {runs,hideStand} from './runs'
@@ -59,6 +60,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Hearth':()=>indoor('fire'),
     'Bed':()=>indoor('bed'),
     'Chest':()=>indoor('chest'),
+    'Larder':()=>indoor('larder'),
     'Fen clearing':()=>play.relocate(false,{x:-52,z:31}),
     'My bedroll':()=>{
       const bed=day.camps.find(c=>c.bed)
@@ -149,8 +151,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     if(!stored&&key==='rod')return result('No rod found in storage.')
     play.cancel(true)
     if(stored)return result(stores.transfer(key,1,false,stored))
-    if(isFish(key)){
-      if(!stores.addFish(key,1,body.minutes))return result('Could not add this fish.')
+    if(isPerishable(key)){
+      if(!stores.addFood(key,1,body.minutes))return result('Could not add this food.')
     }else stores.pack[key]++
     result(items[key].name+' × '+stores.pack[key]+' in pack')
   }
@@ -200,11 +202,13 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     for(const refresh of sliders)refresh()
     for(const k of flags)field(k).checked=body[k]
     const {x,z}=play.root.position
+    const pantry=stockReport(day,stores.larder)
     $('diagnosis').textContent=[
       [body.thermal,body.danger].filter(Boolean).join(' · '),
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
       'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
       'Field camps '+day.camps.length+' · Dropped loads '+day.drops.length+(day.nearCamp?' · Ring '+Math.ceil(day.nearCamp.fire.fuel)+' min':''),
+      'Larder '+pantry.ready+' ready · '+pantry.raw+' raw · '+pantry.days.toFixed(1)+' days',
       'Load '+stores.weight+' / '+stores.capacity+' kg',
       'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel)+' · Shelter '+Math.ceil(day.reach.fire.fuel),
       (day.away?'Crossing':day.inside?'Cabin':'Woods')+' · '+x.toFixed(2)+', '+z.toFixed(2)+' · '+Math.floor(body.minutes)+' min survived'

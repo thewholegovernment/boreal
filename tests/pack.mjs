@@ -3,7 +3,8 @@ import {build} from 'esbuild'
 const {outputFiles}=await build({
   entryPoints:['src/survival/supplies.ts'],format:'esm',platform:'node',write:false,bundle:true
 })
-const {Stores,items,food,emptyStock,isFish,fishLife}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Stores,items,food,emptyStock,isFish,fishLife,isPerishable,foodLife,foodDates,perishableKeys}=
+  await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 
 const s=new Stores()
 assert.equal(s.capacity,26)
@@ -223,7 +224,8 @@ const foodBefore=huntsman.provisions
 for(const [item,amount] of [['hide',1.9],['pelt',.22],['hare',.32],['roastHare',.26]]){
   assert.equal(huntsman.amount(item),amount)
   assert(!huntsman.unique(item))
-  huntsman.pack[item]=2
+  if(isPerishable(item))assert(huntsman.addFood(item,2,0))
+  else huntsman.pack[item]=2
   huntsman.transfer(item,2,true)
   huntsman.transfer(item,1,false)
   assert.deepEqual([huntsman.pack[item],huntsman.chest[item]],[1,1])
@@ -282,3 +284,58 @@ trapper.transfer('lining',2,false)
 assert(!trapper.equipped.lining)
 assert.equal(trapper.weight,15.16)
 console.log('Trap kit capacity, split stacks, field caches and independent lining wear passed')
+
+assert.deepEqual(foodLife,{...fishLife,
+  raw:2160,hare:1440,cooked:2880,roastHare:2160,berries:2880,mushrooms:1440,
+  dried:86400,driedHare:57600,driedBerries:86400,driedMushrooms:86400})
+for(const [item,weight,nutrition] of [['driedHare',.16,27],['driedBerries',.05,9],['driedMushrooms',.05,11]]){
+  assert.equal(items[item].weight,weight)
+  assert.equal(food[item].nutrition,nutrition)
+}
+for(const [item,definition] of Object.entries(items)){
+  assert.equal(isPerishable(item),definition.category==='Food'&&item!=='bread')
+}
+for(const item of perishableKeys){
+  const pantry=new Stores()
+  const {pack,larder}=pantry,life=foodLife[item]
+  const count=pack.dried
+  pantry.transfer('dried',count,true)
+  const baseline=pantry.weight
+  assert(pantry.addFood(item,2,3))
+  assert(pantry.addFood(item,2,11))
+  assert(!pantry.addFood(item,1,NaN))
+  assert(!pantry.addFood(item,0,5))
+  pantry.transfer(item,3,true,larder)
+  assert.deepEqual(foodDates(larder)[item],[life+3,life+3,life+11])
+  assert.equal(pantry.expire([larder],life+2),0)
+  pantry.transfer(item,1,false,larder)
+  assert.equal(pantry.remaining(pack,item,life+2),1)
+  assert.equal(pantry.expire([larder],life+3),1)
+  assert.deepEqual([pack[item],larder[item]],[1,1])
+  assert.equal(pantry.remaining(pack,item,life+3),8)
+  assert(!pantry.removeFood(item,2))
+  assert(pantry.removeFood(item,1))
+  assert.equal(pantry.weight,baseline)
+  assert.equal(pantry.expire([larder],life+11),0)
+  assert.equal(larder[item],0)
+}
+const cellar=new Stores()
+assert.deepEqual(foodDates(cellar.chest).raw,[2160,2160,2160])
+assert.deepEqual(foodDates(cellar.pack).dried,[86400,86400])
+const untouched=JSON.stringify(cellar)
+cellar.transfer('axe',1,true,cellar.larder)
+cellar.putBy('rod')
+assert.equal(JSON.stringify(cellar),untouched)
+assert(cellar.addFood('raw',1,25))
+cellar.transfer('raw',1,true,cellar.larder)
+cellar.pack.wood+=11
+assert(!cellar.room('raw',3))
+cellar.putBy('raw')
+assert.equal(cellar.chest.raw,0)
+assert.deepEqual(foodDates(cellar.larder).raw,[2160,2160,2160,2185])
+cellar.putBy('bread')
+assert.equal(cellar.larder.bread,2)
+assert.equal(cellar.expire([cellar.larder],86401),2)
+assert.equal(cellar.larder.raw,0)
+assert.equal(cellar.larder.bread,2)
+console.log('Perishable portions, sorted deadlines, larder transfers, stable hardtack and spoilage passed')

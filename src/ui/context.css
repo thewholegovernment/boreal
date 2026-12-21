@@ -65,3 +65,7 @@
 /* Keep the touch target steady when Watch the float becomes Set hook. */
 #interact.angling .caption{min-width:6.4em}
 #interact.aiming .caption{min-width:6em}
+
+#verbs .fire-course{display:flex;align-items:center;justify-content:center;gap:.8em;letter-spacing:.15em;margin:12px 0}
+#verbs .fire-course::before,#verbs .fire-course::after{content:'';height:1px;flex:1;background:#b9995b88}
+#verbs .fire-course+.pick{border-top:0}

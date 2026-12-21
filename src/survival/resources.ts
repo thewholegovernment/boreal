@@ -39,8 +39,11 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean,heightAt
 }
 
 export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger,
-                          placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor){
+                          placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor,calendar?:Environment){
   const sites:Site[]=[],circles:Circle[]=[],roots:Root[]=[]
+  // Nearby patches ripen on different dates. Keep the starting September
+  // foraging walk intact. A bare bush remains a landmark in winter.
+  const patches:{site:Site,first:number,last:number}[]=[]
   const serials=new Set<number>()
   for(const [kind,serial,x,z,spin] of placements){
     if(!Number.isSafeInteger(serial)||serial<0||serials.has(serial))throw Error('Invalid harvest serial '+serial)
@@ -52,6 +55,10 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     const center={x,z,r:.26}
     if(tree)circles.push(center)
     sites.push(site,...logs)
+    if(kind==='berries'||kind==='mushrooms'){
+      const early=kind==='mushrooms'
+      patches.push({site,first:(early?158:181)+(serial*13)%31,last:(early?269:277)+(serial*17)%23})
+    }
     const pitch=atan2(heightAt(x,z-.4)-heightAt(x,z+.4),.8)
     const roll=atan2(heightAt(x+.4,z)-heightAt(x-.4,z),.8)
     roots.push({site,center,logs,spin,hitTime:-Infinity,y:heightAt(x,z),pitch,roll})
@@ -98,7 +105,17 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
 
   let now=0
   const falling:Root[]=[]
+  let checked=0
+  function ripen(){
+    if(!calendar)return
+    const stamp=calendar.year*365+calendar.day
+    if(checked===stamp)return
+    checked=stamp
+    for(const {site,first,last} of patches)
+      site.disabled=calendar.day<first||calendar.day>last||!!records[site.id]
+  }
   function advance(dt:number){
+    ripen()
     now+=dt
     for(let i=falling.length-1;i>=0;i--){
       if(now-falling[i].hitTime<fallSeconds)continue
@@ -142,6 +159,8 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       root.hitTime=-Infinity
       refresh(root)
     }
+    checked=0
+    ripen()
   }
   function hit(site:Site,yaw:number){
     if(site.disabled)return

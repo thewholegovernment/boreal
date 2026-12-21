@@ -1,3 +1,4 @@
+import {tendFood} from './larder'
 import {tendLine,type Line} from './trapline'
 import type {Position} from './sites'
 import type {Wildlife} from './wildlife'
@@ -30,7 +31,7 @@ export class Day {
   wading=0
   get away(){return this.region==='crossing'}
   get air(){return this.away?this.upstream:this.env}
-  get storage(){return [this.stores.chest,this.reach.fork,this.reach.landing,...this.camps.map(c=>c.stock)]}
+  get storage(){return [this.stores.chest,this.reach.fork,this.reach.landing,...this.camps.map(c=>c.stock),this.stores.larder]}
   get water(){return this.stores.water}
   set water(n:number){this.stores.water=n}
   boiled=true
@@ -53,18 +54,22 @@ export class Day {
   }
   get days(){return 1+Math.floor((480+this.body.minutes)/1440)}
   advance(seconds:number,work:Work,minutes?:number,rescue?:Context['rescue'],travelling=false){
-    const start=this.body.minutes
+    const year=this.env.year
     const elapsed=this.body.step(this.env,seconds,{
-      onMinute:this.line.rack||this.line.sets.length?
-        now=>tendLine(this,now,travelling||this.inside?undefined:this.observer):undefined,
+      onMinute:now=>{
+        if(this.line.rack||this.line.sets.length)
+          tendLine(this,now,travelling||this.inside?undefined:this.observer)
+        tendFood(this,now)
+      },
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading
     },minutes)
-    // All food deadlines are whole minutes on the survival clock. A long
-    // rest or a journey ages the larder and distant caches as well.
-    if(Math.floor(start)!==Math.floor(this.body.minutes))
-      this.spoiled+=this.stores.expire(this.storage,this.body.minutes)
+    // Retain timber and other permanent harvests. Only the year's edible
+    // plants can bear again, each at its own opening date in resources.ts.
+    if(year<this.env.year)for(const id of Object.keys(this.stores.records)){
+      if(/^(berries|mushrooms)-[0-9]+$/.test(id))delete this.stores.records[id]
+    }
     return elapsed
   }
   drink(stream=false){
