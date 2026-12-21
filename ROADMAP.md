@@ -10,6 +10,8 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [Fishing and preservation](docs/fishing) gives travellers a renewable food source in both regions. Check whether first-time players can find a rise at the cabin bridge, recognise a bite and bring a smoked catch home before committing to more food sources.
 
+[Wildlife and hunting](docs/hunting) adds deer and snowshoe hares in both regions. Before adding species, test a second hunt after a storm. Check whether players can recover a lost trail and decide when to spend a scarce charge. Evaluate a use for stored hides and a period source of replacement supplies.
+
 Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
 
 ## Previous wilderness milestone

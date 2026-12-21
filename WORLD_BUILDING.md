@@ -55,3 +55,7 @@ The original 304 resource placements and their permanent serials live in `src/su
 ## Fishing banks
 
 Place a stable ID, region, stance and yaw in [fishingBanks.ts](src/survival/fishingBanks.ts). Local +Z faces the water. Check the bank approach, back cast, open float position about two metres out and landing path at high and low water. Allow a short turn or step inland to set down the board. Keep the rod, hands and cork visible at walking zoom. Use naturally open shorelines. Preserve the existing camera and foreground occlusion rules.
+
+## Wildlife ranges
+
+Add a stable ID, species, region, antler flag and an ordered list of world XZ positions in [ranges.ts](src/survival/ranges.ts). Check every segment at both river extremes with the player's collision query. Leave a clear approach near the first trail and a lateral sightline from a stalking distance of six to eight metres. Inspect it at walking scale and at phone width. Give startled animals room to break away from the path. The first whitetail leaves the south path near the fir below the berries. The falls hare leads along the bank. See [the field guide](docs/hunting).

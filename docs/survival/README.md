@@ -4,6 +4,10 @@
 
 ![A lit hearth, the chopping wood stored for later and a bed beneath the windows](interior.jpg)
 
+## Hoofprints in the meadow
+
+The cabin chest holds the long gun and twelve shots. Follow [the hunting guide](../hunting) to read tracks, watch the wind and return with game. You can also observe animals without the gun.
+
 ## Supper at the bridge
 
 Take the willow rod from the chest and follow [the fishing guide](../fishing) to the first pool. Clean a trout with your knife, roast it at the hearth or smoke it outside. The satchel shows how long the oldest portion will keep.
@@ -29,6 +33,8 @@ Choose **New game → Begin**. The journey starts on a mild September morning in
 | Check condition | C or click the dials | Tap the rings or daylight dial |
 | Eat, drink and equip | I or click the satchel | Tap the satchel and choose an item |
 | Make camp | B, left and right to compare, 1 to begin | Satchel → Make camp |
+| Stalk or lower a raised gun | Q | Hunt, Walk or Lower |
+| Fire on the amber Steady cue | E | Fire |
 | Pause and save | Esc | Menu at top right |
 | Zoom | Wheel or + and −, R to reset | Pinch |
 | Fullscreen | F | Settings → Toggle fullscreen |

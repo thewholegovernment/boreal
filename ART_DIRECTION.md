@@ -100,3 +100,7 @@ Check each change at 667 × 375 with touch controls, then check it over snow, fi
 ## Fishing
 
 Look for a dark roll under the surface and a pair of broken rings. Leave gaps between rises. Save the amber response cue for the moment the cork dips. Hold the touch target steady through this change. Choose dry banks with a clear view past the player's hands to the float, including the back cast. Reject sites that rely on a tree fading away. [Review the fishing views](docs/fishing).
+
+## Following sign
+
+Keep the animal's silhouette against natural breaks in the forest. A head lift, a flash of white tail and the longer spacing of prints should tell the story of a disturbance. Let weather soften sign. Leave the trees and their occlusion rules alone. Show the wind while stalking, and use the direction of the print briefly after inspection. Reserve amber for the settled sight picture. [See the autumn and winter captures](docs/hunting).

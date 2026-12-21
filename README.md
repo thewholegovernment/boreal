@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,12 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## Reading tracks
+
+Choose **Flintlock long gun → Take kit** in the cabin chest. In your satchel select the gun and choose **Reload**. Walk south past the berries. Read the hoofprints near the fir and look west across the meadow. Tap **Hunt** or press **Q** to stalk. Check the wind, take aim, then wait for the amber **Steady** cue before pressing **E** or tapping **Fire**. The [illustrated hunting guide](docs/hunting) covers both species, field dressing and how to bring a meal home.
+
+[![The first buck in the meadow](docs/hunting/aim.jpg)](docs/hunting)
 
 ## Fishing for supper
 
@@ -101,6 +107,9 @@ node tests/camping.mjs
 node tests/fishery.mjs
 node tests/angling.mjs
 node tests/fishing.mjs
+node tests/wildlife.mjs
+node tests/hunt-motion.mjs
+node tests/hunting.mjs
 node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs
