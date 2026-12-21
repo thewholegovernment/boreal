@@ -63,7 +63,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 12
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [world, trail, provisions]
+    env:
+      URL: ${{ needs.deploy.outputs.site }}
+      CHROME: /usr/bin/google-chrome
+      W: 844
+      H: 390
+      MOBILE: 1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,25 +81,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check published WebGL scene, survival, legacy objectives and animation lab
-        env:
-          URL: ${{ needs.deploy.outputs.site }}
-          CHROME: /usr/bin/google-chrome
-          W: 844
-          H: 390
-          MOBILE: 1
+      - name: Check controls, legacy objectives and the animation lab
+        if: matrix.suite == 'world'
         run: |
+          node tests/survival-touch.mjs
           npm test
           node tests/lab.mjs
           node tests/survival.mjs
+      - name: Walk High Water and test camps, storage and fishing
+        if: matrix.suite == 'trail'
+        run: |
           node tests/crossing-walk.mjs
           node tests/crossing-camp.mjs
+          node tests/river-walk.mjs
+          node tests/river-post.mjs
           node tests/camping.mjs
           node tests/fishing.mjs
+      - name: Check hunting, trapping and winter supplies
+        if: matrix.suite == 'provisions'
+        run: |
           node tests/hunting.mjs
           node tests/trapping.mjs
           node tests/provisions.mjs
           node tests/windfalls.mjs
-          node tests/river-walk.mjs
-          node tests/river-post.mjs
-          node tests/survival-touch.mjs

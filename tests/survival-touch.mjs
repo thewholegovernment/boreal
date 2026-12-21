@@ -22,7 +22,7 @@ const tick=(n=1)=>page.evaluate(n=>{
     pack:day.stores.pack,chest:day.stores.chest,equipped:day.stores.equipped}
 },n)
 async function centre(sel,id){
-  const r=await page.locator(sel).boundingBox()
+  const r=await page.locator(sel).first().boundingBox()
   assert(r,'Visible '+sel)
   return {x:r.x+r.width/2,y:r.y+r.height/2,id}
 }
@@ -156,6 +156,13 @@ try{
   const picker=await tick()
   assert.equal(picker.screen,'action','Touch release must not dismiss the hearth picker or start work')
   assert(!picker.active)
+  const swipe=await centre('#verbs .pick',1)
+  await touch('touchStart',swipe)
+  await touch('touchMove',{...swipe,y:swipe.y-46})
+  await touch('touchEnd')
+  assert.equal((await tick()).screen,'action','A swipe must leave the action list open')
+  assert(!(await tick()).active,'A swipe must not select a task')
+  await page.locator('#verbs').evaluate(el=>el.scrollTop=0)
   await tap('#verbs [aria-label=Close]')
   await travel('Chest')
   await hud(844,390)
@@ -191,8 +198,7 @@ try{
   assert.equal((await tick()).screen,'action','Touch release must leave the picker open')
   await page.locator('#verbs').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   await tap('[data-action=bed]')
-  // The scrollable action list uses a browser click after touch release.
-  // Let that click close the picker before advancing the frozen game clock.
+  // Let the release close the picker before advancing the frozen game clock.
   await page.locator('#verbs').waitFor({state:'detached',timeout:5000})
   const bed=await tick(60)
   assert.equal(bed.screen,'sleep')

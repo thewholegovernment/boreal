@@ -15,6 +15,31 @@ import {pool} from '../survival/fishing'
 import {message,$,mobile} from '../input'
 import './context.css'
 
+// After steering, some touch browsers deliver a release without the
+// compatibility click. Accept a tap on release, leaving pan gestures native.
+function actionTaps(panel:HTMLElement){
+  let start:Touch|undefined,button:HTMLButtonElement|null,scroll:number
+  panel.addEventListener('touchstart',e=>{
+    button=(e.target as Element).closest('button')
+    start=button&&e.changedTouches.length===1?e.changedTouches[0]:undefined
+    scroll=panel.scrollTop
+  },{passive:true})
+  const moved=(t:Touch)=>!start||start.identifier!==t.identifier||
+    Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)>10||panel.scrollTop!==scroll
+  panel.addEventListener('touchmove',e=>{
+    if(moved(e.changedTouches[0]))start=undefined
+  },{passive:true})
+  panel.addEventListener('touchcancel',()=>{start=undefined})
+  panel.addEventListener('touchend',e=>{
+    if(!button||!e.cancelable)return
+    e.preventDefault()
+    const end=e.changedTouches[0]
+    const tap=!moved(end)&&button.contains(document.elementFromPoint(end.clientX,end.clientY))
+    start=undefined
+    if(tap)button.click()
+  },{passive:false})
+}
+
 const glyph:Record<Site['kind'],string>={larder:'larder',run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',windfall:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
@@ -201,6 +226,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
   function list(el:HTMLElement){
     const panel=document.createElement('section')
     panel.id='verbs'
+    actionTaps(panel)
     el.append(panel)
     function render(index:number){
       const site=sites[index]
