@@ -1,3 +1,4 @@
+import {stock} from '../survival/barter'
 import {floodsAt} from '../crossing/land'
 import {riverState} from '../crossing/basin'
 import {icon} from './icons'
@@ -41,7 +42,7 @@ function actionTaps(panel:HTMLElement){
 }
 
 const glyph:Record<Site['kind'],string>={larder:'larder',run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',windfall:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
-  log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
+  trade:'satchel',log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
 const verbs:Record<string,string>={
   larder:'larder',smokeHare:'driedHare',dryBerries:'driedBerries',dryMushrooms:'driedMushrooms',
@@ -204,7 +205,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     const aimVerb=ready?(h.clear?'Fire':'Lower'):h.stage==='shot'?'Firing':h.stage==='lower'?'Lowering':'Raising gun'
     const worksite=site?.run||site?.kind==='hideFrame'
     const workLabel=site?.run?(task.reason?'Inspect':task.name.split(' · ')[0]):day.line.rack?.dry===1?'Finish skin':'Work hides'
-    const title=aiming?aimVerb:angling?casting[stage]:active?(sleep?'Sleeping':active.name.split(' · ')[0]):worksite?workLabel:site?.bank?'Fish':site?.quarry?task.name.split(' · ')[0]:several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
+    const title=!active&&site?.kind==='trade'?'Trade':aiming?aimVerb:angling?casting[stage]:active?(sleep?'Sleeping':active.name.split(' · ')[0]):worksite?workLabel:site?.bank?'Fish':site?.quarry?task.name.split(' · ')[0]:several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
     const reason=several||site?.bank||site?.kind==='journey'?undefined:task.reason
     const aimState=ready?(h.clear?(h.steady?'Steady':'Unsteady'):'No clear shot'):site?.quarry?gameName(site.quarry):''
     const sub=aiming?aimState:strike?'A bite!':active?'Stop':site?.quarry?subject(site,day):site?.bank?detail(site,day):reason||(site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):'')
@@ -253,7 +254,14 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         panel.append(b)
       }
       const travel=list[0]
-      if(site.run||site.kind==='hideFrame'){
+      if(site.kind==='trade'){
+        const s=stock(day),note=document.createElement('p')
+        const greeting=day.air.hour<6||day.air.hour>=20?'“Still on the road at this hour?”':
+          day.air.rain>.2?'“Mind the damp. Keep that powder dry.”':'“Good to see a face on the west trail.”'
+        note.textContent=greeting+'  '+s.shot+' charges · '+s.bread+' hardtack'+
+          (s.left?' · Resupply in '+Math.ceil(s.left/60)+' h':'')
+        panel.append(note)
+      }else if(site.run||site.kind==='hideFrame'){
         const note=document.createElement('p')
         const set=site.run&&atRun(day,site.run),r=day.line.rack
         if(site.run){

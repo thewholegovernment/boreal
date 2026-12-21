@@ -1,3 +1,4 @@
+import {road} from './survival/pineRoute'
 import type {Environment} from './environment'
 import {cabinShadows} from "./cabin"
 import * as T from 'three'
@@ -11,7 +12,7 @@ export function noise(x:number,y:number){
   return (cells[a&65535]*(1-u)+cells[(a+1)&65535]*u)*(1-v)+(cells[(a+256)&65535]*(1-u)+cells[(a+257)&65535]*u)*v
 }
 export const extent=133
-export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
+export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[],survival=false){
   const rand=rng(684)
   const canvas=document.createElement('canvas'), n=canvas.width=canvas.height=2048, scale=n/(2*extent)
   const c=canvas.getContext('2d',{willReadFrequently:true})!, img=c.createImageData(n,n)
@@ -68,6 +69,16 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   }
   c.putImageData(img,0,0)
   c.scale(scale,scale);c.translate(extent,extent)
+  if(survival){
+    c.save()
+    c.lineJoin=c.lineCap='round'
+    c.beginPath()
+    for(const [x,z] of road)c.lineTo(x,z)
+    for(const w of [2,1.6,1.2,.9,.6]){
+      c.strokeStyle='#aa78512a';c.lineWidth=w;c.stroke()
+    }
+    c.restore()
+  }
   // Broken flecks of litter, pine duff and short dragged bristle marks.
   for(let i=0;i<59000;i++){
     const x=rand()*210-105,z=rand()*210-105,w=rand()*.14

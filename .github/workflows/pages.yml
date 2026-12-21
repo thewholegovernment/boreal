@@ -95,6 +95,7 @@ jobs:
           node tests/crossing-camp.mjs
           node tests/river-walk.mjs
           node tests/river-post.mjs
+          node tests/post.mjs
           node tests/camping.mjs
           node tests/fishing.mjs
       - name: Check hunting, trapping and winter supplies

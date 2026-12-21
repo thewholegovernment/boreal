@@ -100,6 +100,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Firewood','Gather sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, then split each log on the spot or carry it to the block. Felled trees stay down.'],
       ['Windfalls','Try the woods beyond the bend west of home. Look for fallen spruce with a pale, jagged end. Trim it with your hatchet for one log. Wind and heavy snow bring down more wood over time. Four billets and kindling cover a night at the hearth.'],
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
+      ['Pine Bank','Take the path west behind the hide frame. At the bend follow blue cloth past the old pines. The trader buys skins for powder and ball, and smoked trout or dried berries for hardtack.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']
     ]

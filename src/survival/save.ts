@@ -82,6 +82,7 @@ function matches(model:unknown,value:unknown):boolean{
     count(pool.attempts)&&Array.isArray(pool.returns)&&pool.returns.length<=6&&
     pool.returns.every((t:number)=>Number.isFinite(t)&&t>=0))
   if(model===schema.stores.records)return Object.entries(value).every(([id,n])=>
+    /^(trade-(shot|bread|due))$/.test(id)?Number.isSafeInteger(n)&&Number(n)>=0:
     /^(tree|branches|berries|mushrooms)-\d+(-a|-b|-yaw|-side)?$/.test(id)&&Number.isFinite(n))
   return Object.keys(model).length===Object.keys(value).length&&
     Object.entries(model).every(([k,v])=>matches(v,Reflect.get(value,k)))
@@ -197,6 +198,10 @@ function validate(page:Page){
   }
   const stocks=stocksOf(page)
   const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  const trade=['trade-shot','trade-bread','trade-due']
+  if(trade.some(k=>Object.hasOwn(records,k))&&(!trade.every(k=>Object.hasOwn(records,k))||
+    records['trade-shot']>12||records['trade-bread']>6||records['trade-due']>Math.ceil(b.minutes)+10080))
+    throw Error('Invalid post stock')
   if(!validWoodland(page.woodland,b.minutes,records))throw Error('Invalid woodland history')
   if(!validLine(page.line,b.minutes,page.wildlife))throw Error('Invalid trapline or hide frame')
   const traps=(kind:'snare'|'boxTrap')=>total(kind)+page.line.sets.filter(t=>t.kind===kind).length

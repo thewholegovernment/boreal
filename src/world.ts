@@ -4,6 +4,8 @@ import {lighting} from './lighting'
 import type {Environment} from './environment'
 import {air,cutaway} from './air'
 import * as T from 'three'
+import {postRoad} from './survival/pineRoute'
+import {openViews} from './sightlines'
 import {compose,bundles,cairns} from './region'
 import {terrain} from './terrain'
 import {forest} from './trees'
@@ -16,7 +18,14 @@ import {ground,trails,floor,deck,span,bridgeX,bridgeZ} from './land'
 export type Quality='high'|'balanced'|'low'
 export function world(scene:T.Scene,survival=false){
   const {trees,circles,stones,rocksInStream}=compose()
-  const earth=terrain(scene,trees,stones)
+  if(survival){
+    for(const group of [trees,circles,stones])for(let i=group.length-1;i>=0;i--){
+      const t=group[i]
+      if(postRoad(t.x,t.z,'rx' in t?Math.max(t.rx,t.rz):.54))group.splice(i,1)
+    }
+    openViews(trees,ground,[[-84,2,6],[-77,3,3],[-70,1,2],[-62,2,2],[-55,5,2],[-48,5,2],[-41,4,2],[-34,2,2]])
+  }
+  const earth=terrain(scene,trees,stones,survival)
   const lodge=cabin(scene,survival)
   const cloth=waymarks(scene,cairns,ground)
   trailWork(scene,trails[0].slice(8),ground)

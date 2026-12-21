@@ -20,7 +20,7 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [The river country](docs/river-country) extends High Water around Long Lake, the eastern wintering post, Beaver flats and the Old Burn. The post offers limited supplies and persistent storage. No one lives there. The six-page sketch lets the traveller plan a circuit and check both fords.
 
-Next, observe an overnight outing without developer travel. Can a first-time visitor find the post, pitch on high ground and get home after the Narrows flood? Measure first entry and repeated crossings on real phones. Check the value of the post after the last charge is gone before deciding whether to add regular visitors or trade.
+Next, observe an overnight outing without developer travel. Can a first-time visitor find the post, pitch on high ground and get home after the Narrows flood? Measure first entry and repeated crossings on real phones. Check how long the twelve charges at Pine Bank last and whether a hunter can find the blue trail without directions.
 
 ## Previous wilderness milestone
 

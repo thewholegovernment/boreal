@@ -70,6 +70,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       const bed=day.camps.find(c=>c.bed)
       if(bed)play.relocate(false,bed,bed.yaw,bed.region)
     },
+    'Pine Bank':()=>play.relocate(false,{x:-84,z:4},Math.PI),
     'Home trail sign':()=>play.relocate(false,homeTrail,homeTrail.yaw),
     'Fork':()=>play.relocate(false,{x:-11.7,z:fordZ},Math.PI,'crossing'),
     'Ford':()=>play.relocate(false,{x:-4.4,z:fordZ},Math.PI/2,'crossing'),

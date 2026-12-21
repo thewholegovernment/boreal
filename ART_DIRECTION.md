@@ -118,3 +118,5 @@ Leave the bed and the hearth readable on either side of the larder. Hang a few p
 ## Winter wood runs
 
 Keep the sharp pale splinters on a snapped spruce readable beside the darker bark. The scatter of limbs should distinguish a fresh fall from a neat log. Keep the familiar approach camera, modest snow on upper surfaces, and a clear working side. Avoid additional cutaways or permanent markers. See [the western pines and ridge](docs/firewood).
+
+At Pine Bank, reserve the indigo of the keeper’s cap for small repeating accents on the way west. Keep the approach open at eye level. Let the counter, stacks of cloth and light in the windows identify the destination without a marker.

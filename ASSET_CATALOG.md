@@ -128,3 +128,5 @@ The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [ic
 ## Fallen timber
 
 `src/survival/harvestModels.ts` builds the irregular spruce section and tangled brush as instanced meshes. A trimmed fall uses the existing shoulder log. The brush shares the reach of the original stick pickup. `woodpileStudy` in `src/ui/items.ts` draws the changing reserve in the [winter journal](docs/firewood).
+
+Pine Bank uses original Joinery beams for striped cloth signs, log walls, plank roof, chimney, stock and counter. The keeper uses a separate instance of the woodsman rig with a knitted cap. Freight and chest meshes come from the river country.

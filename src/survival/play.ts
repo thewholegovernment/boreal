@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {floor} from '../land'
 import {navigation} from '../travel'
+import {pineBank} from './pineBank'
 import {prepare} from '../crossing/build'
 import {crossingScene,homeTrail,arrival,camp} from '../crossing/scene'
 import {floor as riverFloor,fordZ,narrowsZ,fordDistance,underRoof} from '../crossing/land'
@@ -35,6 +36,7 @@ const pi=Math.PI
 const flat=()=>0
 const door={x:-4.17,z:.05,yaw:pi}
 const yard:Site[]=[
+  {id:'merchant',kind:'trade',x:-84,z:3.3,stand:{x:-84,z:4,yaw:pi}},
   {id:'door',kind:'door',x:-4.17,z:-.31,stand:door},
   {id:'block',kind:'block',x:-.28,z:-1.55},
   {id:'camp',kind:'fire',x:3,z:1.7},
@@ -74,8 +76,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let lastFord=''
   const outdoors=[...yard,...wild.sites,...homeBanks,frame,...waypoints.filter(s=>s.run!.region==='home')]
   // Keep original resource placement independent of this new structure.
+  const post=pineBank(scene)
   const posts=[-.54,-.27,0,.27,.54].map(x=>({...offset(hideStand,x,.602),r:.135}))
-  const nav=navigation([...w.circles,...wild.circles,...posts,{x:23,z:-2.1,r:.13}],w.stones,w.lodge.obstacles)
+  const nav=navigation([...w.circles,...wild.circles,...posts,{x:23,z:-2.1,r:.13}],w.stones,[...w.lodge.obstacles,...post.boxes])
   const field=campView()
   let preview:Camp|undefined,revision=0
   const clear=(x:number,z:number)=>campOpen(day.camps,day.region,x,z)
@@ -456,6 +459,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       crossing().render(t,camera,center,q,held)
     }else if(day.inside)room.render(t,env,body.hearth,stores.chest.wood,stores.provisions,stores.larder)
     else {
+      post.update(t,pos,camera,request?.id.startsWith('trade-')??false)
       round.visible=stores.round&&!(request?.id==='split'&&phase==='work')
       wild.update(t,env,pos,held?.kind==='log'||held?.kind==='branches'?held:undefined,camera)
     }

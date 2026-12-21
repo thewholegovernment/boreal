@@ -75,3 +75,7 @@ Berries and chanterelles in both regions have individual ripening and closing da
 ## Windfall openings
 
 Each [opening](src/survival/windfallSites.ts) needs a unique permanent ID, dry ground, a clear length of about 2.5 metres along local X and an open approach from local −Z. Check both standing points at 0.854 m and 0.48 m. Keep the cabin woods sites at least 35 metres from the door. Check High Water during a flood. A new fall must leave room for pitched camps, dropped loads and unclaimed timber. Only active sites reserve camping space.
+
+### Pine Bank
+
+One resident keeps a storehouse on the western fringe of the home woods. Blue cloth ties the footpath to the trade goods at the counter. The eastern river country stays uninhabited. Its abandoned wintering post and finite cache are separate from Pine Bank.

@@ -11,7 +11,7 @@ export interface Site extends Position {
   bank?:FishingBank
   camp?:Camp
   drop?:Drop
-  kind:'larder'|'hideFrame'|'run'|'animal'|'tracks'|'carcass'|'fish'|'bundle'|'haul'|'journey'|'bed'|'bench'|'chest'|'fire'|'exit'|'rack'|'tree'|'windfall'|'branches'|'berries'|'mushrooms'|'trunk'|'log'|'door'|'block'|'pile'|'water'
+  kind:'trade'|'larder'|'hideFrame'|'run'|'animal'|'tracks'|'carcass'|'fish'|'bundle'|'haul'|'journey'|'bed'|'bench'|'chest'|'fire'|'exit'|'rack'|'tree'|'windfall'|'branches'|'berries'|'mushrooms'|'trunk'|'log'|'door'|'block'|'pile'|'water'
   stand?:Stand
   disabled?:boolean
 }
