@@ -66,6 +66,10 @@ Call the returned function with `environment`. Snow settles on upward-facing she
 
 The waterfall combines overlapping jets, impact rings, airborne droplets and mist. Jet entries give the lateral centre and half-width as fractions of channel half-width, followed by downstream reach in metres. Move `lip`, `toe` and `impact` together with the single drop in `level()` and the surrounding bedrock. Update with `(seconds, environment)`. Rain rings and spring runoff change the surface. Ice grows inward from the banks, leaving the plunge pool open. Crossings stay fixed.
 
+## Portable camping
+
+[The field kit](src/survival/campModel.ts) combines a stitched fly on lashed poles, the existing wool bedding, a wrapped cache and a scaled stone fire ring. Keep the high opening toward the viewer. The same models supply the placement preview and settled camp. [Journal illustrations](src/ui/items.ts) show the folded fly and bound wool roll. [Gallery](docs/camping).
+
 ## Shelter, crossing and supplies
 
 [cabin.ts](src/cabin.ts) builds static batches with the internal `Joinery` helper. `beam()` takes two endpoints, section width, section height and color. Optional arguments control side count, roll, end grain color and roughness. Four sides produce sawn stock. More sides produce hewn or round timber. Wood grain follows each piece. `rock()` makes the smaller masonry and fire ring stones.

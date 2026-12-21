@@ -60,6 +60,10 @@ Design the forest in depth. First place the tall trunks that frame a turn or ope
 - Check the sightline from the camera through the figure to the next few steps. A tree can stand well clear of a route and still project over it. Shift a foreground trunk along the edge, raise its lowest branch or narrow its crown before thinning the stand.
 - Use the selective foreground cutaway in `src/trees.ts` as a final safeguard. Keep the background canopy solid. Inspect the approach, overlap and exit in motion. A wall of stippling over the bridge or a sudden clearing around the player calls for a placement change.
 
+## A clear view into camp
+
+Keep the fire, bedding and working hands visible with solid materials. Build the slope of a shelter away from the camera, with the high rail over its open side. Frame pitches with young growth, leaving full-height timber behind. Check both the preview and the sleeping pose. If a crown only clears when the traveller approaches, adjust placement or the near edge of the grove. Reserve fading for actual obstructions. See [the matched walking views](docs/camping#sightlines).
+
 ## Surface language
 
 Give each surface a broad silhouette, a middle scale of brushwork or construction and restrained fine marks. Preserve broad shapes on lower quality presets. Keep natural surfaces predominantly matte. Use sRGB for painted colour maps and let the renderer handle light in linear space.

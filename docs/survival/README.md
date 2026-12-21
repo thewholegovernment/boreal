@@ -13,7 +13,7 @@
 Choose **New game → Begin**. The journey starts on a mild September morning in 1765. There are enough supplies to try the hearth immediately. The field guide is optional.
 
 1. Approach the cabin steps. Use **E** or tap the prompt to enter. At the chest, take raw venison. Switch between Chest and Satchel to transfer one item or a whole stack. The indoor rack shares the chest's firewood. The outdoor pile beneath the eaves is separate.
-2. Step outside. Gather the loose sticks in the clearing for tinder and kindling. Look for a bare tree with a broken top. Make three cuts, wait for the fall, then cut the trunk into two logs. Take one to the block to the right of the cabin, place it and split it into seven pieces, kindling and tinder. A shouldered log occupies both hands until it reaches the block.
+2. Step outside. Gather the loose sticks in the clearing for tinder and kindling. Look for a bare tree with a broken top. Make three cuts, wait for the fall, then cut the trunk into two logs. Take one to the block to the right of the cabin, place it and split it into seven pieces, kindling and tinder. You can also set the log down and cut it with a hatchet. See [Making camp](../camping) for the bedroll, field fires and overnight storage.
 3. Walk east toward the bridge. Step off the approach and down to the riverbank. Drink or fill the canteen. Look for berry bushes and golden mushrooms. Eat from the satchel.
 4. Light a fire with flint and steel, a stick and tinder. Add firewood, boil the canteen water in the pot and roast the venison. If the flame dies but embers remain, add wood to rekindle it. A strong, sheltered fire is much more reliable in bad weather.
 5. Check your condition. Warm wet clothes by the hearth and eat and drink before bed. At the bed, choose a duration or sleep until morning. The fire burns down overnight. Severe cold, hunger or thirst can wake you early.
@@ -24,6 +24,7 @@ Choose **New game → Begin**. The journey starts on a mild September morning in
 | Work, choose, stop | E, number keys in the list, E to interrupt | Tap the prompt, choose an action, tap Stop |
 | Check condition | C or click the dials | Tap the rings or daylight dial |
 | Eat, drink and equip | I or click the satchel | Tap the satchel and choose an item |
+| Make camp | B, left and right to compare, 1 to begin | Satchel → Make camp |
 | Pause and save | Esc | Menu at top right |
 | Zoom | Wheel or + and −, R to reset | Pinch |
 | Fullscreen | F | Settings → Toggle fullscreen |
@@ -100,5 +101,5 @@ MOBILE=1 node tests/survival-gallery.mjs
 
 - Only the designated deadwood can be felled. Gathered resources remain depleted. Test long journeys before choosing renewal rates. Meat comes from the starter chest.
 - Water tracks treatment. Disease and spoilage are deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
-- Large wood loads use a representative carrying pose. Racks and shelves show a limited number of objects. Ground contact on steep or crowded terrain is approximate. A held log must go to the block.
+- Large wood loads use a representative carrying pose. Racks and shelves show a limited number of objects. Ground contact on steep or crowded terrain is approximate. Carrying a log between regions requires setting it down and cutting it into billets first.
 - Check first-time navigation from the river to the cabin, winter fuel demand and a complete evening on physical iOS and Android phones before expanding the simulation.

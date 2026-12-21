@@ -6,6 +6,8 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [High Water](docs/crossing) adds the first journey beyond the cabin woods. It includes two routes over one river, two persistent caches, a shelter fire, an overnight stop and a finite supply at the canoe landing. The first survival saves migrate on Continue.
 
+[Portable camping](docs/camping) adds outdoor sleep and storage in both regions. The traveller can stop before the river, build a fire and leave supplies for another trip. The gallery includes a measured comparison of foreground cutaways on foot. Check whether a newcomer can choose a dry site with enough daylight left for firewood.
+
 Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
 
 ## Previous wilderness milestone

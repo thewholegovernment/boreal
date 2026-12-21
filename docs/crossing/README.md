@@ -38,6 +38,8 @@ You can stop at any point. The choice only applies to this attempt. If you stop 
 
 Walk straight to the gravel shallows for the short crossing. Deeper water slows your wade and wets your clothing. You can drink or fill the canteen from either end of the ford. If water covers the red marks, follow the higher path north along the bank. The bridge stays above the flood. If the water rises during a wade, turn back toward the nearer bank.
 
+For a stop before the ford, try the open ground beside the western trail between the arrival sign and the fork. Carry the canvas and roll from the cabin and choose **Satchel → Make camp**. Four broken spruces in High Water now yield timber. Cut the logs into billets with a hatchet or set one down for later.
+
 The east trail runs between the bridge and the canoe. Follow the ochre markers toward the bridge to find the shelter. Gather sticks near camp, light the fire and add a billet before boiling your water. The lean-to keeps rain off the bedroll and cuts the wind. The open front still lets the cold in. The sheltered fire burns more slowly in a storm than the exposed one at home.
 
 | Winter dusk | Beneath the roof |
@@ -65,7 +67,7 @@ Cross back to the fork, then follow the western trail past the cache. Read the c
 - Choose **Ford** and move **River level** from 12% to 90%. Compare the gravel, current and red bands. At 62% the crossing closes. Try to walk across, then walk the bridge.
 - To watch the rise over time, choose the summer storm preset and set a running day length. Presets hold the clock initially. Sustained heavy rain can close the ford in about an hour of game time. It takes longer to drain. Thaw contributes runoff too.
 - At **Shelter** set the fire selector to **Shelter**, choose **Full** and press **Set**. Walk under the roof, choose the bedroll and sleep. The roof cuts away at the entrance. The exposure check can wake you in danger.
-- Leave gear at either cache and select **Save game**. Refresh, choose **Continue**, and retrieve the same gear. All three storage locations are independent. Version 1 saves migrate on Continue. A local copy of the prior data is kept under `boreal.survival.v1`. Clearing site data removes local saves and backups.
+- Leave gear at either cache and select **Save game**. Refresh, choose **Continue**, and retrieve the same gear. The chest, trail caches and [field camps](../camping) keep their contents separately. Version 1 and 2 saves migrate on Continue. The browser keeps a local copy under `boreal.survival.v1` or `boreal.survival.v2`. Clearing site data removes local saves and backups.
 
 ## Verification
 
