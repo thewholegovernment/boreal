@@ -63,9 +63,11 @@ const withoutBag=17, withBag=26
 const mass=(kg:number)=>Math.round(kg*100)/100
 const count=(n:number)=>Number.isSafeInteger(n)&&n>0
 
+export function emptyStock(){return Object.fromEntries(keys.map(k=>[k,0])) as Stock}
+
 export class Stores {
   pack=supplies()
-  chest:Stock=Object.assign(Object.fromEntries(keys.map(k=>[k,0])),{raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2}) as Stock
+  chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2}
   pile=3
   round=false
   records:Record<string,number>={}
@@ -114,9 +116,9 @@ export class Stores {
     this.equipped[item]=wear
     return items[item].name+(wear?' equipped':' put away')
   }
-  transfer(item:Item,n:number,toChest:boolean){
+  transfer(item:Item,n:number,toChest:boolean,container=this.chest){
     if(item==='log')return 'Take logs to the chopping block'
-    const from=toChest?this.pack:this.chest,to=toChest?this.chest:this.pack
+    const from=toChest?this.pack:container,to=toChest?container:this.pack
     if(!count(n)||n>from[item])return 'That quantity is unavailable'
     if(!toChest&&!this.room(item,n))return 'Make room in your satchel'
     if(toChest&&item==='satchel'&&this.weight-this.amount(item)>withoutBag)return 'Lighten your load first'

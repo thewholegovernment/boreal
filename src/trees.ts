@@ -230,7 +230,7 @@ function specimen(kind:Tree['kind'],seed:number) {
 
 // Root buttresses follow actual slope samples. Each irregular rib tapers
 // into the duff, sometimes breaking the surface again in a smaller fork.
-function rootFlare(scene:T.Scene,trees:Tree[]) {
+function rootFlare(scene:T.Scene,trees:Tree[],heightAt:typeof ground) {
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const clusters=new Map<string,Tree[]>()
   for(const tree of trees) {
@@ -250,7 +250,7 @@ function rootFlare(scene:T.Scene,trees:Tree[]) {
         let previous=0
         for(let i=0;i<=steps;i++) {
           const t=i/steps,side=width*(1-t*.87)
-          const y=ground(x,z)-.035-.075*t**4
+          const y=heightAt(x,z)-.035-.075*t**4
           const k=pos.length/3
           for(let j=0;j<5;j++) {
             const u=j*.7854,offset=Math.cos(u)*side
@@ -285,8 +285,8 @@ function rootFlare(scene:T.Scene,trees:Tree[]) {
   }
 }
 
-export function forest(scene:T.Scene,trees:Tree[]) {
-  rootFlare(scene,trees)
+export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
+  rootFlare(scene,trees,heightAt)
   const clock={value:0}, subject={value:new V()}, opening={value:1}
   const mat=new T.MeshLambertMaterial({
     vertexColors:true,side:T.DoubleSide,map:botanicalAtlas(),alphaTest:.41,alphaToCoverage:true,

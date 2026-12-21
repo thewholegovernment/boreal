@@ -98,17 +98,6 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
   for(const shadow of cabinShadows)ao(...shadow)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  // Repeat only the finest dry-brush grain, far below the scale of landmarks.
-  const grain=document.createElement('canvas')
-  grain.width=grain.height=512
-  const brush=grain.getContext('2d',{willReadFrequently:true})!
-  brush.fillStyle='#808080';brush.fillRect(0,0,512,512)
-  for(let i=0;i<22000;i++){
-    brush.fillStyle=rand()<.5?'#3427155c':'#fff8ce55'
-    brush.beginPath();brush.ellipse(rand()*512,rand()*512,rand()*4.2,rand()*1.6,rand()*2.1,0,6.29);brush.fill()
-  }
-  const fleck=new T.CanvasTexture(grain)
-  fleck.wrapS=fleck.wrapT=T.RepeatWrapping
   // Smaller material fields are independent of the hand-painted pigment.
   // Shelter, wind-scour, trampling and proximity to water affect deposition.
   const cover=new Uint8Array(512*512*4)
@@ -122,23 +111,55 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
     cover[i*4+2]=255*Math.min(1,.24*path+fire)
     cover[i*4+3]=255*smooth(1.37,-.31,fields[i*3+1])
   }
-  const shelter=new T.DataTexture(cover,512,512)
+  const {mat,update}=groundMaterial(map,cover,512,2*extent,rand)
+  const patchGeometry=new T.PlaneGeometry(9.5,9.5,24,24).rotateX(-Math.PI/2)
+  for(let i=-14;i<14;i++)for(let j=-14;j<14;j++){
+    const g=new T.BufferGeometry().setIndex(patchGeometry.index)
+    g.setAttribute("position",patchGeometry.attributes.position.clone())
+    g.setAttribute("uv",patchGeometry.attributes.uv.clone())
+    const p=g.attributes.position
+    for(let k=0;k<p.count;k++){
+      const x=p.getX(k)+i*9.5+4.75,z=p.getZ(k)+j*9.5+4.75
+      p.setXYZ(k,x,ground(x,z),z);g.attributes.uv.setXY(k,.5+x/(2*extent),.5-z/(2*extent))
+    }
+    g.computeVertexNormals()
+    const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)
+  }
+  return {shade:(x:number,z:number,r:number)=>ao(x,z,r,r),update}
+}
+
+// Each watershed paints its own land cover. Both use the same eight-metre
+// bristle pattern, wetness and frost response, and sheltered snow deposition.
+export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,span:number,rand:()=>number){
+  // Repeat only the finest dry-brush grain, far below the scale of landmarks.
+  const grain=document.createElement('canvas')
+  grain.width=grain.height=512
+  const brush=grain.getContext('2d',{willReadFrequently:true})!
+  brush.fillStyle='#808080';brush.fillRect(0,0,512,512)
+  for(let i=0;i<22000;i++){
+    brush.fillStyle=rand()<.5?'#3427155c':'#fff8ce55'
+    brush.beginPath();brush.ellipse(rand()*512,rand()*512,rand()*4.2,rand()*1.6,rand()*2.1,0,6.29);brush.fill()
+  }
+  const fleck=new T.CanvasTexture(grain)
+  fleck.wrapS=fleck.wrapT=T.RepeatWrapping
+  const shelter=new T.DataTexture(cover,grid,grid)
   shelter.magFilter=shelter.minFilter=T.LinearFilter
   shelter.needsUpdate=true
   const climate={value:new T.Vector4()},season={value:new T.Vector4()}
   const mat=new T.MeshLambertMaterial({map})
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{fleck:{value:fleck},shelter:{value:shelter},climate,season})
+    Object.assign(s.uniforms,{fleck:{value:fleck},shelter:{value:shelter},climate,season,textureScale:{value:span/(2*extent)}})
     s.fragmentShader=`
       uniform sampler2D fleck,shelter;
       uniform vec4 climate,season;
+      uniform float textureScale;
     `+s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      float grit=texture2D(fleck,vMapUv*33.25).g-.50;
+      float grit=texture2D(fleck,vMapUv*(33.25*textureScale)).g-.50;
       vec4 soil=texture2D(shelter,vec2(vMapUv.x,1.-vMapUv.y));
       vec3 earth=diffuseColor.rgb;
       float raised=soil.g+grit*.3;
-      if(climate.x>.001)raised+=.27*(texture2D(fleck,vMapUv*9.7).g-.5);
+      if(climate.x>.001)raised+=.27*(texture2D(fleck,vMapUv*(9.7*textureScale)).g-.5);
       float frost=smoothstep(.71,1.05,raised+climate.w*.38)*climate.w;
       float wet=climate.y*(1.-.46*raised);
       float puddle=smoothstep(.82,1.39,climate.y+.53*soil.a+.29-raised);
@@ -161,21 +182,8 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[]){
       #include <opaque_fragment>
     `)
   }
-  const patchGeometry=new T.PlaneGeometry(9.5,9.5,24,24).rotateX(-Math.PI/2)
-  for(let i=-14;i<14;i++)for(let j=-14;j<14;j++){
-    const g=new T.BufferGeometry().setIndex(patchGeometry.index)
-    g.setAttribute("position",patchGeometry.attributes.position.clone())
-    g.setAttribute("uv",patchGeometry.attributes.uv.clone())
-    const p=g.attributes.position
-    for(let k=0;k<p.count;k++){
-      const x=p.getX(k)+i*9.5+4.75,z=p.getZ(k)+j*9.5+4.75
-      p.setXYZ(k,x,ground(x,z),z);g.attributes.uv.setXY(k,.5+x/(2*extent),.5-z/(2*extent))
-    }
-    g.computeVertexNormals()
-    const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh)
-  }
   return {
-    shade:(x:number,z:number,r:number)=>ao(x,z,r,r),
+    mat,
     update(e:Environment){
       climate.value.set(e.snow,e.wetness,e.daylight,smooth(1,-4,e.temperature))
       season.value.set(e.spring,e.autumn,e.winter,e.leafFall)

@@ -3,6 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
+import {readFileSync} from 'node:fs'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {Day} from './src/survival/day'
@@ -29,7 +30,9 @@ function boot(){
       restored++
       assert.strictEqual(ledger,d.stores.records)
     }},
-    relocate(inside,{x,z},yaw){
+    crossing:()=>({passable:()=>true}),
+    relocate(inside,{x,z},yaw,region='home'){
+      d.region=region
       d.inside=inside
       root.position={x,z}
       root.rotation.y=yaw
@@ -115,6 +118,38 @@ for(const value of ['{','{}','{"version":2}',JSON.stringify(broken),JSON.stringi
   window.dispatchEvent(new Event('pagehide'))
   assert.equal(records.get(key),value)
 }
+const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
+records.set(key,original)
+const migrated=boot()
+assert.ok(migrated.j.resume(),migrated.j.error)
+assert.equal(records.get(key+'.v1'),original)
+const updated=JSON.parse(records.get(key))
+assert.equal(updated.version,2)
+assert.equal(updated.position.region,'home')
+assert.deepEqual(updated.stores,JSON.parse(original).stores)
+assert.deepEqual(updated.body,JSON.parse(original).body)
+migrated.d.region='crossing'
+migrated.d.inside=false
+migrated.d.reach.level=.91
+migrated.d.stores.transfer('axe',1,true,migrated.d.reach.landing)
+assert(migrated.j.save())
+const second=boot()
+assert(second.j.resume())
+assert.equal(second.d.away,true)
+assert.equal(second.d.reach.level,.91)
+assert.equal(second.d.reach.landing.axe,1)
+assert.equal(second.d.stores.pack.axe,0)
+const badCache=JSON.parse(records.get(key))
+badCache.reach.fork.axe=1
+records.set(key,JSON.stringify(badCache))
+assert(!boot().j.resume())
+records.set(key,original)
+const full=boot()
+const write=localStorage.setItem
+localStorage.setItem=()=>{throw Error('quota')}
+assert(!full.j.resume())
+assert.equal(records.get(key),original)
+localStorage.setItem=write
 localStorage.getItem=()=>{throw Error()}
 const denied=boot()
 assert.equal(denied.j.begin(),false)

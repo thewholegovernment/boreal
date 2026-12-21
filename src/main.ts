@@ -1,6 +1,7 @@
 import './style.css'
 import type {Lab} from './animation/lab'
 import {journal} from './survival/save'
+import {floor as riverFloor} from './crossing/land'
 import {Day} from './survival/day'
 import {diagnostics} from './survival/diagnostics'
 import {fieldKit} from './survival/field'
@@ -58,7 +59,7 @@ function boot(){
    $('collect').hidden=true
  }
  function reset(){
-   goalZoom=1;free.checked=false;velocity.set(0,0)
+   zoom=goalZoom=1;free.checked=false;velocity.set(0,0)
    focus.copy(player);center.copy(target())
  }
  function jump(key:keyof typeof landmarks){
@@ -135,6 +136,7 @@ function boot(){
  function target(){
    if(play&&day.inside)return offset.copy(play.room.center).lerp(focus.copy(player).setY(1),Math.max(0,1-1/zoom))
    if(free.checked)return focus
+   if(day.away)return offset.set(velocity.x*.26,1.3,velocity.y*.26).add(player)
    const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))/Math.max(1,zoom)
    const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))
    return offset.set(velocity.x*.26-atCabin*.56,1.3+atCabin*1.51+vista*3,velocity.y*.26-atCabin*.65-vista*1.2).add(player)
@@ -145,6 +147,7 @@ function boot(){
    const v=input.direction().rotateAround(origin,-yaw)
    if(!legacy&&!free.checked){
      if(!s.canRun||day.inside||day.stores.pack.log)v.clampLength(0,2.25)
+     if(day.wading>.03)v.clampLength(0,1.55)
      if(day.stores.pack.log)v.multiplyScalar(.85)
      v.multiplyScalar(s.speedFactor*day.stores.slow)
    }
@@ -154,7 +157,7 @@ function boot(){
      if(v.lengthSq()){
      focus.x=clamp(focus.x+v.x*dt*3,-101,101)
      focus.z=clamp(focus.z+v.y*dt*3,-101,101)
-     focus.y=floor(focus.x,focus.z)+1.3
+     focus.y=(day.away?riverFloor:floor)(focus.x,focus.z)+1.3
      }
    } else {
      if(play)play.move(dt,velocity)
@@ -165,7 +168,7 @@ function boot(){
      focus.copy(player)
      // Guard against a foreground rise when walking below the escarpment.
      let steep=0
-     for(let d=1;d<26;d+=.6){
+     for(let d=1;!day.away&&d<26;d+=.6){
        const rise=floor(player.x+.407*d,player.z+.914*d)-player.y
        steep=Math.max(steep,rise/d)
      }
@@ -190,10 +193,10 @@ function boot(){
    }
  }
  const origin=new T.Vector2()
- function vistaFactor(){return free.checked?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
+ function vistaFactor(){return free.checked||day.away?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
  function pitch(){
    const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
-   return day.inside?40:free.checked?fixedPitch:Math.max(guard,40-6*vistaFactor()+15*climb)
+   return day.inside?40:free.checked?fixedPitch:day.away?40:Math.max(guard,40-6*vistaFactor()+15*climb)
  }
  function draw(){
    const aspect=innerWidth/innerHeight
@@ -213,9 +216,9 @@ function boot(){
      w.player.root.visible=true
      return
    }
-   play?.draw(elapsed,camera)
-   if(!day.inside)w.render(elapsed,environment,camera,center,quality,legacy?undefined:day)
-   renderer.render(day.inside&&play?play.room.scene:scene,camera)
+   play?.draw(elapsed,camera,center,quality)
+   if(!day.inside&&!day.away)w.render(elapsed,environment,camera,center,quality,legacy?undefined:day)
+   renderer.render(day.away&&play?play.crossing().scene:day.inside&&play?play.room.scene:scene,camera)
  }
  let lab:Lab|undefined,opening=false
  async function openLab(){

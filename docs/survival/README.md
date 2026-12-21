@@ -4,6 +4,10 @@
 
 ![A lit hearth, the chopping wood stored for later and a bed beneath the windows](interior.jpg)
 
+## A longer walk
+
+[High Water](../crossing) begins at the ochre sign on the far side of the cabin bridge. Continue an existing journey to visit it. The first version of your save is backed up locally on migration. The landing and fork caches keep their contents independently of the cabin. Carry a drink, kindling and fuel. A cold night at the lean-to is harder than a night at the hearth.
+
 ## One way to spend the first day
 
 Choose **New game → Begin**. The journey starts on a mild September morning in 1765. There are enough supplies to try the hearth immediately. The field guide is optional.

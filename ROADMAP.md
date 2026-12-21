@@ -4,7 +4,9 @@
 
 The cabin now has a walkable interior, working hearth, food stores and a bed. The woods contain harvestable timber, kindling and food. Weather and the passage of time now affect health, hydration, hunger, warmth, fatigue and stamina. The [survival review](docs/survival) contains the current gallery, balance notes and verification results. The original objective route remains available through Developer. The notes below describe that earlier milestone.
 
-Next, observe first-time players during a wet evening and an under-fuelled winter night. Profile on real phones before raising the render budget. Check the supply of food and dry kindling over longer journeys and tune travel with a log in hand.
+[High Water](docs/crossing) adds the first journey beyond the cabin woods. It includes two routes over one river, two persistent caches, a shelter fire, an overnight stop and a finite supply at the canoe landing. The first survival saves migrate on Continue.
+
+Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
 
 ## Previous wilderness milestone
 

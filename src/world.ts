@@ -69,5 +69,5 @@ export function world(scene:T.Scene,survival=false){
     precipitation(t,e,player.root,camera,center,q)
     flow(t,e)
   }
-  return {invalidate:light.invalidate,shadows:light.shadows,player,wood,lodge,circles,stones,render}
+  return {light,invalidate:light.invalidate,shadows:light.shadows,player,wood,lodge,circles,stones,render}
 }

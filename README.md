@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,14 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## High Water
+
+Pack a drink and a little firewood. Cross the bridge east of the cabin and read the ochre sign just beyond it. Press **E**, then **1**, or tap **Read trail sign → Walk to High Water**. The journey takes 105 game minutes with a light pack. Continue an existing journey or start a new one.
+
+At the fork, decide whether to wade or follow the bank upstream. If water covers the red bands, use the bridge. A lean-to and canoe landing lie on the far side. See [the illustrated route and testing notes](docs/crossing).
+
+[![The crossing in low water](docs/crossing/ford.jpg)](docs/crossing)
 
 ## Animation playground
 
@@ -42,7 +50,7 @@ Open **Menu → Developer**, or press the backtick key. Choose **Environment pre
 - Change the weather, intensity, temperature, wind strength, direction of travel, snow, ice, wetness or fog. Manual edits hold conditions. To resume after a preset, enable **Automatic environment** and choose a running day length.
 - Switch on **Performance** for frame rate, main-pass draws, triangles and drawing-buffer size. Quality and scale are in Settings.
 
-Weather affects exposure and fire. Travel routes stay open across seasons. Ice can form over deep water. Cross at the bridge or a shallow ford.
+Weather affects exposure, fire and the ford at High Water. The bridge stays open across seasons. Ice can form over deep water and will not support a crossing.
 
 | Spring thaw | Summer afternoon |
 | --- | --- |
@@ -71,6 +79,11 @@ MOBILE=1 W=844 H=390 npm test
 node tests/simulation.mjs
 node tests/pack.mjs
 node tests/save.mjs
+node tests/identity.mjs
+node tests/catchment.mjs
+node tests/crossing-walk.mjs
+node tests/crossing-camp.mjs
+node tests/crossing-gallery.mjs
 node tests/survival.mjs
 node tests/survival-touch.mjs
 OUT=docs/survival node tests/survival-gallery.mjs

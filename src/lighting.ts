@@ -37,7 +37,14 @@ export function lighting(scene:T.Scene,player:T.Group){
       #include <opaque_fragment>
     `)
   }
-  function update(t:number,e:Environment,center:T.Vector3){
+  function update(t:number,e:Environment,center:T.Vector3,active=scene){
+    // Only one exterior renders at once. Share the sun, shadow map and
+    // fabric shader across scene roots instead of rebinding the player.
+    if(sun.parent!==active){
+      active.add(sky,sun,sun.target)
+      active.fog=haze;active.background=haze.color
+      shadow.needsUpdate=true
+    }
     const {sunX,sunY,sunZ,daylight,dusk,golden,moon}=e
     const twilight=1-smooth(-.15,.055,sunY),dark=1-smooth(-.32,-.095,sunY)
     const shade=(out:T.Color,p:T.Color[])=>out.copy(p[0]).lerp(p[1],golden).lerp(p[2],twilight).lerp(p[3],dark)

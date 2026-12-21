@@ -64,7 +64,7 @@ export function hud(day:Day,open:(screen:'status'|'satchel')=>void){
     <circle cx="50" cy="50" r="44" stroke-dasharray="1 4.5"/>
     ${[0,90,180,270].map(a=>`<path transform="rotate(${a} 50 50)" d="M50 0l4 11-4-2-4 2Z"/>`).join('')}
     </svg>`)
-  const {body,env}=day
+  const {body}=day
   const dials=meters.map(name=>{
     const meter=el.querySelector<HTMLElement>('.meter.'+name)!
     const level=meter.querySelector('.level')!
@@ -87,6 +87,7 @@ export function hud(day:Day,open:(screen:'status'|'satchel')=>void){
   const daylight=el.querySelector('.light')!,marker=el.querySelector('.marker')!
   let lastTime=-1,lastDay=-1,lastCount=-1,lastSky='',lastDaylight=false
   return function update(){
+    const env=day.air
     for(const dial of dials)dial()
     const minutes=Math.floor(env.hour*60)%1440,daytime=env.hour>=env.sunrise&&env.hour<env.sunset
     if(lastDay===env.day&&lastCount===day.days&&minutes===lastTime&&lastSky===env.weather&&daytime===lastDaylight)return

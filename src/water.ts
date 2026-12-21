@@ -386,3 +386,7 @@ function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
   mesh.boundingSphere = new T.Sphere(new T.Vector3(),5)
   return mesh
 }
+
+// The crossing has its own depth and flow model but shares the painted grain,
+// strip builder and rainfall with the home watershed.
+export { brushField, grid as waterGrid, declarations as waterGLSL }

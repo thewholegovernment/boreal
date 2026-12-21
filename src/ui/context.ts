@@ -1,3 +1,5 @@
+import {floodsAt} from '../crossing/land'
+import {riverState} from '../crossing/basin'
 import {icon} from './icons'
 import {subjects,type Choice} from '../survival/activities'
 import type {Site} from '../survival/sites'
@@ -8,13 +10,20 @@ import './context.css'
 
 const glyph:Record<Site['kind'],string>={tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
-  door:'door',exit:'door',water:'thirst',block:'axe'}
+  journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
 const verbs:Record<string,string>={fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
 function subject(site:Site,day:Day){
+  if(site.id==='return')return 'Cabin woods'
+  if(site.id==='bedroll')return 'Trail shelter'
+  if(site.id==='fork')return 'Fork cache'
+  if(site.id==='landing')return 'Canoe landing'
   if(site.kind==='fire')return day.inside?'Hearth':'Campfire'
   return subjects[site.kind]
 }
 function detail(site:Site,day:Day){
+  if(site.id==='outbound')return 'Eastern trail'
+  if(site.id==='return')return 'Western trail'
+  if(site.id==='ford')return day.reach.level>=floodsAt?'Ford flooded':'Ford'
   const {fuel,embers}=day.fire
   if(site.kind==='fire')return fuel?(fuel<14?'Dying fire':fuel<60?'Kindling':Math.round(fuel/60)+' h fuel'):(embers?'Embers':'Unlit')
   if(site.kind==='tree'){
@@ -26,10 +35,25 @@ function detail(site:Site,day:Day){
 }
 
 export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
+  // The long stretch between the two walks is compressed. Trace the
+  // passage on an ink sketch while the clock and exposure continue.
+  const itinerary=document.createElement('aside')
+  itinerary.id='passage'
+  const trail='M47 28c24 7 26-15 51-10s15 24 55 10 46-26 62-13 24 14 36 8'
+  itinerary.innerHTML=`<small></small>
+    <svg viewBox="0 0 300 48" aria-hidden="true">
+      <path d="M5 36h33M10 35V22l12-9 12 9v13h-9v-9h-6v9M6 22l16-13 16 13m-8-8V8h3v9M12 26h4m-4 4h4m13-4h4m-4 4h4"/>
+      <path d="M260 29l8-13 8 10 9-15 10 16m-36 6q6-4 12 0t12 0 12 0m-34 6q6-4 12 0t12 0 10 0"/>
+      <path d="${trail}" stroke-dasharray="2 5" opacity=".65"/>
+      <path d="${trail}" pathLength="1" stroke-dasharray="1"/>
+    </svg><span></span>`
+  const route=itinerary.querySelector<SVGPathElement>('svg path:last-child')!
+  const direction=itinerary.querySelector('small')!
+  const distance=itinerary.querySelector('span')!
   const prompt=document.createElement('button')
   prompt.id='interact'
   prompt.innerHTML='<span class="verb"></span><span class="caption"><small></small><span></span></span><kbd>E</kbd><i></i>'
-  $('tasks').after(prompt)
+  $('tasks').after(itinerary,prompt)
   const small=prompt.querySelector('small')!,line=prompt.querySelector('.caption span')!,stamp=prompt.querySelector('.verb')!
   const progress=prompt.querySelector('i')!
   let next=0,last='',sites:Site[]=[],options:Choice[]=[]
@@ -37,7 +61,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     if(play.active){play.cancel();return}
     scan()
     if(!sites.length)return
-    if(sites.length>1||options.length>1)choose()
+    if(sites.length>1||options.length>1||sites[0].kind==='journey')choose()
     else if(options[0])play.start(options[0],sites[0])
   }
   function scan(){
@@ -61,10 +85,19 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     const site=active?play.site:first
     const sleep=active?.id==='sleep'
     document.body.classList.toggle('asleep',sleep)
+    const travelling=active?.id==='travel'
+    document.body.classList.toggle('journeying',travelling)
+    if(travelling){
+      const label=day.away?'West · Cabin woods':'East · High Water'
+      const time=Math.ceil((1-play.progress)*active.minutes!)+' min remaining'
+      if(direction.textContent!==label)direction.textContent=label
+      if(distance.textContent!==time)distance.textContent=time
+      route.style.strokeDashoffset=String((day.away?-1:1)*(1-play.progress))
+    }
     prompt.hidden=!task
     if(!task){last='';return}
     const several=!active&&(options.length>1||sites.length>1)
-    const title=active?(sleep?'Sleeping':active.name.split(' · ')[0]):several?'Actions':task.name
+    const title=active?(sleep?'Sleeping':active.name.split(' · ')[0]):several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
     const sub=active?'Stop':task.reason&&!several?task.reason:site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):''
     const mark=active?'stop':site?glyph[site.kind]:'hand'
     const key=title+sub+mark
@@ -93,6 +126,16 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         c.innerHTML='Also nearby &nbsp; · &nbsp; '+subject(sites[n],day)+icon('right')
         c.onclick=()=>render(n)
         panel.append(c)
+      }
+      if(site.kind==='journey'){
+        const note=document.createElement('p')
+        note.textContent=day.away?'Follow the west trail back to your woods. Cross the little bridge to reach the cabin.':
+          'The ford rises after rain. Take the upstream bridge when the water covers the red bands. A lean-to stands on the far bank, a canoe downstream.'
+        panel.append(note)
+      }else if(site.id==='ford'){
+        const note=document.createElement('p')
+        note.textContent=riverState(day.reach.level)
+        panel.append(note)
       }
       list.forEach((task,i)=>{
         const b=document.createElement('button')

@@ -19,7 +19,7 @@ function batch(scene:T.Scene,material:T.ShaderMaterial,order:number){
 // Frame the air in world space. The edges of the volume wrap out of sight.
 // Integrating the horizontal drift separately prevents abrupt changes of
 // wind from teleporting the whole field of rain or snow.
-function precipitation(scene:T.Scene,flakes:boolean){
+function precipitation(scene:T.Scene,flakes:boolean,remote:boolean){
   const capacity=flakes?12500:8100
   const rand=rng(flakes?81422:71803)
   const seeds=new T.InstancedBufferAttribute(Float32Array.from({length:capacity*4},rand),4)
@@ -30,7 +30,7 @@ function precipitation(scene:T.Scene,flakes:boolean){
   }
   const mesh=batch(scene,new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:u,
-    defines:{FLAKE:flakes?1:0},
+    defines:{FLAKE:flakes?1:0,UPLAND:remote?1:0},
     vertexShader:/* glsl */`
       attribute vec4 seed;
       uniform vec3 origin,subject;
@@ -73,9 +73,14 @@ function precipitation(scene:T.Scene,flakes:boolean){
         #endif
         float clearance=smoothstep(.39,1.76,length(eye.xy-subject.xy));
         alpha*=mix(.40,1.,clearance)*edge.x*edge.y*edge.z;
+        #if UPLAND
+        float warm=(1.-smoothstep(.45,3.2,distance(p,vec3(13.,2.8,-12.3))))*(.94-.8*daylight);
+        if(p.y<4.2 && abs(p.x-11.)<2.1 && abs(p.z+14.)<1.6)alpha=0.;
+        #else
         float fire=1.-smoothstep(.72,4.1,distance(p,vec3(3.,1.1,1.7)));
         float lamp=1.-smoothstep(.5,3.6,distance(p,vec3(-3.1,2.,-1.)));
         float warm=(fire+lamp)*(.98-.6*daylight);
+        #endif
         vec3 bright=mix(vec3(.15,.23,.34)+moon*.055,vec3(.84,.93,1.),daylight);
         bright=mix(bright,vec3(1.15,.61,.21),warm)+flash*.92;
         tint=vec4(bright,alpha*strength);
@@ -123,7 +128,7 @@ function precipitation(scene:T.Scene,flakes:boolean){
 
 // Store only the most recent boot impressions. Each quad follows the local
 // slope measured at the toe, heel and both sides of the sole.
-function tracks(scene:T.Scene){
+function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
   const count=92
   const stamps=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
   const axes=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
@@ -203,7 +208,7 @@ function tracks(scene:T.Scene){
 
 // Breath and blowing powder use the same soft, wind-stretched brush.
 // A breath leaves the head when exhaled and stays in the air behind a runner.
-function vapour(scene:T.Scene){
+function vapour(scene:T.Scene,floor:typeof homeLand.floor){
   const rand=rng(13278)
   const wisps=Array.from({length:54},()=>({x:rand()*40,z:rand()*40,speed:.63+.54*rand(),alt:rand()}))
   const puffs=Array.from({length:7},()=>({
@@ -300,11 +305,13 @@ function vapour(scene:T.Scene){
   }
 }
 
-export function weather(scene:T.Scene){
-  const rain=precipitation(scene,false)
-  const snow=precipitation(scene,true)
-  const mist=vapour(scene)
-  const footprints=tracks(scene)
+const homeLand={floor,bank,onBridge}
+type WeatherLand=typeof homeLand
+export function weather(scene:T.Scene,land=homeLand){
+  const rain=precipitation(scene,false,land!==homeLand)
+  const snow=precipitation(scene,true,land!==homeLand)
+  const mist=vapour(scene,land.floor)
+  const footprints=tracks(scene,land)
   let previous=0
   return (t:number,e:Environment,player:T.Group,camera:T.OrthographicCamera,center:T.Vector3,q:Quality)=>{
     const dt=Math.max(0,Math.min(.24,t-previous))

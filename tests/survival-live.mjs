@@ -17,7 +17,7 @@ try{
   await choose('Begin')
   await page.locator('#satchelBtn').waitFor({state:'visible'})
   const first=await snapshot()
-  assert.equal(first.version,1)
+  assert.equal(first.version,2)
   await page.locator('#satchelBtn').tap()
   await page.locator('[data-item=axe]').tap()
   await page.locator('[data-do=equip]').tap()

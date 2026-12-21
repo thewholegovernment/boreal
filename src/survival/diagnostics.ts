@@ -1,5 +1,8 @@
 import {$,field} from '../input'
 import {applyPreset} from '../presets'
+import {riverState} from '../crossing/basin'
+import {bridgeZ,fordZ} from '../crossing/land'
+import {homeTrail} from '../crossing/scene'
 import {Survival,extinguish,ignite,refuel} from './sim'
 import {items,type Item} from './supplies'
 import type {Day} from './day'
@@ -13,12 +16,14 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   const stats=['health','hunger','thirst','warmth','fatigue','stamina','wetness','insulation','rate'] as const
   details.innerHTML=`
     <summary style="cursor:pointer;line-height:44px;color:var(--gold)">Survival simulation</summary>
-    <small>Edits affect the current game and its autosave. Scenarios reset conditions, weather and fires. Winter clears all loose firewood.</small>
+    <small>Edits affect the current game and its autosave. Scenarios reset conditions, weather and home fires. Winter clears loose firewood at home and in your pack.</small>
     <div style="display:grid;gap:8px;margin-block:10px">
       <div class="row"><select id="scenario" aria-label="Test scenario"></select><button id="applyScenario">Apply</button></div>
       <div class="row"><select id="locationTest" aria-label="Destination"></select><button id="relocateTest">Travel</button></div>
+      <label>River level<input type="range" id="sim-level" min="0" max="1" step="0.01"><output></output></label>
+      <small id="testRiver"></small>
       <div class="row"><select id="spawnItem" aria-label="Spawn item"></select><button id="spawn">Add one</button></div>
-      <div class="row"><select id="fireTest" aria-label="Fire"><option value="hearth">Hearth</option><option value="camp">Campfire</option></select>
+      <div class="row"><select id="fireTest" aria-label="Fire"><option value="hearth">Hearth</option><option value="camp">Campfire</option><option value="shelter">Shelter</option></select>
         <select id="testFlame" aria-label="Fire state">
           <option value="0">Out</option><option value="1">Embers</option><option value="2">Kindling</option>
           <option value="3">Burning</option><option value="4">Full</option>
@@ -49,14 +54,20 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Standing timber':()=>play.relocate(false,{x:4,z:-2.75},Math.PI),
     'Hearth':()=>indoor('fire'),
     'Bed':()=>indoor('bed'),
-    'Chest':()=>indoor('chest')
+    'Chest':()=>indoor('chest'),
+    'Home trail sign':()=>play.relocate(false,homeTrail,homeTrail.yaw),
+    'Fork':()=>play.relocate(false,{x:-11.7,z:fordZ},Math.PI,'crossing'),
+    'Ford':()=>play.relocate(false,{x:-4.4,z:fordZ},Math.PI/2,'crossing'),
+    'Bridge':()=>play.relocate(false,{x:0,z:bridgeZ},Math.PI/2,'crossing'),
+    'Shelter':()=>play.relocate(false,{x:11.15,z:-12.78},0,'crossing'),
+    'Landing':()=>play.relocate(false,{x:8,z:7},Math.PI,'crossing')
   }
   function indoor(id:string){
     const p=play.room.sites.find(s=>s.id===id)!.stand!
     play.relocate(true,p,p.yaw)
   }
-  function setFire(key:'hearth'|'camp',state:number){
-    const f=body[key]
+  function setFire(key:'hearth'|'camp'|'shelter',state:number){
+    const f=key==='shelter'?day.reach.fire:body[key]
     extinguish(f)
     if(state===1)f.embers=.8
     if(state>=2)ignite(f)
@@ -107,23 +118,26 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('spawn').onclick=()=>{
     const key=field('spawnItem').value as Item
     if(key==='log'&&stores.round)return result('Split the log on the block first.')
-    if(key==='log'&&day.inside)return result('Spawn logs outdoors.')
+    if(key==='log'&&(day.inside||day.away))return result('Spawn logs outdoors in the home woods.')
     if(stores.canEquip(key)&&stores.pack[key])return result('Already in the pack.')
     if(!stores.room(key))return result('No room in the pack.')
     play.cancel(true)
-    if(stores.canEquip(key)&&stores.chest[key])return result(stores.transfer(key,1,false))
+    const stored=stores.canEquip(key)&&day.storage.find(stock=>stock[key]>0)
+    if(stored)return result(stores.transfer(key,1,false,stored))
     stores.pack[key]++
     result(items[key].name+' × '+stores.pack[key]+' in pack')
   }
   $('applyFire').onclick=()=>{
     play.cancel(true)
-    setFire(field('fireTest').value==='hearth'?'hearth':'camp',Number(field('testFlame').value))
+    const key=field('fireTest').value
+    setFire(key==='shelter'||key==='hearth'?key:'camp',Number(field('testFlame').value))
     result('Fire updated.')
   }
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
     play.wild.restore()
+    if(day.away)play.crossing().wild.restore()
     result('Restored trees, branches, berries and mushrooms.')
   }
   $('inspectSave').onclick=()=>{
@@ -142,20 +156,26 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   })
   const flags=['unlimited','invulnerable'] as const
   for(const k of flags)field(k).onchange=()=>body[k]=field(k).checked
+  const level=field('sim-level')
+  level.oninput=()=>day.reach.level=level.valueAsNumber
+  level.onchange=()=>play.events.changed()
   let stamp=-100
   return ()=>{
     if(!details.open||$('panel').hidden||performance.now()-stamp<90)return
     stamp=performance.now()
+    if(!level.matches(':active'))level.valueAsNumber=day.reach.level
+    level.nextElementSibling!.textContent=Math.round(day.reach.level*100)+'%'
+    $('testRiver').textContent=riverState(day.reach.level)
     for(const refresh of sliders)refresh()
     for(const k of flags)field(k).checked=body[k]
     const {x,z}=play.root.position
     $('diagnosis').textContent=[
       [body.thermal,body.danger].filter(Boolean).join(' · '),
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
-      'Air '+Math.round(env.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
+      'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
       'Load '+stores.weight+' / '+stores.capacity+' kg',
-      'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel),
-      (day.inside?'Cabin':'Woods')+' · '+x.toFixed(2)+', '+z.toFixed(2)+' · '+Math.floor(body.minutes)+' min survived'
+      'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel)+' · Shelter '+Math.ceil(day.reach.fire.fuel),
+      (day.away?'Crossing':day.inside?'Cabin':'Woods')+' · '+x.toFixed(2)+', '+z.toFixed(2)+' · '+Math.floor(body.minutes)+' min survived'
     ].join('\n')
   }
 }

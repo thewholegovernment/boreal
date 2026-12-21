@@ -4,7 +4,7 @@ import {food,type Food,type Item} from './supplies'
 import type {Site} from './sites'
 
 export const subjects={
-  bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
@@ -44,8 +44,8 @@ export function activities(day:Day,hooks:Hooks){
       effect:()=>day.drink()?'Drank from the canteen':'Empty canteen'}
   }
   function sleep(minutes:number):Choice{
-    return {id:'sleep',name:'Sleeping',clip:'rest-bed',minutes,work:'sleep',
-      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>'You wake in the cabin'}
+    return {id:'sleep',name:'Sleeping',clip:day.away?'rest-bedroll':'rest-bed',minutes,work:'sleep',
+      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>day.away?'You wake by the river':'You wake in the cabin'}
   }
   function choices(site:Site):Choice[]{
     const {kind}=site,{pack}=stores,fire=day.fire
@@ -53,12 +53,17 @@ export function activities(day:Day,hooks:Hooks){
     const hit=()=>hooks.harvest(site)
     if(pack.log&&kind!=='block')return []
     switch(kind){
+      case 'journey':{
+        const minutes=Math.round(105/stores.slow)
+        const destination=day.away?'Return to cabin woods':'Walk to High Water'
+        return [{id:'travel',name:destination+' · '+minutes+' min',work:'walk',minutes,reason:body.danger||undefined}]
+      }
       case 'door':case 'exit':return [{id:kind,name:kind==='door'?'Enter cabin':'Step outside',effect:()=>{hooks.enter(kind==='door');return ''}}]
       case 'bench':return [{id:'rest',name:'Sit · 30 min',work:'rest',clip:'rest-bench',minutes:30,effect:()=>'You rested for a while'}]
       case 'bed':return [
         {id:'bed',name:'Sleep',effect:()=>{hooks.open('sleep');return ''}},
-        {id:'rest',name:'Rest · 1 hour',work:'rest',clip:'rest-edge',minutes:60,effect:()=>'You rested for an hour'}]
-      case 'chest':return [{id:'chest',name:'Open chest',effect:()=>{hooks.open('chest');return ''}}]
+        {id:'rest',name:'Rest · 1 hour',work:'rest',clip:day.away?'rest-fire':'rest-edge',minutes:60,effect:()=>'You rested for an hour'}]
+      case 'chest':return [{id:'chest',name:day.away?'Open cache':'Open chest',effect:()=>{hooks.open('chest');return ''}}]
       case 'water':return [
         {id:'water',name:'Drink',clip:'drink-stream',cue:'sip',speed:1.25,effect:()=>{day.drink(true);return 'Drank fresh water'}},
         {id:'fill',name:'Fill canteen',clip:'fill-canteen',cue:'lift',reason:tool('canteen','your canteen')||(!stores.fits(.25*(3-day.water))?'Make room in your satchel':undefined),

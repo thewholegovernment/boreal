@@ -2,11 +2,19 @@
 
 ## Entry and frame
 
-Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and one region. All artwork is local. Versioned local saves are scoped to this browser and origin. No service or account is required. The animation playground loads a separate local script and stylesheet on demand.
+Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and home region. All artwork is local. Versioned local saves are scoped to this browser and origin. No service or account is required. The animation playground loads a separate local script and stylesheet on demand.
 
 The frame advances simulation and renders the new state. Time is measured in seconds and capped at 0.1 per frame to prevent large jumps on tab changes. Travel subdivides into steps of at most 1/60 s. The player slows if sustained frame times exceed the cap. Position and velocity are separate from the animation rig. The rig receives actual distance travelled after collision resolution. `src/player.ts` builds tailored cross sections, hierarchical joints, a gait clock and a two-link solve per leg. The root is anchored to the walking surface.
 
 `src/input.ts` maps keys, wheel, joystick, pinch and independent action touches into movement and actions. The joystick captures its own pointer. The collect button accepts a second pointer without waiting for a synthetic click. The movement vector is rotated through the negative camera yaw. Focus loss clears held input. Running is a hold on keyboard and a toggle with the stick.
+
+## Travel between regions
+
+A single `Day` owns the traveller, pack, home, running clock and High Water catchment. Use `day.env` for calendar controls, `day.air` for local exposure and the current HUD, and `day.fire` for the active fire. `src/crossing/basin.ts` samples the upstream front 90 minutes early, shifts the temperature down two degrees and increases wind. Manual weather applies everywhere. Calendar, solar angle, snow and ice coverage follow the same underlying environment. The water level follows rain and thaw with a 58-minute rise and 315-minute recession time constant. The river and three fires keep evolving without a loaded destination.
+
+The sign starts a cancellable walk using the long-action clock. Every elapsed interval counts, including interrupted trips. A successful last interval moves the existing player root, resets the camera and saves the destination. `src/crossing/scene.ts` constructs the second scene on first use. Both exteriors reuse the directional light, sky light and shadow map. Only the current exterior submits scenery or runs visual updates. Keep the world geometry separate from the small saved state in `day.reach`.
+
+Version 2 adds the region, river level, shelter fire and two independent inventories. On first Continue from version 1, validate the migrated data and keep the original text in `boreal.survival.v1` before the first new write. The cabin chest, both caches and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
 
 ## Animation playback
 

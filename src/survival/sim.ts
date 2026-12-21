@@ -1,8 +1,14 @@
+import {runoff,upland,type Reach} from '../crossing/basin'
 import type {Environment} from '../environment'
 import {clamp,mix,smooth} from '../climate'
 
 export type Work='idle'|'walk'|'run'|'heavy'|'labor'|'warm'|'rest'|'sleep'
 export interface Context {
+  basin?:Reach
+  local?:Environment
+  away?:boolean
+  sheltered?:boolean
+  wading?:number
   inside:boolean
   fireDistance:number // metres to the nearer fire in the current space
   work:Work
@@ -100,7 +106,7 @@ export class Survival {
   // health still advance, and any other danger can interrupt the action.
   private dangerDuring(c?:Context){
     if(this.cause)return this.cause
-    const fire=c?.inside?this.hearth:this.camp
+    const fire=c?.away&&c.basin?c.basin.fire:c?.inside?this.hearth:this.camp
     const remedy=c?.work==='idle'&&canCook(fire)?c.rescue:undefined
     if(this.warmth<=14&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
     if(this.thirst>=95&&remedy!=='boil')return 'Drink water'
@@ -129,6 +135,14 @@ export class Survival {
     for(let i=0;i<n;i++){
       if(fast&&this.dangerDuring(c))break
       env.advance((seconds||(fast?1:0))/n)
+      if(c.local&&c.basin){
+        upland(env,c.local)
+        if(m){
+          runoff(c.basin,c.local,m)
+          // The projecting roof shields the lee of the fireplace.
+          burn(c.basin.fire,m,.16*c.local.wind+.22*c.local.rain+.11*c.local.snowfall)
+        }
+      }
       this.minutes+=m
       elapsed+=m
       if(m>0){
@@ -140,28 +154,30 @@ export class Survival {
       if(this.cause)break
     }
     env.speed=speed
+    if(c.local)c.local.speed=speed
     return elapsed
   }
 
-  private exposure(env:Environment,c:Context,m:number){
+  private exposure(home:Environment,c:Context,m:number){
+    const env=c.away&&c.local?c.local:home
     const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
     const work=effort[c.work]*(1+.42*clamp(c.load))
-    const fire=c.inside?this.hearth:this.camp
+    const fire=c.away&&c.basin?c.basin.fire:c.inside?this.hearth:this.camp
     const heat=(fire.intensity+fire.embers*.055)*smooth(heatRadius(fire),.7,c.fireDistance)
     // The cabin keeps its heat briefly after the flame dies. Both the room
     // and the outside fire continue evolving while the player is elsewhere.
-    const room=env.temperature+3+this.hearth.intensity*Math.max(5,23-env.temperature)
+    const room=home.temperature+3+this.hearth.intensity*Math.max(5,23-home.temperature)
     this.indoorTemp=mix(this.indoorTemp,room,1-Math.exp(-m/(room>this.indoorTemp?35:85)))
     const air=c.inside?this.indoorTemp:env.temperature
-    const wind=c.inside?0:env.wind
-    const soak=c.inside?0:env.rain*.026+env.snowfall*.006
+    const wind=c.inside?0:env.wind*(c.sheltered?.15:1)
+    const soak=c.inside||c.sheltered?0:env.rain*.026+env.snowfall*.006+(c.wading||0)*.36
     const dry=.002+.01*smooth(0,23,air)*(1-smooth(0,.01,soak))+.045*heat
     this.wetness=mix(this.wetness,100*soak/(soak+dry),1-Math.exp(-m*(soak+dry)))
     const wet=this.wetness/100
     const clothing=13*this.insulation*(1-.8*wet)
     const chill=wind*(10-4*this.insulation+6*wet)+10*wet
     const felt=air+clothing-chill+work*6+heat*(c.work==='warm'?43:30)
-      +(sleeping&&c.inside?3:0)-4*smooth(74,100,this.hunger)
+      +(sleeping&&(c.inside||c.sheltered)?3:0)-4*smooth(74,100,this.hunger)
     // A subzero equilibrium lets very low temperatures cool the body
     // faster. The stored value itself never goes below zero.
     const target=Math.min(100,72+3.4*(felt-13))
@@ -173,7 +189,7 @@ export class Survival {
     this.hunger=points(this.hunger+h*this.rate*(tuning.hunger*(sleeping ? .52 : 1)+work*2.7+cold*1.6))
     this.thirst=points(this.thirst+h*this.rate*(tuning.thirst*(sleeping ? .62 : 1)+work*3.4+Math.max(0,air-21)*.23))
     if(sleeping){
-      const quality=(1-.6*cold)*(c.inside?1:.72)*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
+      const quality=(1-.6*cold)*(c.inside?1:c.sheltered?.9:.72)*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
       this.fatigue=points(this.fatigue-h*tuning.sleep*quality)
     }else if(resting||c.work==='warm'){
       this.fatigue=Math.min(this.fatigue,Math.max(35,this.fatigue-h*3))

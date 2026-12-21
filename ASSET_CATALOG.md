@@ -1,6 +1,14 @@
 # Boreal asset catalog
 
-Boreal generates its meshes, textures and effects in the browser at startup. The TypeScript modules linked below are the source artwork. Run `npm run dev` to inspect changes. A page reload rebuilds the art without a separate export step.
+Boreal generates its meshes, textures and effects in the browser. High Water builds its scenery on first entry. The TypeScript modules linked below are the source artwork. Run `npm run dev` to inspect changes. A page reload rebuilds the art without a separate export step.
+
+## High Water
+
+- [Signs](src/crossing/sign.ts) use split cedar, ochre cloth and cut pictograms. The westward tablet carries the cabin. The two-arm markers show the fork.
+- [Water](src/crossing/water.ts) shares brush textures, ripples and timber construction with the home river. Scored posts on the gravel sill use the same flood height as movement.
+- [Shelter](src/crossing/shelter.ts) includes a bark roof under poles, peg rail, lamp, wool bedroll and stone ring. The roof opens as the traveller steps beneath it. The fire uses the existing fuel-driven flame and smoke.
+- [Landing](src/crossing/freight.ts) includes the upturned canoe, freight and two matching travel chests. Supplies are finite.
+- [Forest](src/crossing/forest.ts), [understorey](src/crossing/brush.ts) and [earth](src/crossing/earth.ts) share seasonal materials with the home woods. See the [rendered gallery](docs/crossing).
 
 ## Placing assets
 

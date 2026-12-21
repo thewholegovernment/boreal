@@ -38,7 +38,7 @@ class Grid<U extends {x:number,z:number}> {
 // encode the vector from the growing tip back to its stem or root. Round the
 // shared pivot to sixteenths so even a folded petal collapses to one point.
 const enum Growth { Wood, Blade, Rush, Fern, Bloom, Twig, Leaf, Fruit, Litter, Drift }
-class Brush {
+export class Brush {
   growth:number[]=[]
   mode = Growth.Wood
   pivot:Point=up
@@ -53,7 +53,7 @@ class Brush {
   idx:number[] = []
   // A brush belongs to one landscape tile. A variation in one tile doesn't
   // shuffle the flora elsewhere.
-  constructor(private seed:number, readonly shade?:Shade){}
+  constructor(private seed:number, readonly shade?:Shade, readonly heightAt=ground){}
   rand() {
     this.seed = (Math.imul(this.seed,1664525)+1013904223)>>>0
     return this.seed / 4294967296
@@ -208,7 +208,7 @@ class Brush {
     this.mode=Growth.Wood
   }
   litter(x:number,z:number,a:number,length:number,hex:number,value:number,fresh=false){
-    const p:Point=[x,ground(x,z)+.024,z]
+    const p:Point=[x,this.heightAt(x,z)+.024,z]
     this.plant(fresh?Growth.Drift:Growth.Litter,p)
     this.leaf(p,a,length,.012,length*.24,.026,hex,value,0)
     this.mode=Growth.Wood
@@ -411,6 +411,31 @@ function border(b:Brush) {
 }
 
 export function flora(scene:T.Scene,trees:Tree[],obstacles:Circle[],shade?:Shade,stones:Stone[]=[]){
+  return undergrowth(scene,trees,(mat,depth,detail)=>{
+    const roots=new Grid<Tree>()
+    for(const t of trees)roots.add(t,3)
+    for(let tx=-8;tx<8;tx++)for(let tz=-8;tz<8;tz++){
+      const tileTrees=roots.group(tx,tz)
+      const seed=42139+tx*1019+tz*3701
+      const b=new Brush(seed,shade), f=new Brush(seed+460)
+      patches(b,f,tx,tz,tileTrees)
+      leafDrifts(b,tx,tz,tileTrees)
+      b.mesh(scene,mat)
+      const mesh=f.mesh(scene,mat)
+      if(mesh) detail.push(mesh)
+    }
+    const edge=new Brush(1930,shade)
+    border(edge)
+    edge.mesh(scene,mat,depth)
+    const bark=deadfall(roots,stones,obstacles,shade)
+    for(const b of bark.values()) b.mesh(scene,mat,depth)
+  })
+}
+
+// A region authors the placement of each brush stroke. Leaf emergence,
+// understorey motion, shadow silhouettes and the Low detail pass stay shared.
+export function undergrowth(scene:T.Scene,trees:Tree[],
+  paint:(mat:T.MeshLambertMaterial,depth:T.MeshDepthMaterial,detail:T.Mesh[])=>void){
   const uniforms={
     // canopy, fresh growth, senescence, winter
     growthSeason:{value:new T.Vector4(1,0,0,0)},
@@ -480,23 +505,7 @@ export function flora(scene:T.Scene,trees:Tree[],obstacles:Circle[],shade?:Shade
     `)
   }
   const detail:T.Mesh[]=[]
-  const roots=new Grid<Tree>()
-  for(const t of trees)roots.add(t,3)
-  for(let tx=-8;tx<8;tx++)for(let tz=-8;tz<8;tz++){
-    const tileTrees=roots.group(tx,tz)
-    const seed=42139+tx*1019+tz*3701
-    const b=new Brush(seed,shade), f=new Brush(seed+460)
-    patches(b,f,tx,tz,tileTrees)
-    leafDrifts(b,tx,tz,tileTrees)
-    b.mesh(scene,mat)
-    const mesh=f.mesh(scene,mat)
-    if(mesh) detail.push(mesh)
-  }
-  const edge=new Brush(1930,shade)
-  border(edge)
-  edge.mesh(scene,mat,depth)
-  const bark=deadfall(roots,stones,obstacles,shade)
-  for(const b of bark.values()) b.mesh(scene,mat,depth)
+  paint(mat,depth,detail)
   leaves(scene,trees,uniforms)
   let reduced=false
   return (seconds:number,quality:'high'|'balanced'|'low',e:Environment)=>{
@@ -519,7 +528,7 @@ type Stone = {x:number,z:number,rx:number,rz:number}
 
 // Trace broken pine trunks around the forest floor. The cut ends use a dark
 // core, pale sapwood and a jagged bark rim; the upper surface grows moss.
-function timber(b:Brush,p:Point,q:Point,r:number,bearing:number,stump=false) {
+export function timber(b:Brush,p:Point,q:Point,r:number,bearing:number,stump=false) {
   const segments = 13, ridges:number[][] = []
   const circle=(core:Point,turn:number,l:number)=>{
     const a=turn/segments*tau
@@ -573,7 +582,7 @@ function conk(b:Brush,p:Point,a:number,r:number) {
   }
 }
 
-function nurseLog(b:Brush,p:Point,q:Point,r:number,a:number) {
+export function nurseLog(b:Brush,p:Point,q:Point,r:number,a:number) {
   for(const f of [.29,.53,.84]){
     const run=at(mix(p,q,f),a,0,r*(.81-f*.25))
     b.fern(run,.4+b.rand()*.44,true)
@@ -587,7 +596,7 @@ function nurseLog(b:Brush,p:Point,q:Point,r:number,a:number) {
     const t=sign<0?.36:.8,dir=a+sign*1.09
     const fork=mix(p,q,t)
     const broken=at(fork,dir,.83,0)
-    broken[1]=ground(broken[0],broken[2])+.071
+    broken[1]=b.heightAt(broken[0],broken[2])+.071
     timber(b,fork,broken,.084,dir)
     const kink=mix(fork,broken,.69)
     timber(b,kink,at(kink,dir+.79,.29,.18),.054,dir+.79)

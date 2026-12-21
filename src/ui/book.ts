@@ -56,7 +56,7 @@ const heading=(name:string)=>'<h2 class="bk-heading">'+name+'</h2>'
 const change=(target:Leaf,label:string)=>'<button class="bk-link" data-open="'+target+'">'+icon(target==='satchel'?'satchel':'health')+label+icon('right')+'</button>'
 
 function condition(day:Day){
-  const {body:b,stores,env}=day
+  const {body:b,stores,air:env}=day
   const room=day.inside
   const warm=b.warmth>=48
   const soaked=b.wetness>36
@@ -77,7 +77,7 @@ function condition(day:Day){
     stores.slow<.92?'A heavy load slows you down. Leave supplies at home.':
     b.stamina<40?'Catch your breath before working again.':
     room?'Under cover, sheltered from wind and rain.':
-    env.rain>.1?'Rain is soaking your clothes. Find shelter.':
+    !day.sheltered&&env.rain>.1?'Rain is soaking your clothes. Find shelter.':
     env.temperature<3?'Keep dry and return to shelter before nightfall.':
     'In good condition for the trail.'
   const values=indicators.map(([key,label,value,description])=>{
@@ -89,7 +89,7 @@ function condition(day:Day){
   const wind=room?'Outside · '+Math.round(env.temperature)+'°C':'Wind · '+Math.round(env.windSpeed)+' m/s'
   return '<div class="bk-leaf bk-a bk-portrait">'+heading('Woodsman')+divider+
     '<div class="bk-figure">'+vignette+portrait()+'</div><div class="bk-climate">'+
-    '<span>'+(room?'Inside':weatherNames[env.weather])+' · '+Math.round(air)+'°C</span><span>'+wind+'</span>'+
+    '<span>'+(room?'Inside':day.sheltered?'Sheltered':weatherNames[env.weather])+' · '+Math.round(air)+'°C</span><span>'+wind+'</span>'+
     '<span>Wetness · '+pct(b.wetness)+'</span><span>Insulation · '+pct(b.insulation*100)+'</span></div>'+
     '<div class="bk-foot">'+change('satchel','Satchel')+'<span>Day '+day.days+'</span></div></div>'+
     '<div class="bk-leaf bk-b bk-vitals">'+heading('Condition')+divider+
@@ -99,6 +99,8 @@ function condition(day:Day){
 export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,close:()=>void,open:(screen:Leaf)=>void){
   const {stores:s}=day
   const storage=screen==='chest'
+  const stacks={pack:s.pack,chest:play.container}
+  const chest=play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
   const root=document.createElement('div')
   root.className='ledger'
   root.style.setProperty('--fibres',fibres())
@@ -111,7 +113,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   let selected:Item|undefined
 
   function detail(item:Item){
-    const def=items[item],n=s[source][item],on=s.equipped[item],equippable=s.canEquip(item)
+    const def=items[item],n=stacks[source][item],on=s.equipped[item],equippable=s.canEquip(item)
     const portions=n===1?'1 item':n+' items'
     const kind=equippable?(on?'Equipped':'In satchel'):portions
     const action=(id:string,name:string)=>'<button class="bk-ink" data-do="'+id+'">'+name+'</button>'
@@ -120,11 +122,11 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
-      facts[0]=s.chest[item]+' stored · '+s.pack[item]+' carried'
+      facts[0]=play.container[item]+' stored · '+s.pack[item]+' carried'
       // A second tap after moving a stack must never touch the next item.
       if(!n){
         facts.splice(1,1)
-        actions=action('reverse',source==='pack'?'View chest':'View satchel')
+        actions=action('reverse',source==='pack'?'View '+chest.toLowerCase():'View satchel')
       }else if(item!=='log')actions=action('one',verb+(n>1?' one':''))+(n>1?action('all',verb+' all'):'')
     }else{
       if(equippable)actions+=action('equip',on?'Unequip':'Equip')
@@ -144,14 +146,14 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(screen==='status'){spread.innerHTML=condition(day);return}
     const index=spread.querySelector('.bk-entries')
     const scroll=keepScroll&&index?index.scrollTop:0
-    const visible=keys.filter(k=>s[source][k]>0&&(filter==='All'||items[k].category===filter))
+    const visible=keys.filter(k=>stacks[source][k]>0&&(filter==='All'||items[k].category===filter))
     if(!selected)selected=visible[0]
     const sources=storage?'<div class="bk-titles">'+(['chest','pack'] as const).map(k=>
-      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='chest'?'chest':'satchel')+(k==='chest'?'Chest':'Satchel')+'</button>').join('')+'</div>':heading('Satchel')
+      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='chest'?'chest':'satchel')+(k==='chest'?chest:'Satchel')+'</button>').join('')+'</div>':heading('Satchel')
     const nav=(Object.keys(categories) as Filter[]).map(k=>
       '<button data-category="'+k+'" aria-pressed="'+(k===filter)+'" aria-label="'+k+'" title="'+k+'">'+icon(categories[k])+'<span>'+k+'</span></button>').join('')
     const catalog=visible.map(item=>{
-      const n=s[source][item],name=items[item].name
+      const n=stacks[source][item],name=items[item].name
       return '<button data-item="'+item+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(item===selected)+'">'+
         illustration(item)+(s.equipped[item]?'<i aria-label="Equipped">'+icon('check')+'</i>':'')+
         (n>1?'<strong>×'+n+'</strong>':'')+'</button>'
@@ -205,7 +207,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       return
     }
     if(!d.do)return
-    const notice=d.do==='equip'?s.equip(item):s.transfer(item,d.do==='all'?s[source][item]:1,source==='pack')
+    const notice=d.do==='equip'?s.equip(item):s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container)
     if(item==='coat')day.body.insulation=s.equipped.coat?.65:.17
     render(saves.save()?notice:saves.error)
   }

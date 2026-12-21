@@ -27,6 +27,14 @@
 #verbs .blocked .glyph{opacity:.5}
 #interact.blocked small{color:#f1b183}
 .survival #message{top:auto;bottom:calc(var(--b) + 100px);font:18px/1.4 Georgia,serif;letter-spacing:.02em;background:linear-gradient(90deg,transparent,#101b17cc 12% 88%,transparent);border:0;box-shadow:none;border-radius:0;padding:7px 50px;z-index:8;white-space:normal;text-align:center;width:max-content;max-width:85vw;text-shadow:1px 1px 2px #010c08}
+#verbs p{font:16px/1.42 Georgia,serif;color:#ded9ba;margin:12px 5px 16px}
+#passage{display:none}
+.journeying main:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#081915ec,#071412bf);animation:settle .55s ease}
+.journeying:not(.managing) #passage{display:grid;position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);justify-items:center;color:#f5e8bd;animation:settle .6s ease;pointer-events:none;text-shadow:0 1px 3px #102}
+#passage small{font:18px Georgia,serif;color:inherit;letter-spacing:.14em;text-transform:uppercase}
+#passage span{font:italic 16px Georgia,serif}
+#passage svg{width:min(55vw,410px);height:auto;color:#e6b676;margin:8px 0;stroke-linecap:round;stroke-linejoin:round}
+@media(max-height:420px){#passage svg{width:292px;margin:2px 0}#passage small{font-size:15px}}
 .survival.asleep main:before{content:'';position:absolute;inset:0;background:radial-gradient(#0b161700 15%,#091220aa 98%);animation:settle 1.1s ease}
 @keyframes settle{from{opacity:0}}
 .survival #fps{top:calc(var(--t) + 72px)}

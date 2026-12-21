@@ -4,6 +4,12 @@
 
 The origin sits outside the cabin. The watercourse enters from the north, drops into a pool near (13, −16), passes under the bridge at (16, −1) and bends southwest. Westbound paths lead into mixed woodland. The climbing route leaves the far bridge landing, winds east and doubles back to the ridge at (14, 27). The overlook and cabin deliberately share a camera sightline. Red cloth on stone cairns identifies the ascent in both directions.
 
+## High Water
+
+Keep the ochre sign at (23, −2.1) clear of the original lookout path. The connecting walk ends at (−25, 3) in a second coordinate space. The left bank divides at (−11, 1). Its short route crosses the gravel sill at Z = 1. The bridge route climbs north to Z = −18 and passes the lean-to before rejoining the low trail. The canoe and its inverted hull can be seen from the approach to the water. Leave broad sightlines to the gravel, the two red gauge bands and the next stretch of worn earth.
+
+Edit `src/crossing/land.ts` for paths, water level, bank profile, walking surface and harvests. The first eight harvest serials here are 1000–1007. Never recycle serials or assign them by array order. Use `scene.ts` for stands and collision, `props.ts` for fixtures. Test each bank on foot and keep an escape route open if the water rises with the player in midstream. Run the [crossing checks](docs/crossing) before changing the bend, rails or cache clearances.
+
 ## Beyond the paths
 
 Keep the original circuit intact. A player who leaves it can follow the main channel north to the mere, cross the western brooks, pass through the burn scar or climb onto the eastern granite. Use changes in canopy, ground cover, grade and water to orient the traveller. Keep the outer stands free of new objectives.
@@ -42,4 +48,4 @@ The landmark names, trail index 0, bundle list, goal coordinates, camera framing
 
 ## Working forest
 
-Resource placements live in `src/survival/resources.ts`. Additions need stable site IDs across saves. Standing dead spruces have split bare tips and stripped bark. Leave a working radius of 1.4 m and clearance for the trunk to fall. Preserve a walkable approach to the block, east eaves, porch and river banks. The entrance links two local coordinate spaces. Furniture, interior standing positions and collision footprints belong together in `interior.ts`.
+The original 304 resource placements and their permanent serials live in `src/survival/homeHarvests.ts`. Their rendering and harvest stages live in `src/survival/resources.ts`. Additions need stable site IDs across saves. Standing dead spruces have split bare tips and stripped bark. Leave a working radius of 1.4 m and clearance for the trunk to fall. Preserve a walkable approach to the block, east eaves, porch and river banks. The entrance links two local coordinate spaces. Furniture, interior standing positions and collision footprints belong together in `interior.ts`.

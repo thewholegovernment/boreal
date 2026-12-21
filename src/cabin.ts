@@ -34,6 +34,9 @@ function grain() {
 // The fixed joinery, deck and loose bundles share the same weather uniforms.
 // Keep the masks in model space so they stay registered to the carpentry.
 const precipitation={value:new T.Vector2()}
+export function timberWeather(e:Environment){
+  precipitation.value.set(e.snow,e.wetness)
+}
 type Exposure='house'|'open'|'deck'|'bundle'|'bench'|'warm'
 const masks:Record<Exposure,string>={
   open:'',
@@ -100,7 +103,7 @@ function finishTimber(mat:T.MeshLambertMaterial,exposure:Exposure){
 }
 
 // Batch each static construction, including the orientation and wear of individual timbers.
-class Joinery {
+export class Joinery {
   seed = 3428
   p: number[] = []
   c: number[] = []
@@ -470,7 +473,7 @@ function runoff(parent:T.Group){
   }
 }
 
-function hearth(parent:T.Group,survival:boolean) {
+export function hearth(parent:T.Group,survival:boolean) {
   const m=new Joinery(), coals=new Joinery()
   for(let i=0;i<15;i++){
     const theta=i*tau/15
@@ -580,7 +583,7 @@ function hearth(parent:T.Group,survival:boolean) {
 
 // One batch for the two smoke plumes and one for the small halos around
 // the light sources. World-space diameters keep both effects stable at zoom.
-function motes(scene:T.Scene,count:number,additive:boolean) {
+export function motes(scene:T.Scene,count:number,additive:boolean) {
   const plane=new T.PlaneGeometry(1,1)
   const g=new T.InstancedBufferGeometry()
   g.setIndex(plane.index)
@@ -755,7 +758,7 @@ export function cabin(scene:T.Scene,survival=false) {
   else obstacles.push({x:3.07,z:3.55,w:1.15,d:.51},{x:4.13,z:3.23,w:1.15,d:.51})
   return {building,obstacles,update:(t:number,e:Environment,camp?:Fire,hearthFire?:Fire,woods=0)=>{
     stack?.(woods)
-    precipitation.value.set(e.snow,e.wetness)
+    timberWeather(e)
     cover(e.snow)
     drip(t,e)
     const night=T.MathUtils.smoothstep(e.dusk+.15*e.cloud+.075*e.snowfall,.06,.96)
