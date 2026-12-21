@@ -8,7 +8,11 @@ The origin sits outside the cabin. The watercourse enters from the north, drops 
 
 Keep the ochre sign at (23, −2.1) clear of the original lookout path. The connecting walk ends at (−25, 3) in a second coordinate space. The left bank divides at (−11, 1). Its short route crosses the gravel sill at Z = 1. The bridge route climbs north to Z = −18 and passes the lean-to before rejoining the low trail. The canoe and its inverted hull can be seen from the approach to the water. Leave broad sightlines to the gravel, the two red gauge bands and the next stretch of worn earth.
 
-Edit `src/crossing/land.ts` for paths, water level, bank profile, walking surface and harvests. The first eight harvest serials here are 1000–1007. Never recycle serials or assign them by array order. Use `scene.ts` for stands and collision, `props.ts` for fixtures. Test each bank on foot and keep an escape route open if the water rises with the player in midstream. Run the [crossing checks](docs/crossing) before changing the bend, rails or cache clearances.
+Edit `src/crossing/roads.ts` for paths and `land.ts` for water level, bank profile and walking surface. The first eight harvest serials here are 1000–1007. Never recycle serials or assign them by array order. Use `scene.ts` for stands and collision, `props.ts` for fixtures. Test each bank on foot and keep an escape route open if the water rises with the player in midstream. Run the [crossing checks](docs/crossing) before changing the bend, rails or cache clearances.
+
+The [river country](docs/river-country) extends to ±104 m around the bend. Long Lake widens upstream of the bridge. Its upper sill at Z = −94 closes at the same stage as the original ford. The southern log crossing at Z = 79 remains open. Test both approaches to the post, including a wet return from Three Sisters through Birch Vale. Reserve level pitches away from the main tread. Keep the trail clear under the near edge of the canopy with `stands.ts`. Remote harvests live in `outlands.ts`.
+
+Keep the overview and detail pages in `src/ui/chart.ts` legible at 667 × 375. Geometry follows the terrain and route data. Labels, stamps and notes are placed by hand. Run `node tests/river-walk.mjs` for the ten trail sections, flood retreat, and resource access, then `node tests/river-post.mjs` for the camp and chest.
 
 ## Beyond the paths
 

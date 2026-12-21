@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [High Water field guide](docs/river-country) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -40,7 +40,7 @@ Choose **Flintlock long gun → Take kit** in the cabin chest. In your satchel s
 
 Take the **Willow fishing rod** from the cabin chest. At the near end of the bridge turn a few paces upstream. Look for small rings in the water. Choose **Fish → Cast a line**. When the float dips, press **E** or tap **Set hook** once. Clean your catch in the satchel. Roast it for supper or light an outdoor fire to smoke it for the trail.
 
-The [fishing guide and gallery](docs/fishing) covers all six banks, resting a pool and the storage life of each portion. **Continue** adds the rod to the chest in older journeys.
+The [fishing guide and gallery](docs/fishing) covers the original six banks, resting a pool and the storage life of each portion. **Continue** adds the rod to the chest in older journeys.
 
 [![The line above the ford](docs/fishing/bank-fork.jpg)](docs/fishing)
 
@@ -58,7 +58,11 @@ Read the sign before setting out. If the walk looks dangerous, **Stay here** is 
 
 At the fork, decide whether to wade or follow the bank upstream. If water covers the red bands, use the bridge. A lean-to and canoe landing lie on the far side. See [the illustrated route and testing notes](docs/crossing).
 
-[![The crossing in low water](docs/crossing/ford.jpg)](docs/crossing)
+Open **Menu → River sketch** or press **M**. Turn the pages for the trail forks, both shores of Long Lake and the old wintering post. The sketch shows the state of the fords. Keep your own bearings by the chimney, the granite spires and the shape of the river.
+
+For a first outing, cross to the east bank. Follow the ochre marks over Three Sisters to the post, leave supplies in the chest and take the wooded path through Birch Vale on the way back. For an overnight trip, bring your bedroll or sleep at the lean-to near the timber bridge. See the [field guide and screenshots](docs/river-country).
+
+[![Sketch of High Water and its trails](docs/river-country/sketch.jpg)](docs/river-country)
 
 ## Animation playground
 
@@ -76,6 +80,7 @@ Choose **Menu → Developer → Animation playground** or open Developer with th
 | Zoom | Scroll or + / − | Pinch the scene |
 | Reset camera | R | Menu → Developer → Reset camera |
 | Fullscreen landscape | F | Settings → Toggle fullscreen |
+| River sketch | M, then ← or → | Menu → River sketch, then page arrows |
 | Pause and save | Esc or menu | Menu |
 | Developer tools | Backtick or menu | Menu → Developer |
 | Hide or restore the interface | H | Developer → Field guide → Hide interface, then tap to restore |
@@ -92,7 +97,7 @@ Open **Menu → Developer**, or press the backtick key. Choose **Environment pre
 - Change the weather, intensity, temperature, wind strength, direction of travel, snow, ice, wetness or fog. Manual edits hold conditions. To resume after a preset, enable **Automatic environment** and choose a running day length.
 - Switch on **Performance** for frame rate, main-pass draws, triangles and drawing-buffer size. Quality and scale are in Settings.
 
-Weather affects exposure, fire and the ford at High Water. The bridge stays open across seasons. Ice can form over deep water and will not support a crossing.
+Weather affects exposure, fire and both fords at High Water. The bridges stay open across seasons. Ice can form over deep water and will not support a crossing.
 
 | Spring thaw | Summer afternoon |
 | --- | --- |
@@ -140,6 +145,9 @@ node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs
 node tests/crossing-gallery.mjs
+node tests/river-walk.mjs
+node tests/river-post.mjs
+OUT=/tmp/river node tests/river-gallery.mjs
 node tests/survival.mjs
 node tests/survival-touch.mjs
 OUT=docs/survival node tests/survival-gallery.mjs

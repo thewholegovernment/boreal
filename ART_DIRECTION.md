@@ -8,6 +8,8 @@ The setting is northern North America in the eighteenth century. Use the cut of 
 
 Use the low red stripe on each water gauge as a working mark. The pale scores above it stay visible even in a flood. Exposed gravel, white seams around the stones and the muted trail should guide a crossing without a permanent marker. Reserve ochre for the longer trail between regions and keep the old red cairns on the lookout climb. Frame the lean-to with the warm pool around the fire and the much dimmer lantern at the eave. The bedroll stays readable through the roof cutaway. Check [both river states and the winter shelter](docs/crossing) at gameplay zoom.
 
+Use the three staggered granite spires to identify the ridge, pale bark and low grass for the vale, and isolated fireweed against charcoal ground at the Old Burn. Give the ruined post and the burnt sill different silhouettes. Only the post still offers a roof. Trees stand tallest behind the path. Keep low crowns between the camera and a bend, a pitch, a feeding animal or a fishing float. Walk the line before adding any cutaway. Compare the [river views](docs/river-country) across seasons.
+
 ## Composing a playable view
 
 Use a fixed orthographic view from the southeast, roughly 40° below horizontal and 24° east of south. A vertical span near 15 metres gives room for the next bend while keeping hands, boots and shoulder movement visible. Shallower views let tall crowns cover too much trail. Steeper views flatten the cabin façade and foreshorten the figure. Judge new assets at gameplay zoom before inspecting them up close.

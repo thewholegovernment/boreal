@@ -18,7 +18,9 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [A winter wood run](docs/firewood) adds dispersed windfalls, occasional fresh kindling and a hearth reserve in Winter stores. Test whether people learn a few routes for gathering and can recognise a fresh fall in snow. Check the effort of carrying a single log home against splitting it on site before changing pack limits.
 
-Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
+[The river country](docs/river-country) extends High Water around Long Lake, the eastern wintering post, Beaver flats and the Old Burn. The post offers limited supplies and persistent storage. No one lives there. The six-page sketch lets the traveller plan a circuit and check both fords.
+
+Next, observe an overnight outing without developer travel. Can a first-time visitor find the post, pitch on high ground and get home after the Narrows flood? Measure first entry and repeated crossings on real phones. Check the value of the post after the last charge is gone before deciding whether to add regular visitors or trade.
 
 ## Previous wilderness milestone
 

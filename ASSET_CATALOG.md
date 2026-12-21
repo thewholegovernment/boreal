@@ -10,6 +10,10 @@ Boreal generates its meshes, textures and effects in the browser. High Water bui
 - [Landing](src/crossing/freight.ts) includes the upturned canoe, freight and two matching travel chests. Supplies are finite.
 - [Forest](src/crossing/forest.ts), [understorey](src/crossing/brush.ts) and [earth](src/crossing/earth.ts) share seasonal materials with the home woods. See the [rendered gallery](docs/crossing).
 
+- [Wintering post](src/crossing/winterPost.ts) uses a fieldstone stack, broken walls, snow-bearing rafters and a third travel chest. [Old Burn](src/crossing/ashes.ts) has a charred sill and a cold chimney.
+- [Long Lake](src/crossing/net.ts) has a net on forked uprights and a woven creel. [Beaver flats](src/crossing/southern.ts) adds gnawed stumps, a lodge and a lashed timber crossing.
+- [River sketch](src/ui/chart.ts) draws the banks, trail network, compass rose and landmark stamps on the field journal paper. See the [regional gallery](docs/river-country).
+
 ## Placing assets
 
 Coordinates are metres. Y is up and north is −Z. Use `ground(x, z)` for the earth surface and `floor(x, z)` for the player's footing, including the bridge deck. Angles in the asset generators are radians. Animation clocks use elapsed seconds unless marked `dt`, which is the duration of one frame.

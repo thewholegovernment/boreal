@@ -16,7 +16,15 @@ Opening a trail sign calls `assessJourney` in `src/survival/journey.ts` once per
 
 The sign starts a cancellable walk using the long-action clock. Every elapsed interval counts, including interrupted trips. A successful last interval moves the existing player root, resets the camera and saves the destination. `src/crossing/scene.ts` constructs the second scene on first use. Both exteriors reuse the directional light, sky light and shadow map. Only the current exterior submits scenery or runs visual updates. Keep the world geometry separate from the small saved state in `day.reach`.
 
-Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix `.v1`, `.v2`, `.v3`, `.v4` or `.v5` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, both caches and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
+Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix from `.v1` to `.v8` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, all three caches, camp stocks and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
+
+## High Water terrain and storage
+
+The original bend keeps its placement seeds. `crossing/roads.ts` supplies both the terrain pigment field and the river sketch. The trail sampler bins segments into 10 m squares, while the scene indexes trunk, rock and harvest colliders in 6 m cells. The entries reference the original collision records so a harvested snag can shrink in place. Ground tiles and brush share the same bank and height functions as movement. Water shading and collision use the same flood stage.
+
+`Day.upstream` drives the catchment. `trailAir` copies it into a reusable local sample before applying ridge cooling and the wind multiplier. The traveller and nearby scenery see that sample. An unattended fire uses the wind at its own campsite. Travelling to a different hillside cannot change runoff or how fast the rest of the forest receives fresh timber.
+
+Save v9 gives the wintering post its own inventory. The food age array keeps camp entries in order, followed by the post and finally the larder. Migration inserts the new entry once. Preserve that order in `Day.storage`, validation and restoration. The [regional tests](docs/river-country) include an occupied v8 campsite, a v9 round trip and an emptied post.
 
 ## Portable camps
 
