@@ -9,10 +9,10 @@ import type {Day} from '../survival/day'
 import {message,$} from '../input'
 import './context.css'
 
-const glyph:Record<Site['kind'],string>={tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
+const glyph:Record<Site['kind'],string>={bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
-const verbs:Record<string,string>={fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
+const verbs:Record<string,string>={drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
 const hazards:Record<Hazard,[string,string]>={
   warmth:['Cold','Warm up'],thirst:['Thirst','Drink water'],hunger:['Hunger','Eat'],fatigue:['Exhaustion','Rest']
 }
@@ -34,6 +34,8 @@ function trailWarning(day:Day,{risks,lethal,injury}:JourneyWarning){
 }
 
 function subject(site:Site,day:Day){
+  if(site.drop)return site.drop.item==='log'?'Log':site.drop.item==='wood'?'Firewood':'Kindling'
+  if(site.camp)return site.kind==='bed'?site.camp.cover?'Canvas shelter':'Wool bedroll':'Campfire'
   if(site.id==='return')return 'Cabin woods'
   if(site.id==='bedroll')return 'Trail shelter'
   if(site.id==='fork')return 'Fork cache'
@@ -42,10 +44,12 @@ function subject(site:Site,day:Day){
   return subjects[site.kind]
 }
 function detail(site:Site,day:Day){
+  if(site.drop)return 'On the ground · '+site.drop.count
+  if(site.camp&&site.kind==='bed')return site.camp.cover?'Under cover':'Open air'
   if(site.id==='outbound')return 'Eastern trail'
   if(site.id==='return')return 'Western trail'
   if(site.id==='ford')return day.reach.level>=floodsAt?'Ford flooded':'Ford'
-  const {fuel,embers}=day.fire
+  const {fuel,embers}=site.camp?.fire??day.fire
   if(site.kind==='fire')return fuel?(fuel<14?'Dying fire':fuel<60?'Kindling':Math.round(fuel/60)+' h fuel'):(embers?'Embers':'Unlit')
   if(site.kind==='tree'){
     const hits=day.stores.records[site.id]||0

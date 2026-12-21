@@ -100,7 +100,8 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   const {stores:s}=day
   const storage=screen==='chest'
   const stacks={pack:s.pack,chest:play.container}
-  const chest=play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
+  const cache=storage&&day.camps.some(c=>c.stock===play.container)
+  const chest=cache?'Camp':play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
   const root=document.createElement('div')
   root.className='ledger'
   root.style.setProperty('--fibres',fibres())
@@ -110,15 +111,16 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   const spread=root.querySelector<HTMLElement>('.bk-pages')!
   let filter:Filter='All'
   let source:'pack'|'chest'=storage?'chest':'pack'
-  let selected:Item|undefined
+  let selected:Item|undefined=screen==='satchel'&&!day.inside&&s.pack.log?'log':undefined
 
   function detail(item:Item){
     const def=items[item],n=stacks[source][item],on=s.equipped[item],equippable=s.canEquip(item)
     const portions=n===1?'1 item':n+' items'
-    const kind=equippable?(on?'Equipped':'In satchel'):portions
+    const kit=item==='bedroll'||item==='canvas'
+    const kind=item==='log'?'On shoulder':equippable?(on?'Equipped':'In satchel'):portions
     const action=(id:string,name:string)=>'<button class="bk-ink" data-do="'+id+'">'+name+'</button>'
     const facts=[kind,kg(s.amount(item)*n)]
-    let actions=''
+    let actions='',description=def.description
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
@@ -127,8 +129,20 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       if(!n){
         facts.splice(1,1)
         actions=action('reverse',source==='pack'?'View '+chest.toLowerCase():'View satchel')
-      }else if(item!=='log')actions=action('one',verb+(n>1?' one':''))+(n>1?action('all',verb+' all'):'')
+      }else if(cache&&kit&&source==='pack'){
+        description='Keep shelter gear in your satchel or pitch it at camp.'
+      }else if(item!=='log'){
+        actions=action('one',verb+(n>1?' one':''))+(n>1?action('all',verb+' all'):'')
+        if(kit&&source==='chest'&&play.container===s.chest&&s.chest.bedroll&&s.chest.canvas){
+          actions+=action('kit','Take both')
+          description='The wool bedroll and canvas fly together weigh '+kg(s.amount('bedroll')+s.amount('canvas'))+'.'
+        }
+      }
     }else{
+      if(!day.inside&&kit)actions=action('pitch','Choose a site')
+      if(!day.inside&&(item==='log'||item==='wood'||item==='branches')){
+        actions=action('drop',n>1?'Drop one':'Set down')+(n>1?action('dropAll','Drop all'):'')
+      }
       if(equippable)actions+=action('equip',on?'Unequip':'Equip')
       if(item==='canteen'&&day.water)actions+=action('drink','Drink')
       if(item in food){
@@ -140,7 +154,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     return '<div class="bk-plate"><span>'+def.category+'</span></div>'+
       '<div class="bk-study">'+vignette+illustration(item)+'</div>'+
       '<h2>'+def.name+'</h2><div class="bk-facts">'+facts.join(' · ')+'</div>'+divider+
-      '<p>'+def.description+'</p><div class="bk-actions">'+actions+'</div>'
+      '<p>'+description+'</p><div class="bk-actions">'+actions+'</div>'
   }
   function render(feedback='',keepScroll=true){
     if(screen==='status'){spread.innerHTML=condition(day);return}
@@ -148,8 +162,10 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const scroll=keepScroll&&index?index.scrollTop:0
     const visible=keys.filter(k=>stacks[source][k]>0&&(filter==='All'||items[k].category===filter))
     if(!selected)selected=visible[0]
+    const satchel=day.inside?heading('Satchel'):
+      '<div class="bk-trail">'+heading('Satchel')+'<button class="bk-link" data-do="camp">'+icon('tent')+'Make camp'+icon('right')+'</button></div>'
     const sources=storage?'<div class="bk-titles">'+(['chest','pack'] as const).map(k=>
-      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='chest'?'chest':'satchel')+(k==='chest'?chest:'Satchel')+'</button>').join('')+'</div>':heading('Satchel')
+      '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='pack'?'satchel':cache?'tent':'chest')+(k==='chest'?chest:'Satchel')+'</button>').join('')+'</div>':satchel
     const nav=(Object.keys(categories) as Filter[]).map(k=>
       '<button data-category="'+k+'" aria-pressed="'+(k===filter)+'" aria-label="'+k+'" title="'+k+'">'+icon(categories[k])+'<span>'+k+'</span></button>').join('')
     const catalog=visible.map(item=>{
@@ -180,6 +196,12 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const d=btn.dataset
     if(d.open)return open(d.open as Leaf)
     if(d.do==='close')return close()
+    if(d.do==='camp'||d.do==='pitch'){
+      if(s.pack.log)return render('Set down the log first')
+      close()
+      play.makeCamp()
+      return
+    }
     if(d.source||d.category){
       if(d.source)source=d.source as typeof source
       filter=(d.category||'All') as Filter
@@ -189,11 +211,18 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(d.item){
       selected=d.item as Item
       render()
-      if(ev.detail===0)spread.querySelector<HTMLButtonElement>('[data-do]')?.focus()
+      if(ev.detail===0)spread.querySelector<HTMLButtonElement>('.bk-actions button')?.focus()
       return
     }
     if(!selected)return
     const item=selected
+    if(d.do==='drop'||d.do==='dropAll'){
+      if(item!=='log'&&item!=='wood'&&item!=='branches')return
+      if(item!=='log'&&s.pack.log)return render('Set down the log first')
+      close()
+      play.drop(item,d.do==='dropAll'?s.pack[item]:1)
+      return
+    }
     if(d.do==='eat'||d.do==='drink'){
       if(!s.pack[item]||s.pack.log)return render('Set down the log first')
       close()
@@ -207,7 +236,8 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       return
     }
     if(!d.do)return
-    const notice=d.do==='equip'?s.equip(item):s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container)
+    const notice=d.do==='kit'?s.takeCampKit():d.do==='equip'?s.equip(item):
+      s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container,cache)
     if(item==='coat')day.body.insulation=s.equipped.coat?.65:.17
     render(saves.save()?notice:saves.error)
   }

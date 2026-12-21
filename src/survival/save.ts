@@ -1,7 +1,8 @@
 import {weatherNames} from '../climate'
 import {newReach} from '../crossing/basin'
 import {Day} from './day'
-import type {Item} from './supplies'
+import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
+import {emptyStock,type Item,type Stock} from './supplies'
 import type {Play} from './play'
 
 const key='boreal.survival'+(new URLSearchParams(globalThis.location?.search).has('test')?'.test':'')
@@ -13,8 +14,8 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:2,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
-    boiled:day.boiled,
+    version:3,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    camps:day.camps,drops:day.drops,boiled:day.boiled,
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
       wind,rain,snowfall,cloud,fog,thunder,ice,snow,wetness}
   }
@@ -22,40 +23,91 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
 type Page=ReturnType<typeof snapshot>
 const fresh=()=>snapshot(new Day(),0,1,Math.atan2(.45,1))
 const schema=fresh()
+const campSchema:Camp={id:0,region:'home',x:0,z:0,yaw:0,bed:false,cover:false,ring:false,
+  fire:{fuel:0,intensity:0,embers:0},stock:emptyStock()}
+const dropSchema:Drop={id:0,region:'home',x:0,z:0,yaw:0,item:'wood',count:1}
 const count=(n:number)=>Number.isSafeInteger(n)&&n>=0
 const ratio=(n:number)=>n>=0&&n<=1
 
-// Validate before changing any live object. The only variable-length map is
-// the harvest ledger. Preserve both felling coordinates with its stage.
+function within(region:Camp['region'],{x,z}:Pick<Camp,'x'|'z'>){
+  if(region==='home')return Math.max(Math.abs(x),Math.abs(z))<=108
+  return region==='crossing'&&Math.abs(x)<=32&&z>=-26&&z<=13
+}
+// The arrays need their own entry schema even when a new journey is empty.
+function placements(shape:Camp|Drop,value:unknown,max:number){
+  if(!Array.isArray(value)||value.length>max)return false
+  const ids=new Set<number>()
+  for(const site of value){
+    if(!matches(shape,site)||!count(site.id)||!site.id||ids.has(site.id))return false
+    ids.add(site.id)
+    if(!within(site.region,site))return false
+  }
+  return true
+}
 function matches(model:unknown,value:unknown):boolean{
   if(typeof model==='number')return Number.isFinite(value)
   if(typeof model!=='object')return typeof model===typeof value
+  if(model===schema.camps)return placements(campSchema,value,maxCamps)
+  if(model===schema.drops)return placements(dropSchema,value,maxDrops)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
   if(model===schema.stores.records)return Object.entries(value).every(([id,n])=>
     /^(tree|branches|berries|mushrooms)-\d+(-a|-b|-yaw|-side)?$/.test(id)&&Number.isFinite(n))
   return Object.keys(model).length===Object.keys(value).length&&
     Object.entries(model).every(([k,v])=>matches(v,Reflect.get(value,k)))
 }
+// Add one new kit to the cabin, preserving the exact contents and load
+// of every older pack and cache. Never reseed a migrated journey.
+function addKit(stock:Stock,n:number){
+  if(Object.hasOwn(stock,'bedroll')||Object.hasOwn(stock,'canvas'))throw Error('Unexpected camping gear')
+  Object.assign(stock,{bedroll:n,canvas:n})
+}
 function decode(raw:string):Page{
   const page=JSON.parse(raw) as Page
-  // V1 serials stay attached to the exact shipped sites (homeHarvests.ts).
-  if(page?.version===1&&page.position){
-    page.position.region='home'
-    page.reach=newReach()
-    page.version=2
+  if(page?.version===1||page?.version===2){
+    if(Object.hasOwn(page,'camps')||Object.hasOwn(page,'drops'))throw Error('Unexpected camps')
+    addKit(page.stores.pack,0)
+    addKit(page.stores.chest,1)
+    // V1 serials stay attached to the exact shipped sites (homeHarvests.ts).
+    if(page.version===1){
+      page.position.region='home'
+      page.reach=newReach()
+    }else{
+      if(page.position.region==='crossing'&&page.stores.pack.log)throw Error('Invalid trail load')
+      addKit(page.reach.fork,0)
+      addKit(page.reach.landing,0)
+    }
+    Object.assign(page,{version:schema.version,camps:[],drops:[]})
   }
-  if(page?.version!==2||!matches(schema,page))throw Error('Unknown save format')
+  validate(page)
+  return page
+}
+
+function validate(page:Page){
+  if(page?.version!==schema.version||!matches(schema,page))throw Error('Unknown save format')
   const {body:b,stores,environment:e,reach,position:p}=page,{records}=stores
-  if(!['crossing','home'].includes(p.region)||(p.region==='crossing'&&(p.inside||stores.pack.log))||
+  if(!['crossing','home'].includes(p.region)||(p.inside&&(p.region==='crossing'||stores.pack.log))||
     Math.abs(p.x)>108||Math.abs(p.z)>108||!ratio(reach.level))throw Error('Invalid region')
-  const stocks=[stores.pack,stores.chest,reach.fork,reach.landing]
+  const {camps,drops}=page
+  for(const c of camps){
+    if((!c.bed&&!c.ring)||(c.cover&&!c.bed)||c.stock.bedroll||c.stock.canvas||
+       (c.ring&&!within(c.region,ringAt(c)))||
+       (!c.ring&&(c.fire.fuel||c.fire.intensity||c.fire.embers)))throw Error('Invalid campsite')
+  }
+  for(const d of drops){
+    if(!['wood','branches','log'].includes(d.item)||!count(d.count)||!d.count||
+       (d.item==='log'&&d.count!==1))throw Error('Invalid dropped load')
+  }
+  const stocks=[stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
+  const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
+     total('canvas')+camps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
   for(const [id,n] of Object.entries(records)){
     if(!/^tree-\d+$/.test(id))continue
     if(!count(n)||n>4||n>0&&!Number.isFinite(records[id+'-yaw'])||n>=3&&Math.abs(records[id+'-side'])!==1)
       throw Error('Invalid timber record')
   }
   for(const id of Object.keys(stores.equipped) as Item[]){
-    if(stocks.reduce((sum,s)=>sum+s[id],0)>1||stores.equipped[id]&&!stores.pack[id])
+    if(total(id)>1||stores.equipped[id]&&!stores.pack[id])
       throw Error('Inconsistent tool ownership')
   }
   if(!count(e.day)||e.day<1||e.day>365||!count(e.year)||e.hour<0||e.hour>=24||
@@ -63,9 +115,8 @@ function decode(raw:string):Page{
     !stocks.every(s=>Object.values(s).every(count))||!count(stores.pile)||!count(stores.water)||
     stores.water>3||stores.pack.log>1||stocks.slice(1).some(s=>s.log)||b.cause||b.health<=0||b.minutes<0||
     ![b.health,b.thirst,b.hunger,b.fatigue,b.warmth,b.stamina,b.wetness].every(n=>ratio(n/100))||
-    ![b.camp,b.hearth,reach.fire].every(f=>f.fuel>=0&&ratio(f.intensity)&&ratio(f.embers)))
+    ![b.camp,b.hearth,reach.fire,...camps.map(c=>c.fire)].every(f=>f.fuel>=0&&ratio(f.intensity)&&ratio(f.embers)))
     throw Error('Invalid save data')
-  return page
 }
 
 export type Journal=ReturnType<typeof journal>
@@ -79,12 +130,17 @@ export function journal(day:Day, play:Play){
     if(!active||day.body.cause||day.body.health<=0)return false
     age=0
     const {position,rotation}=play.root
+    const page=snapshot(day,position.x,position.z,rotation.y)
+    try{validate(page)}catch{
+      error='Could not save this journey. Your last save is intact.'
+      return false
+    }
     try{
       if(localStorage.getItem(key)!==raw){
         error='Another tab changed this save. Reload to continue.'
         return false
       }
-      const next=JSON.stringify(snapshot(day,position.x,position.z,rotation.y))
+      const next=JSON.stringify(page)
       localStorage.setItem(key,next)
       raw=next
       error=''
@@ -106,6 +162,12 @@ export function journal(day:Day, play:Play){
     Object.assign(stores,page.stores,{records})
     day.boiled=page.boiled
     Object.assign(day.reach,page.reach)
+    day.camps.splice(0,day.camps.length,...page.camps)
+    day.drops.splice(0,day.drops.length,...page.drops)
+    day.nearCamp=undefined
+    day.sheltered=day.inBedroll=false
+    day.windbreak=day.wading=0
+    day.fireDistance=Infinity
     play.wild.restore()
     const pos=page.position
     play.relocate(pos.inside,pos,pos.yaw,pos.region)
@@ -134,15 +196,17 @@ export function journal(day:Day, play:Play){
     }else if(!(p.inside?play.room:play.nav).open(p.x,p.z)){
       Object.assign(p,p.inside?play.room.spawn:{x:0,z:1})
     }
-    const migration=JSON.parse(raw).version===1
-    if(migration){
+    const version=JSON.parse(raw).version
+    if(version!==schema.version){
       try{
         if(localStorage.getItem(key)!==raw){error='Another tab changed this save. Reload to continue.';return false}
-        localStorage.setItem(key+'.v1',raw)
-      }catch{error='Could not back up your original journey. Free some storage and try again.';return false}
+        localStorage.setItem(key+'.v'+version,raw)
+        const next=JSON.stringify(page)
+        localStorage.setItem(key,next)
+        raw=next
+      }catch{error='Could not upgrade your journey. Free some storage and try again.';return false}
     }
     load(page)
-    if(migration)save()
     return true
   }
   function tick(dt:number){

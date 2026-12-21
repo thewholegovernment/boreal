@@ -115,6 +115,51 @@ const satchel=group('rotate(-11 50 50)',
   shape('M39 44H51V78L45 82 39 78Z',bark)+
   shape('M37 58L53 57V68H37Z',gold)+wash('M40 60H50V65H40Z',bark)+
   pen('M39 59L50 58M45 61V66',light,1.6)+rivet(45,49)+rivet(45,74))
+// A folded blanket rolled tight under two worn straps. Pick out the
+// bound edge and weave so it still reads as wool beside the spruce log.
+function strap(x:number){
+  return group('translate('+x+' 0)',
+    shape('M0 27Q11 28 13 43Q16 60 6 71L-3 72Q7 61 5 46Q4 33 -7 28Z',bark,1.4)+
+    pen('M-3 29Q8 34 8 49',russet,2.8)+pen('M-2 29Q3 32 5 37',gold,1.4)+
+    shape('M4 47L15 46 15 55 4 56Z',gold,1.4)+wash('M6 49L13 48 13 53 6 54Z',bark)+
+    pen('M5 48L13 47M10 51V55',light,1.6)+rivet(9,41))
+}
+const bedroll=group('rotate(-28 50 50)',
+  pen('M37 32Q41 22 47 22L60 19Q70 17 73 29',ink,6)+
+  pen('M37 32Q41 22 47 22L60 19Q70 17 73 29',russet,3.5)+
+  shape('M18 29Q38 28 44 29L75 26Q96 25 96 46Q99 72 81 72L22 74Z','586b57')+
+  wash('M21 31Q40 31 51 30L78 27Q88 29 91 36L84 34 64 38 33 40Z','91a082')+
+  wash('M27 61Q63 65 84 56L95 49Q96 67 83 71L28 73Z','344940')+
+  shape('M31 32Q49 33 58 31L86 29Q99 32 94 50L75 54 62 53 32 57Z','758975',1.3)+
+  wash('M35 34Q62 34 84 30Q91 30 94 39L80 36 63 40 45 39Z','98aa8c')+
+  pen('M36 45L92 40M36 52L92 47','f6d494',2.5)+pen('M38 48L92 43',bark,2)+
+  pen('M50 35L61 34M55 59L65 57M75 33L83 32M83 56L90 54','d9dbb4',1.4)+
+  pen('M52 67L60 66M56 69L64 68M83 62L90 59M85 64L89 62','293128')+
+  strap(41)+strap(69)+
+  oval(21,51,17,23,'374b42')+oval(20,51,15,21,'91a183')+
+  wash('M6 47Q10 26 26 34L32 44 26 48 20 39 10 46Z','c7c39c')+
+  pen('M9 66C30 76 41 41 23 37C7 32 4 60 18 61C27 63 28 46 21 45Q15 44 16 52',ink,2)+
+  pen('M10 58Q19 70 29 58M11 46Q13 39 21 39M18 55Q22 57 22 50','ece3b4',1.7))
+const canvas=group('rotate(-12 50 50)',
+  shape('M10 43L38 24 88 31 80 71 54 86 9 72Z','866040')+
+  shape('M10 57L42 47 87 56 88 67 58 84 11 72Z','d2aa70')+
+  pen('M11 68L57 80 85 65M59 71L85 59M16 63L51 75',bark,1.4)+
+  shape('M8 42L37 22 90 31 90 56 57 73 8 60Q5 56 10 51Z','b88f56')+
+  wash('M9 43L41 47 57 53 52 65 32 59 10 55 12 51Z','e0bf88')+
+  shape('M8 42L38 22 90 31 58 55Z','f3d9a1')+
+  wash('M12 42L33 32 83 31 57 54 43 46Z','e5bf84')+
+  pen('M9 47L52 57 50 62 13 53M57 55Q52 64 58 72M63 59L80 48 88 48M65 64L85 54','755137',1.35)+
+  pen('M15 41L38 26 84 33M13 56L33 61M16 59L25 62M41 63L50 66M15 70L33 75','fff0be',1.7)+
+  row(7,i=>pen('M'+(16+i*5)+' '+(41+i*1.28)+'l2 .55',bark))+
+  shape('M14 29L17 23 94 38 96 43 90 45 19 31Z',russet)+
+  shape('M21 19L24 14 92 47 95 54 88 53Z','a66332')+
+  pen('M22 26L53 32M65 35L91 40M25 18L53 31M69 39L87 47',gold,1.8)+
+  pen('M29 16L36 20M76 42L86 47M22 28L34 30',light)+
+  pen('M22 77L21 44Q34 29 58 25M42 82L42 51Q52 34 78 29',ink,5.3)+
+  pen('M22 77L21 44Q34 29 58 25M42 82L42 51Q52 34 78 29','ddb061',2.9)+
+  pen('M16 47L27 50M37 50L47 55M39 52L36 60M46 51L51 60',ink,3.4)+
+  pen('M16 47L27 50M37 50L47 55M39 52L36 60M46 51L51 60',gold,1.7)+
+  rivet(22,48)+rivet(42,52)+rivet(53,52))
 function billet(x:number,y:number,a:number){
   return group('translate('+x+' '+y+') rotate('+a+')',
     shape('M0 0L33 -26 49 -17 47 -1 19 23 0 20Z',bark)+
@@ -219,7 +264,7 @@ const cooked=group('rotate(-22 50 50)',
   pen('M22 51L33 48M19 56L38 51M23 59L30 56M28 62L40 59M22 45L18 48','f8b478',1.8))
 
 const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,
-  coat,satchel,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
+  coat,satchel,bedroll,canvas,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
 export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'
 }

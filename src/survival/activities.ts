@@ -2,10 +2,11 @@ import type {Day} from './day'
 import {assessJourney,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
 import {food,type Food,type Item} from './supplies'
+import {campChoices,fieldCut,takeLoad} from './fieldwork'
 import type {Site} from './sites'
 
 export const subjects={
-  journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
@@ -16,6 +17,7 @@ export interface Choice {
   reason?:string
   clip?:string
   cue?:string
+  timed?:boolean
   speed?:number
   repeats?:number
   minutes?:number
@@ -46,16 +48,19 @@ export function activities(day:Day,hooks:Hooks){
       reason:tool('canteen','your canteen')||(!day.water?'Empty canteen':undefined),
       effect:()=>day.drink()?'Drank from the canteen':'Empty canteen'}
   }
-  function sleep(minutes:number):Choice{
-    return {id:'sleep',name:'Sleeping',clip:day.away?'rest-bedroll':'rest-bed',minutes,work:'sleep',
-      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>day.away?'You wake by the river':'You wake in the cabin'}
+  function sleep(minutes:number,outside=!day.inside):Choice{
+    return {id:'sleep',name:'Sleeping',clip:outside?'rest-bedroll':'rest-bed',minutes,work:'sleep',
+      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>!outside?'You wake in the cabin':day.inBedroll?'You wake in camp':'You wake by the river'}
   }
   function choices(site:Site,view:'nearby'|'menu'='nearby'):Choice[]{
-    const {kind}=site,{pack}=stores,fire=day.fire
+    const {kind}=site,{pack}=stores,fire=site.camp?.fire??day.fire
     const axe=tool('axe','your axe')||labor()
     const hit=()=>hooks.harvest(site)
+    if(kind==='haul')return [{id:'drop',name:'Set down log'}]
+    const cache:Choice={id:'chest',name:'Open camp cache',effect:()=>{hooks.open('chest');return ''}}
     if(pack.log&&kind!=='block')return []
     switch(kind){
+      case 'bundle':return takeLoad(day,site.drop!)
       case 'journey':{
         const minutes=Math.round(105/stores.slow)
         const destination=day.away?'Return to cabin woods':'Walk to High Water'
@@ -70,7 +75,8 @@ export function activities(day:Day,hooks:Hooks){
       case 'bench':return [{id:'rest',name:'Sit · 30 min',work:'rest',clip:'rest-bench',minutes:30,effect:()=>'You rested for a while'}]
       case 'bed':return [
         {id:'bed',name:'Sleep',effect:()=>{hooks.open('sleep');return ''}},
-        {id:'rest',name:'Rest · 1 hour',work:'rest',clip:day.away?'rest-fire':'rest-edge',minutes:60,effect:()=>'You rested for an hour'}]
+        {id:'rest',name:'Rest · 1 hour',work:'rest',clip:day.inside?'rest-edge':'rest-fire',minutes:60,effect:()=>'You rested for an hour'},
+        ...site.camp?[cache,...campChoices(day,site.camp)]:[]]
       case 'chest':return [{id:'chest',name:day.away?'Open cache':'Open chest',effect:()=>{hooks.open('chest');return ''}}]
       case 'water':return [
         {id:'water',name:'Drink',clip:'drink-stream',cue:'sip',speed:1.25,effect:()=>{day.drink(true);return 'Drank fresh water'}},
@@ -81,7 +87,7 @@ export function activities(day:Day,hooks:Hooks){
       case 'trunk':return [{id:'buck',name:'Cut into logs',clip:'trim',cue:'wood-impact',work:'labor',minutes:4,height:.41,
         reason:tool('hatchet','your hatchet')||labor(),effect:()=>{hit();return 'Cut two logs'}}]
       case 'log':return [{id:'log',name:'Lift log',clip:'lift-log',work:'labor',cue:'Lift off',reason:labor()||room('log')||(stores.round?'Split the wood on the block first':undefined),
-        effect:()=>{hit();pack.log=1;return 'Carry to the chopping block by the cabin'}}]
+        effect:()=>{hit();pack.log=1;return 'Carry to a block or set it down'}},fieldCut(day,hit)]
       case 'block':
         if(stores.round)return [{id:'split',name:'Split firewood',clip:'split',cue:'wood-impact',work:'labor',minutes:4,reason:axe||(!stores.fits(stores.amount('log'))?'Lighten your pack first':undefined),
           effect:()=>{
@@ -140,6 +146,15 @@ export function activities(day:Day,hooks:Hooks){
             {id:'sit',name:'Sit by fire · 30 min',work:'rest',clip:'fire-sit',minutes:30,effect:()=>'You rested beside the fire'})
         }
         if(fire.fuel||fire.embers)options.push({id:'out',name:'Extinguish',clip:'fire-stir',cue:'roll-brand',effect:()=>{extinguish(fire);return 'Fire extinguished'}})
+        if(site.camp){
+          if(fire.fuel&&pack.branches)options.push({id:'sticks',name:'Feed sticks',clip:'fire-kindling',cue:'sticks-land',
+            reason:fire.fuel>700?'Fire is full':undefined,effect:()=>{
+              if(!fire.fuel||!pack.branches)return 'The fire went out'
+              pack.branches--;fire.fuel+=18
+              return 'Added kindling'
+            }})
+          if(!site.camp.bed)options.push(cache,...campChoices(day,site.camp))
+        }
         return options
       }
     }

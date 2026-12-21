@@ -33,11 +33,11 @@ export function navigation(circles:Circle[],stones:Rock[],boxes:Box[]){
     if(boulders(x,z)?.some(t=>Math.abs(t.x-x)<t.rx+radius&&((x-t.x)/(radius+t.rx*.94))**2+((z-t.z)/(radius+t.rz*.94))**2<1 && t.h+t.y>ground(x,z)+.18))return false
     return true
   }
-  function move(p:T.Vector3,dx:number,dz:number){
+  function move(p:T.Vector3,dx:number,dz:number,clear?:(x:number,z:number)=>boolean){
     const attempts=Math.abs(dx)>Math.abs(dz)?[[dx,dz],[dx,0],[0,dz]]:[[dx,dz],[0,dz],[dx,0]]
     for(const [u,v] of attempts){
       if(Math.abs(u)+Math.abs(v)<.000001)continue
-      if(open(p.x+u,p.z+v)){
+      if(open(p.x+u,p.z+v)&&(!clear||clear(p.x+u,p.z+v))){
         p.x+=u;p.z+=v;p.y=floor(p.x,p.z)
         return
       }

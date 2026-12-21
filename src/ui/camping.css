@@ -1,0 +1,22 @@
+#folio[data-screen=camp]{background:linear-gradient(90deg,transparent 39%,#09151299);justify-items:end}
+#verbs.pitch button{min-height:44px;min-width:44px}
+#verbs.pitch .modes,#verbs.pitch .sites{display:flex;align-items:center;border-top:1px solid #f8dc9b38;justify-content:space-between}
+#verbs.pitch .modes button{flex:1;flex-direction:column;font-size:15px;gap:5px;padding:10px 0;color:#d0d5bd}
+#verbs.pitch .modes button[aria-pressed=true]{color:#f6ce8e;box-shadow:inset 0 -2px #e2b676;background:linear-gradient(transparent,#e3bb7720)}
+#verbs.pitch .modes button:not([aria-pressed=true]) .glyph{color:inherit}
+#verbs.pitch .sites{font:20px Georgia,serif;text-align:center;padding-top:13px}
+#verbs.pitch .sites small{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px;letter-spacing:.09em}
+#verbs.pitch .sites small .glyph{width:18px;height:18px}
+#verbs.pitch button:disabled:not(.pick){opacity:.3}
+#verbs.pitch .pick{padding-inline:2px;gap:8px}
+#verbs.pitch p{min-height:2.65em;text-align:center;text-wrap:balance}
+@media(max-height:540px){
+ #verbs.pitch .modes button{font-size:14px;gap:3px;padding:5px 0}
+ #verbs.pitch .sites{padding-top:7px;font-size:18px}
+ #verbs.pitch p{margin:6px 0 9px;font-size:14px;line-height:1.3}
+ #verbs.pitch .glyph{width:22px;height:22px}
+}
+@media(orientation:portrait){
+ #folio[data-screen=camp]{align-items:end;justify-items:center;background:linear-gradient(transparent 28%,#09151299)}
+ #verbs.pitch{margin-right:0;margin-bottom:var(--b);width:min(370px,96vw);max-height:49dvh}
+}

@@ -6,7 +6,8 @@ export type Hazard=keyof typeof critical
 export type JourneyWarning=ReturnType<typeof assessJourney>
 
 // Run once when the sign opens, never in the proximity scan. Walk the
-// exposed trail on copies, including prior exposure and all three fires.
+// exposed trail on copies, including prior exposure and the fixed fires.
+// Remote camp rings cannot warm the trail, so leave them out of the forecast.
 // Sample each minute so even a brief cold spell along the way counts.
 export function assessJourney(day:Day,minutes:number){
   const body=Object.assign(new Survival(),structuredClone(day.body))

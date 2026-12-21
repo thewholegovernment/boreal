@@ -2,7 +2,7 @@ import * as T from 'three'
 import {floor} from '../land'
 import {navigation} from '../travel'
 import {crossingScene,homeTrail,arrival,camp} from '../crossing/scene'
-import {floor as riverFloor} from '../crossing/land'
+import {floor as riverFloor,underRoof} from '../crossing/land'
 import {trailSign} from '../crossing/sign'
 import {riverState,upland,type Region} from '../crossing/basin'
 import type {Quality,world} from '../world'
@@ -13,6 +13,11 @@ import {motions,placedRound} from './motion'
 import {approach,waterSite} from './approach'
 import {activities,type Choice} from './activities'
 import {canCook} from './sim'
+import {campOpen,maxDrops,offset,type Drop,type Camp} from './camp'
+import {pitches,lee,type Pitch,type Style} from './pitch'
+import {makePitch,putDown,campSites} from './fieldwork'
+import {campView} from './campView'
+import type {Stock} from './supplies'
 import type {Day} from './day'
 import type {Site,Stand,Position} from './sites'
 
@@ -33,22 +38,93 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   const {body,env,stores}=day
   const motion=motions(w.player)
   const room=interior()
-  const wild=resources(scene,navigation(w.circles,w.stones,w.lodge.obstacles).open,stores.records)
+  const land=navigation(w.circles,w.stones,w.lodge.obstacles)
+  const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records)
   trailSign(scene,23,floor(23,-2.1),-2.1)
   let remote:ReturnType<typeof crossingScene>|undefined
   function crossing(){return remote??=crossingScene(day,w)}
   function surface(){return day.inside?flat:day.away?riverFloor:floor}
-  function sitesHere(){return day.inside?room.sites:day.away?crossing().sites:outdoors}
-  let cache:'landing'|'fork'|undefined
+  function fixed(){return day.inside?room.sites:day.away?crossing().sites:outdoors}
+  let sites:Site[]=[]
+  const sitesHere=()=>sites
+  let cache:Stock|undefined,bed:Site|undefined
   let lastFord=''
   const outdoors=[...yard,...wild.sites]
   const nav=navigation([...w.circles,...wild.circles,{x:23,z:-2.1,r:.13}],w.stones,w.lodge.obstacles)
+  const field=campView()
+  let preview:Camp|undefined,revision=0
+  const clear=(x:number,z:number)=>campOpen(day.camps,day.region,x,z)
+  function open(x:number,z:number){
+    if(day.inside)return room.open(x,z)
+    return clear(x,z)&&(day.away?crossing().passable(x,z):nav.open(x,z))
+  }
+  function terrain(){
+    return {open,height:surface(),trees:day.away?crossing().trees:w.trees,sites:fixed()}
+  }
+  function scout(style:Style){return pitches(day,pos,terrain(),style)}
+  function showPitch(c?:Camp){
+    if(c===preview)return
+    preview=c;revision++;w.invalidate()
+  }
+  function makeCamp(){
+    if(day.inside)return message('Find open ground outdoors')
+    if(stores.pack.log)return message('Set down the log first')
+    if(!request&&!body.cause)events.open('camp')
+  }
+  function pitch(p:Pitch){
+    const choice=makePitch(day,p)
+    return start(choice,{...p.stand,id:'pitch',kind:'fire',stand:{...p.stand,yaw:p.camp.yaw+(p.camp.bed?pi:0)}})
+  }
+  function drop(item:Drop['item'],count:number):boolean{
+    if(day.inside)return false
+    if(day.drops.length>=maxDrops){message('Retrieve an earlier load first');return false}
+    const result=putDown(day,terrain(),{x:pos.x,z:pos.z,yaw:root.rotation.y},item,count)
+    if(!result){message('Find clear, dry ground to set down the load');return false}
+    return start(result.choice,result.site)
+  }
+  let fieldSites:Site[]=[],bearing=Infinity
+  const hearth=room.sites.find(s=>s.kind==='fire')!
+  function conditions(){
+    const fire=day.away?camp:day.inside?hearth:yard[2]
+    day.fireDistance=Math.hypot(pos.x-fire.x,pos.z-fire.z)
+    const previous=day.nearCamp
+    day.nearCamp=undefined
+    day.inBedroll=false
+    day.sheltered=day.away&&underRoof(pos.x,pos.z)
+    for(const s of fieldSites){
+      if(!s.camp)continue
+      if(s.kind==='fire'){
+        const d=Math.hypot(pos.x-s.x,pos.z-s.z)
+        if(d<5.1&&d<day.fireDistance){day.fireDistance=d;day.nearCamp=s.camp}
+      }else{
+        const {yaw}=s.camp,x=pos.x-s.x,z=pos.z-s.z
+        const side=Math.abs(x*Math.cos(yaw)-z*Math.sin(yaw)),front=x*Math.sin(yaw)+z*Math.cos(yaw)
+        if(side<1.15&&front>-.53&&front<.51){
+          day.inBedroll=true
+          day.sheltered=s.camp.cover
+        }
+      }
+    }
+    const c=day.nearCamp
+    if(!c)day.windbreak=0
+    else if(previous!==c||Math.abs(bearing-day.air.bearing)>3){
+      bearing=day.air.bearing
+      day.windbreak=lee(surface(),c,bearing)
+    }
+  }
+  function refreshSites(){
+    fieldSites=day.inside?[]:campSites(day)
+    sites=fieldSites.length?[...fixed(),...fieldSites]:fixed()
+    field.refresh(day,surface())
+    conditions()
+    w.invalidate()
+  }
   const round=placedRound()
   round.position.set(-.28,.433,-1.55);scene.add(round)
   let request:Choice|undefined,site:Site|undefined,route:Stand[]=[]
   let committed=false,elapsed=0,fraction=0
   let phase:'approach'|'prepare'|'work'|'rise'|'done'='done'
-  const events={open:(_screen:'sleep'|'chest')=>{},changed:()=>{}}
+  const events={open:(_screen:'sleep'|'chest'|'camp')=>{},changed:()=>{}}
   let coat=stores.equipped.coat
   const tools=activities(day,{
     harvest:site=>{(day.away?crossing().wild:wild).hit(site,root.rotation.y);w.invalidate()},
@@ -65,7 +141,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     motion.reset()
     day.inside=inside
     day.region=region
-    cache=undefined;lastFord=''
+    cache=bed=undefined;lastFord='';showPitch()
     day.sheltered=false;day.wading=0
     const {x,z}=point
     pos.set(x,surface()(x,z),z)
@@ -77,7 +153,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       region.wild.restore()
       region.conditions()
     }else (inside?room.scene:scene).add(root)
-    w.invalidate();reset()
+    refreshSites();reset()
     document.body.classList.toggle('indoors',inside)
     events.changed()
   }
@@ -85,13 +161,16 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const sites:Site[]=[]
     const score=(s:Site)=>{
       const dx=s.x-pos.x,dz=s.z-pos.z
-      return Math.hypot(dx,dz)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
+      // Beside the ring, favour the fire over the blanket behind us.
+      const tending=s.camp&&s.kind==='fire'&&s.stand&&Math.hypot(pos.x-s.stand.x,pos.z-s.stand.z)<.3
+      return Math.hypot(dx,dz)-(tending?.75:0)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
     }
     for(const s of sitesHere()){
       if(s.disabled||stores.pack.log&&s.kind!=='block')continue
       const r=s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
       if(Math.abs(s.x-pos.x)<r&&Math.hypot(s.x-pos.x,s.z-pos.z)<r)sites.push(s)
     }
+    if(stores.pack.log&&!sites.length)sites.push({kind:'haul',id:'carried',x:pos.x,z:pos.z})
     if(!day.inside&&!stores.pack.log){
       const water=day.away?crossing().water():waterSite(pos)
       if(water)sites.push(water)
@@ -100,10 +179,19 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   }
   function start(choice:Choice,target?:Site){
     if(body.cause||request||target?.disabled)return false
-    if(!target&&stores.pack.log){message('Place the log on the chopping block first');return false}
+    if(target?.id==='carried')return drop('log',1)
+    if(!target&&stores.pack.log){message('Set down the log first');return false}
     if(choice.reason){message(choice.reason);return false}
     if(target?.kind==='block')target={...target,stand:{x:-.28,z:-1.55+(stores.round?1.195:.70),yaw:pi}}
-    const path=target?approach(pos,target,day.inside?room.open:day.away?crossing().passable:nav.open):[]
+    if(choice.id==='hew'&&target?.stand){
+      const stand={...offset({...target,yaw:target.stand.yaw},0,-.854),yaw:target.stand.yaw}
+      if(!open(stand.x,stand.z)){
+        stand.yaw+=pi
+        Object.assign(stand,offset({...target,yaw:stand.yaw},0,-.854))
+      }
+      target={...target,stand}
+    }
+    const path=target?approach(pos,target,open):[]
     if(!path){message('Try approaching from another side');return false}
     request=choice;site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
     return true
@@ -113,12 +201,13 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const work=request
     const cooking=work.id==='boil'||work.id==='cook'
     if(cooking&&!canCook(day.fire)){cancel(true);message('The fire is too low');return}
-    if(work.minutes&&work.work==='labor'){
+    if(work.minutes&&work.work==='labor'&&!work.timed){
       const actual=day.advance(0,'labor',work.minutes)
       if(actual+.001<work.minutes){cancel(true);message(body.danger||'Interrupted');return}
     }
     committed=true
     const result=work.effect?.()
+    if(work.id==='pitch'||work.id==='drop'||site?.drop||site?.camp)refreshSites()
     if(result)message(result)
     events.changed()
   }
@@ -134,7 +223,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const choice=request!
     phase='work'
     if(choice.id==='travel')return
-    if(choice.id==='chest')cache=site?.id==='fork'||site?.id==='landing'?site.id:undefined
+    if(choice.id==='bed')bed=site
+    if(choice.id==='chest')cache=site?.camp?.stock??(site?.id==='fork'||site?.id==='landing'?day.reach[site.id]:undefined)
     if(!choice.clip){
       commit()
       request=site=undefined
@@ -144,14 +234,14 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const support=seat(choice)
     motion.start({
       action:support?'settled-'+support:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
-      onEvent:cue=>{
-        if(choice.cue===cue.name)commit()
+      onEvent:(cue,cycle)=>{
+        if(choice.cue===cue.name&&cycle+1===(choice.repeats??1))commit()
       },
       onComplete:()=>{
         if(!request)return
         if(!choice.cue)commit()
         phase='rise'
-        const rise=choice.id==='sleep'?(day.away?['leave-sit']:['rest-up','rest-stand']):support?['leave-'+support]:[]
+        const rise=choice.id==='sleep'?(!day.inside?['leave-sit']:['rest-up','rest-stand']):support?['leave-'+support]:[]
         sequence(rise,()=>{
           request=site=undefined;phase='done'
         })
@@ -176,7 +266,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
     phase='prepare'
     const task=request!
-    const preparation=task.id==='sleep'?(day.away?['rest-fire']:['rest-edge','rest-lower']):
+    const preparation=task.id==='sleep'?(!day.inside?['rest-fire']:['rest-edge','rest-lower']):
       task.id==='light'?['fire-tinder']:seat(task)?[task.clip!]:[]
     sequence(preparation,perform)
   }
@@ -189,8 +279,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const n=Math.ceil(dt*60)
     for(let i=0;i<n;i++){
       const dx=velocity.x*dt/n,dz=velocity.y*dt/n
-      if(day.away)crossing().move(dx,dz)
-      else if(!day.inside)nav.move(pos,dx,dz)
+      if(day.away)crossing().move(dx,dz,clear)
+      else if(!day.inside)nav.move(pos,dx,dz,clear)
       else {
         if(room.open(pos.x+dx,pos.z))pos.x+=dx
         if(room.open(pos.x,pos.z+dz))pos.z+=dz
@@ -211,15 +301,14 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       body.insulation=coat?.65:.17
     }
     w.player.bag.visible=!!stores.equipped.satchel
-    const fire=day.away?camp:day.inside?room.sites.find(s=>s.kind==='fire')!:yard[2]
-    day.fireDistance=Math.hypot(pos.x-fire.x,pos.z-fire.z)
+    conditions()
     const speed=Math.hypot(vx,vz),haul=stores.pack.log>0
     const current=phase==='work'?request:undefined
     const active=current?.work??(speed>.1?(haul?'heavy':speed>2.5?'run':'walk'):'idle')
     // A long activity reaches its full clock cost at its completion cue.
     // Partial work spends only time actually endured, never the output.
-    if(current?.minutes&&active!=='labor'&&!committed){
-      const horizon=current.id==='cook'?.64:current.id==='boil'?.79:1
+    if(current?.minutes&&(active!=='labor'||current.timed)&&!committed){
+      const horizon=current.id==='cook'?.64:current.id==='boil'?.79:current.id==='hew'?(3+.578)/4:1
       const travel=current.id==='travel'
       const next=Math.min(1,travel?fraction+dt/3.6:(motion.progress+dt*motion.rate)/horizon)
       const cost=Math.max(0,(next-fraction)*current.minutes)
@@ -227,7 +316,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       // it forward. Never suppress injury or move a dead traveller home.
       const riskHome=travel&&current.riskHome&&day.away&&site?.id==='return'
       const cooking=current.id==='cook'||current.id==='boil'?current.id:undefined
-      const actual=day.advance(dt,active,cost,riskHome?'return':cooking)
+      const actual=day.advance(dt,active,cost,riskHome?'return':cooking,travel)
       fraction=next
       const tooLow=cooking&&!canCook(day.fire)
       if(actual+.0001<cost||tooLow||body.cause||travel&&!riskHome&&body.danger){
@@ -241,19 +330,29 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(body.cause){cancel(true);return}
     motion.update(dt,vx,vz,surface(),body,day.air,day.inside,haul?'log':stores.equipped.axe?'axe':stores.pack.wood>=4?'firewood':undefined)
     if(request)elapsed+=dt
+    const slope=request?.id==='sleep'&&phase==='work'&&site?.camp&&site.stand
+    if(slope){
+      const back=offset(slope,0,-.86),front=offset(slope,0,.86),h=surface()
+      root.rotation.order='YXZ'
+      root.rotation.x=Math.atan2(h(back.x,back.z)-h(front.x,front.z),1.72)
+    }else root.rotation.x=0
   }
   function draw(t:number,camera:T.OrthographicCamera,center:T.Vector3,q:Quality){
+    const held=phase==='work'&&request?.id!=='hew'?site:undefined
+    if(!day.inside)field.draw(day,day.away?crossing().scene:scene,center,t,surface(),preview,held?.drop)
     if(day.away){
       upland(env,day.upstream)
-      crossing().render(t,camera,center,q,phase==='work'?site:undefined)
+      crossing().render(t,camera,center,q,held)
     }else if(day.inside)room.render(t,env,body.hearth,stores.chest.wood,stores.provisions)
     else {
       round.visible=stores.round&&!(request?.id==='split'&&phase==='work')
-      wild.update(t,env,pos,phase==='work'&&(site?.kind==='log'||site?.kind==='branches')?site:undefined,camera)
+      wild.update(t,env,pos,held?.kind==='log'||held?.kind==='branches'?held:undefined,camera)
     }
   }
-  return {room,nav,crossing,events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
-    get container(){return day.away&&cache?day.reach[cache]:stores.chest},
+  sites=outdoors
+  return {room,nav,crossing,makeCamp,drop,scout,pitch,showPitch,
+    get preview(){return preview},get revision(){return revision},get sleepingSite(){return bed},events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
+    get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},
     get progress(){return phase==='rise'?1:phase==='work'?request?.id==='travel'?fraction:motion.progress:0},
     get elapsed(){return elapsed}, get sites(){return sitesHere()}}

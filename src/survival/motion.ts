@@ -41,6 +41,34 @@ clips.push({...stack,id:'take-firewood',name:'Retrieve firewood',
   events:[{name:'Take',at:.31}],breaks:[.03,.29,.91],
   sample(p,t,request){stack.sample!(p,1-t,request)}})
 
+// The same contacts in reverse bring the load down from the shoulder.
+// The ground owns the object again only after the release cue.
+const lift=clips.find(c=>c.id==='lift-log')!,sticks=clips.find(c=>c.id==='pick-branches')!
+clips.push({...lift,id:'lower-log',events:[{at:.57,name:'Release'}],
+  sample(p,t,r){lift.sample!(p,1-t,r);shoulder(p,1-t)}})
+clips.push({...sticks,id:'lower-sticks',events:[{at:.63,name:'Release'}],
+  sample(p,t,r){sticks.sample!(p,1-t,r)}})
+for(const lower of [false,true]){
+  clips.push({...lift,id:lower?'lower-wood':'lift-wood',events:[{at:lower?.57:.43,name:lower?'Release':'Take'}],
+    sample(p,t,r){
+      lift.sample!(p,lower?1-t:t,r)
+      const wood=p.props[0]
+      wood.id='wood-armful'
+      wood.pos[1]-=.05
+      wood.r=[-.226,0,-.12];wood.l=[.226,0,-.12]
+    }})
+}
+// Set the pegs and draw the line taut, or reverse the work to strike camp.
+clips.push({id:'camp-lash',name:'Make camp',category:'Rest',stance:'kneel',duration:3.7,
+  sample(p,t){
+    const pull=ease((t-.39)/.24)-ease((t-.7)/.26)
+    const lean=ease(t/.22)-ease((t-.69)/.31)
+    p.body=[.26+lean*.64-pull*.43,.13*lean-.39*pull,-.1*pull]
+    p.head=[.32-lean*.15,.08,.04]
+    p.right=keys(t,[0,[-.27,.59,.31]],[.23,[-.18,.125,.57]],[.4,[.06,.137,.56]],
+      [.64,[-.36,.56,.32]],[.86,[-.17,.24,.54]],[1,[-.27,.59,.31]])
+    p.left=keys(t,[0,[.21,.595,.35]],[.22,[.22,.196,.61]],[.64,[.13,.205,.55]],[1,[.21,.595,.35]])
+  }})
 const scenery=new Set(['bed','bench','bedroll','rest-wool','rest-pillow','camp','fire-lick','fire-brand',
   'wood-block','wood-rick','felledBlock','brushLimb','hemlock','notch','shallows','foragePatch',
   'forageEarth','forageBramble','forageBough','forageLimb','forageRows','cookTable'])
@@ -84,6 +112,7 @@ function liveProps(p:Pose,t:number,clip:string){
   let n=0
   for(const item of p.props){
     const {id,key}=item
+    if((clip==='lower-log'||clip==='lower-wood')&&t>=.57||clip==='lower-sticks'&&t>=.63)continue
     if(scenery.has(id)||key.startsWith('camp-spark'))continue
     if(id==='wood-billet'&&(clip==='take-firewood'?t<.31:t>=.69))continue
     if(id==='roundWood'&&t>=.578)continue
@@ -210,12 +239,13 @@ export function motions(player:Rig){
       const t=director.time/director.clip.duration
       liveProps(p,t,director.clip.id)
       // Match the slope of the felled timber until its weight leaves the ground.
-      if(director.clip.id==='lift-log'&&t<.72){
+      const liftTime=director.clip.id==='lower-log'?1-t:t
+      if((director.clip.id==='lift-log'||director.clip.id==='lower-log'&&t<.57)&&liftTime<.72){
         const log=p.props.find(v=>v.id==='wood-log')!
         const {position,rotation}=player.root
         const x=Math.cos(rotation.y),z=Math.sin(rotation.y)
         const cx=position.x+z*.48,cz=position.z+x*.48
-        const contact=1-ease((t-.43)/.29)
+        const contact=1-ease((liftTime-.43)/.29)
         log.pos[1]+=contact*(ground(cx,cz)-position.y)
         log.rot[2]+=contact*Math.atan2(ground(cx+.7*x,cz-.7*z)-ground(cx-.7*x,cz+.7*z),1.4)
         grips(p)

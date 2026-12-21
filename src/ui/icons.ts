@@ -5,6 +5,8 @@ const pen=(d:string,width=2)=>`<path stroke="currentColor" fill="none" stroke-wi
 const spark=(x:number,y:number,r:number)=>ink(`M${x} ${y-r}q0 ${r} ${r} ${r}q-${r} 0 -${r} ${r}q0 -${r} -${r} -${r}q${r} 0 ${r} -${r}Z`)
 
 const glyphs:Record<string,string>={
+  tent:ink('M1 26L10 6L22 9L30 24L19 27L10 11L4 26ZM13 9L21 11L26 21L23 19L19 12Z')+
+    pen('M3 26L19 27M10 4V25M22 7V10M1 24L5 24M27 23L31 23',1.7),
   trail:ink('M14 3L18 2V30H14ZM3 7H24L30 11L24 15H3ZM5 18H13V24H5L1 21ZM19 18H27V24H19Z')+pen('M10 30L22 29'),
   health:ink('M16 29C13 25 2 19 2 12A7.6 7.6 0 0 1 16 8A7.6 7.6 0 0 1 30 12C30 19 19 25 16 29ZM5 13Q7 8 12 7Q4 6 5 13Z'),
   hunger:ink('M10 20Q7 17 11 12C14 9 12 3 21 2C28 1 32 10 28 16C25 20 21 18 18 21Q14 24 11 21ZM8 20L11 23L8 26C10 30 4 32 4 28C0 29 0 22 5 24ZM14 13Q17 5 23 5Q16 3 14 13ZM18 18Q27 16 27 10Q25 15 18 18Z'),

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {air,cutaway} from '../air'
 import {weather} from '../weather'
 import type {Quality,world} from '../world'
+import {campOpen} from '../survival/camp'
 import {resources} from '../survival/resources'
 import type {Site} from '../survival/sites'
 import type {Day} from '../survival/day'
@@ -49,7 +50,14 @@ export function crossingScene(day:Day,w:ReturnType<typeof world>){
     }
     return true
   }
-  const wild=resources(scene,passable,day.stores.records,patches.map(([k,x,z,id])=>[k,id,x,z,id*.92]),floor)
+  // Individual snags outside the sightlines of the ford, trail and
+  // lean-to. Serials share the home harvest ledger across both regions.
+  const wild=resources(scene,(x,z)=>passable(x,z)&&campOpen(day.camps,'crossing',x,z),day.stores.records,[
+    ...patches.map(([k,x,z,id])=>[k,id,x,z,id*.92] as const),
+    ['tree',1100,-21,-.25,.66],['tree',1101,-7.25,-20.25,2.43],
+    ['tree',1102,16.5,-2.75,3.87],['tree',1103,19,-13,4.12]
+  ],floor)
+  solids.push(...wild.circles)
   const sites=[...fixtures,...wild.sites]
   function water():Site|undefined{
     const a=Math.abs(p.x),s=Math.sign(p.x)||1
@@ -57,11 +65,11 @@ export function crossingScene(day:Day,w:ReturnType<typeof world>){
     const x=day.reach.level>=floodsAt?3.86:3.23+.72*day.reach.level
     return {id:'ford',kind:'water',x:s*(x-.48),z:fordZ,stand:{x:s*x,z:fordZ,yaw:-s*Math.PI/2}}
   }
-  function move(dx:number,dz:number){
+  function move(dx:number,dz:number,clear?:(x:number,z:number)=>boolean){
     if(!dx&&!dz)return
     // A rising river must never trap someone mid-wade. Even after a
     // reload, a step back towards the nearer bank is always permitted.
-    const step=(x:number,z:number)=>passable(x,z,day.reach.level,
+    const step=(x:number,z:number)=>(!clear||clear(x,z))&&passable(x,z,day.reach.level,
       inFord(p.x,p.z)&&Math.abs(x)>=Math.abs(p.x)&&x*p.x>=0)
     if(step(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
     else if(step(p.x+dx,p.z))p.x+=dx
@@ -80,8 +88,8 @@ export function crossingScene(day:Day,w:ReturnType<typeof world>){
     forest.render(t,e,camera,p,q)
     river(t,e,day.reach.level,p)
     sky(t,center,e)
-    rain(t,e,player,camera,center,q)
+    rain(t,e,player,camera,center,q,day.camps,day.nearCamp)
     wild.update(t,e,p,held,camera)
   }
-  return {scene,wild,render,move,passable,sites,water,conditions}
+  return {scene,wild,trees:forest.trees,render,move,passable,sites,water,conditions}
 }

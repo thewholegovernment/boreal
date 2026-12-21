@@ -7,11 +7,12 @@ import {readFileSync} from 'node:fs'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {Day} from './src/survival/day'
+    export {emptyStock} from './src/survival/supplies'
     export {journal} from './src/survival/save'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
 globalThis.location={search:'?test&survival'}
-const {Day,journal}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Day,emptyStock,journal}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const records=new Map()
 const key='boreal.survival.test'
 globalThis.localStorage={
@@ -118,15 +119,20 @@ for(const value of ['{','{}','{"version":2}',JSON.stringify(broken),JSON.stringi
   window.dispatchEvent(new Event('pagehide'))
   assert.equal(records.get(key),value)
 }
+function addKitToExpected(stores){
+  Object.assign(stores.pack,{bedroll:0,canvas:0})
+  Object.assign(stores.chest,{bedroll:1,canvas:1})
+  return stores
+}
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
 const migrated=boot()
 assert.ok(migrated.j.resume(),migrated.j.error)
 assert.equal(records.get(key+'.v1'),original)
 const updated=JSON.parse(records.get(key))
-assert.equal(updated.version,2)
+assert.equal(updated.version,3)
 assert.equal(updated.position.region,'home')
-assert.deepEqual(updated.stores,JSON.parse(original).stores)
+assert.deepEqual(updated.stores,addKitToExpected(JSON.parse(original).stores))
 assert.deepEqual(updated.body,JSON.parse(original).body)
 migrated.d.region='crossing'
 migrated.d.inside=false
@@ -143,16 +149,109 @@ const badCache=JSON.parse(records.get(key))
 badCache.reach.fork.axe=1
 records.set(key,JSON.stringify(badCache))
 assert(!boot().j.resume())
+// A real v2 snapshot from 420cb3a. The hatchet is at the landing and
+// cooking supplies are in the fork cache. Repeated loads add no more kit.
+const previous=readFileSync(new URL('fixtures/high-water-v2.json',import.meta.url),'utf8')
+records.set(key,previous)
+const high=boot()
+assert.equal(high.j.description,'Day 1 · 09:45 · High Water')
+assert.equal(records.get(key),previous,'Reading the title must not migrate')
+assert(high.j.resume(),high.j.error)
+assert.equal(records.get(key+'.v2'),previous)
+assert.equal(records.get(key+'.v1'),original)
+const expected=JSON.parse(previous)
+addKitToExpected(expected.stores)
+for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
+assert.deepEqual(JSON.parse(records.get(key)),{...expected,version:3,camps:[],drops:[]})
+const h=high.d
+h.stores.takeCampKit()
+h.stores.pack.bedroll=h.stores.pack.canvas=0
+const camp={id:1,region:'crossing',x:-16,z:2.6,yaw:.25,bed:true,cover:true,ring:true,
+  fire:{fuel:170,embers:1,intensity:.5},stock:emptyStock()}
+const ring={...camp,id:2,region:'home',x:-23,bed:false,cover:false,
+  fire:{fuel:62,embers:1,intensity:.39},stock:emptyStock()}
+h.camps.push(camp,ring)
+h.stores.transfer('pot',1,true,camp.stock,true)
+h.stores.transfer('dried',2,true,ring.stock,true)
+assert(h.storage.includes(camp.stock))
+h.drops.push({id:1,region:'crossing',x:-12,z:8,yaw:1,item:'log',count:1},
+             {id:2,region:'home',x:10,z:-11,yaw:-1,item:'wood',count:4})
+Object.assign(h.stores.records,{'tree-1100':4,'tree-1100-yaw':.47,'tree-1100-side':-1,'tree-1100-a':1,'tree-1100-b':1})
+h.stores.pack.log=1
+const elapsed=h.advance(0,'idle',30)
+assert.equal(elapsed,30)
+assert(camp.fire.fuel<170&&ring.fire.fuel<62)
+assert(high.j.save(),high.j.error)
+const withCamp=records.get(key)
+const recovered=boot()
+assert(recovered.j.resume(),recovered.j.error)
+assert.deepEqual(recovered.d.drops,h.drops)
+assert.deepEqual(recovered.d.camps,h.camps)
+assert.deepEqual(recovered.d.stores,h.stores)
+assert.equal(recovered.d.body.minutes,h.body.minutes)
+assert.equal(recovered.d.camps[0].stock.pot,1)
+assert.equal(recovered.d.stores.pack.pot,0)
+assert.equal(recovered.d.camps[1].stock.dried,2)
+assert.equal(recovered.d.stores.chest.bedroll,0)
+assert.equal(recovered.d.stores.chest.canvas,0)
+assert.equal(records.get(key+'.v2'),previous)
+recovered.d.stores.pack.canvas=1
+assert(!recovered.j.save(),'A duplicate must not overwrite a good save')
+assert.equal(records.get(key),withCamp)
+recovered.d.nearCamp=recovered.d.camps[0]
+assert(recovered.j.begin())
+assert.equal(recovered.d.nearCamp,undefined)
+assert.deepEqual(recovered.d.camps,[])
+assert.deepEqual(recovered.d.drops,[])
+assert.equal(recovered.d.stores.chest.canvas,1)
+
+for(const corrupt of [
+  p=>p.camps.push(p.camps[1]),
+  p=>p.camps[1].fire.fuel=-1,
+  p=>p.camps[1].fire.intensity=2,
+  p=>p.camps[1].stock.knife=1,
+  p=>p.camps[1].stock.bread=1.5,
+  p=>p.camps[0].ring=false,
+  p=>p.camps[0].z=99,
+  p=>p.camps[0].cover=false,
+  p=>p.camps[0].bed=false,
+  p=>p.reach.landing.bedroll=1,
+  p=>p.drops[0].item='hatchet',
+  p=>p.drops[0].count=2,
+  p=>p.drops[1].count=0,
+  p=>p.drops[1].id=1,
+  p=>p.drops[1].region='missing',
+  p=>p.drops=Array.from({length:49},(_,i)=>({...p.drops[0],id:i+1}))
+]){
+  const invalid=JSON.parse(withCamp)
+  corrupt(invalid)
+  const raw=JSON.stringify(invalid)
+  records.set(key,raw)
+  const failed=boot()
+  assert(!failed.j.resume(),String(corrupt))
+  assert.equal(failed.restored,0)
+  assert.equal(records.get(key),raw)
+}
+const oldLog=JSON.parse(previous)
+oldLog.stores.pack.log=1
+records.set(key,JSON.stringify(oldLog))
+assert(!boot().j.resume(),'v2 could not carry logs away from the cabin woods')
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
 localStorage.setItem=()=>{throw Error('quota')}
 assert(!full.j.resume())
 assert.equal(records.get(key),original)
+records.set(key,previous)
+const almostFull=boot()
+localStorage.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v)}
+assert(!almostFull.j.resume())
+assert.equal(records.get(key),previous)
+assert.equal(almostFull.restored,0)
 localStorage.setItem=write
 localStorage.getItem=()=>{throw Error()}
 const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('Versioned save, overwrite backup, autosave, reload, death protection and invalid storage passed')
+console.log('v1 and v2 migration, gear conservation, camp and drop reload, remote fires, backups and invalid storage passed')

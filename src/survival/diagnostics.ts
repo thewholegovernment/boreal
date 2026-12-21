@@ -23,7 +23,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       <label>River level<input type="range" id="sim-level" min="0" max="1" step="0.01"><output></output></label>
       <small id="testRiver"></small>
       <div class="row"><select id="spawnItem" aria-label="Spawn item"></select><button id="spawn">Add one</button></div>
-      <div class="row"><select id="fireTest" aria-label="Fire"><option value="hearth">Hearth</option><option value="camp">Campfire</option><option value="shelter">Shelter</option></select>
+      <div class="row"><select id="fireTest" aria-label="Fire"><option value="hearth">Hearth</option><option value="camp">Campfire</option><option value="shelter">Shelter</option><option value="field">Nearby fire ring</option></select>
         <select id="testFlame" aria-label="Fire state">
           <option value="0">Out</option><option value="1">Embers</option><option value="2">Kindling</option>
           <option value="3">Burning</option><option value="4">Full</option>
@@ -55,6 +55,11 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Hearth':()=>indoor('fire'),
     'Bed':()=>indoor('bed'),
     'Chest':()=>indoor('chest'),
+    'Fen clearing':()=>play.relocate(false,{x:-52,z:31}),
+    'My bedroll':()=>{
+      const bed=day.camps.find(c=>c.bed)
+      if(bed)play.relocate(false,bed,bed.yaw,bed.region)
+    },
     'Home trail sign':()=>play.relocate(false,homeTrail,homeTrail.yaw),
     'Fork':()=>play.relocate(false,{x:-11.7,z:fordZ},Math.PI,'crossing'),
     'Ford':()=>play.relocate(false,{x:-4.4,z:fordZ},Math.PI/2,'crossing'),
@@ -66,8 +71,9 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     const p=play.room.sites.find(s=>s.id===id)!.stand!
     play.relocate(true,p,p.yaw)
   }
-  function setFire(key:'hearth'|'camp'|'shelter',state:number){
-    const f=key==='shelter'?day.reach.fire:body[key]
+  function setFire(key:'hearth'|'camp'|'shelter'|'field',state:number){
+    const f=key==='field'?day.nearCamp?.fire:key==='shelter'?day.reach.fire:body[key]
+    if(!f)return
     extinguish(f)
     if(state===1)f.embers=.8
     if(state>=2)ignite(f)
@@ -111,18 +117,20 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   }
   $('relocateTest').onclick=()=>{
     const place=field('locationTest').value
-    if(stores.pack.log&&place!=='Chopping block')return result('Travel to the chopping block with the log.')
+    if(stores.pack.log&&(day.away||place!=='Chopping block'))return result('Set down the log before travel.')
+    if(place==='My bedroll'&&!day.camps.some(c=>c.bed))return result('The bedroll is packed.')
     destinations[place]()
     result('At '+place)
   }
   $('spawn').onclick=()=>{
     const key=field('spawnItem').value as Item
     if(key==='log'&&stores.round)return result('Split the log on the block first.')
-    if(key==='log'&&(day.inside||day.away))return result('Spawn logs outdoors in the home woods.')
-    if(stores.canEquip(key)&&stores.pack[key])return result('Already in the pack.')
+    if(key==='log'&&day.inside)return result('Spawn logs outdoors.')
+    if(stores.unique(key)&&stores.pack[key])return result('Already in the pack.')
     if(!stores.room(key))return result('No room in the pack.')
+    const stored=stores.unique(key)&&day.storage.find(stock=>stock[key]>0)
+    if(!stored&&(key==='bedroll'||key==='canvas'))return result('Pack up your camp to recover this gear.')
     play.cancel(true)
-    const stored=stores.canEquip(key)&&day.storage.find(stock=>stock[key]>0)
     if(stored)return result(stores.transfer(key,1,false,stored))
     stores.pack[key]++
     result(items[key].name+' × '+stores.pack[key]+' in pack')
@@ -130,7 +138,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('applyFire').onclick=()=>{
     play.cancel(true)
     const key=field('fireTest').value
-    setFire(key==='shelter'||key==='hearth'?key:'camp',Number(field('testFlame').value))
+    if(key==='field'&&!day.nearCamp)return result('Move closer to a fire ring.')
+    setFire(key==='shelter'||key==='hearth'||key==='field'?key:'camp',Number(field('testFlame').value))
     result('Fire updated.')
   }
   $('restoreWild').onclick=()=>{
@@ -173,6 +182,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       [body.thermal,body.danger].filter(Boolean).join(' · '),
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
       'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
+      'Field camps '+day.camps.length+' · Dropped loads '+day.drops.length+(day.nearCamp?' · Ring '+Math.ceil(day.nearCamp.fire.fuel)+' min':''),
       'Load '+stores.weight+' / '+stores.capacity+' kg',
       'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel)+' · Shelter '+Math.ceil(day.reach.fire.fuel),
       (day.away?'Crossing':day.inside?'Cabin':'Woods')+' · '+x.toFixed(2)+', '+z.toFixed(2)+' · '+Math.floor(body.minutes)+' min survived'

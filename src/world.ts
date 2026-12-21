@@ -66,8 +66,8 @@ export function world(scene:T.Scene,survival=false){
     meadow(t,q,e)
     earth.update(e)
     stone(e)
-    precipitation(t,e,player.root,camera,center,q)
+    precipitation(t,e,player.root,camera,center,q,day?.camps,day?.nearCamp)
     flow(t,e)
   }
-  return {light,invalidate:light.invalidate,shadows:light.shadows,player,wood,lodge,circles,stones,render}
+  return {light,invalidate:light.invalidate,shadows:light.shadows,player,wood,lodge,circles,stones,trees,render}
 }

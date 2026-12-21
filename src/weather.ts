@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Environment} from './environment'
 import type {Quality} from './world'
+import {ringAt,type Camp} from './survival/camp'
 import {bank, floor, onBridge, rng, smooth} from './land'
 
 const plane=new T.PlaneGeometry(1,1)
@@ -19,11 +20,12 @@ function batch(scene:T.Scene,material:T.ShaderMaterial,order:number){
 // Frame the air in world space. The edges of the volume wrap out of sight.
 // Integrating the horizontal drift separately prevents abrupt changes of
 // wind from teleporting the whole field of rain or snow.
-function precipitation(scene:T.Scene,flakes:boolean,remote:boolean){
+function precipitation(scene:T.Scene,flakes:boolean,remote:boolean,height:typeof floor){
   const capacity=flakes?12500:8100
   const rand=rng(flakes?81422:71803)
   const seeds=new T.InstancedBufferAttribute(Float32Array.from({length:capacity*4},rand),4)
   const u={
+    fly:{value:new T.Vector3()},direction:{value:new T.Vector2()},ring:{value:new T.Vector4()},
     clock:{value:0}, origin:{value:new T.Vector3()}, drift:{value:new T.Vector2()},
     breeze:{value:new T.Vector2()}, daylight:{value:0}, moon:{value:0}, flash:{value:0},
     strength:{value:0}, storm:{value:0}, scale:{value:0}, subject:{value:new T.Vector3()}
@@ -33,7 +35,9 @@ function precipitation(scene:T.Scene,flakes:boolean,remote:boolean){
     defines:{FLAKE:flakes?1:0,UPLAND:remote?1:0},
     vertexShader:/* glsl */`
       attribute vec4 seed;
-      uniform vec3 origin,subject;
+      uniform vec3 origin,subject,fly;
+      uniform vec2 direction;
+      uniform vec4 ring;
       uniform vec2 drift,breeze;
       uniform float clock,daylight,moon,flash,strength,storm,scale;
       varying vec2 uvDrop;
@@ -81,6 +85,13 @@ function precipitation(scene:T.Scene,flakes:boolean,remote:boolean){
         float lamp=1.-smoothstep(.5,3.6,distance(p,vec3(-3.1,2.,-1.)));
         float warm=(fire+lamp)*(.98-.6*daylight);
         #endif
+        // There is only one canvas fly. Keep precipitation in front of
+        // the tent and clip flakes or drops below its sloping roof.
+        vec3 local=p-fly;
+        float front=dot(direction,local.xz);
+        float side=dot(vec2(direction.y,-direction.x),local.xz);
+        if(local.y<1.97+.44*front && abs(side)<1.34 && front> -1.08 && front<.19)alpha=0.;
+        warm=max(warm,ring.w*(1.-smoothstep(.5,3.3,distance(p,ring.xyz)))*(.98-.6*daylight));
         vec3 bright=mix(vec3(.15,.23,.34)+moon*.055,vec3(.84,.93,1.),daylight);
         bright=mix(bright,vec3(1.15,.61,.21),warm)+flash*.92;
         tint=vec4(bright,alpha*strength);
@@ -101,10 +112,18 @@ function precipitation(scene:T.Scene,flakes:boolean,remote:boolean){
       }`
   }),8)
   mesh.geometry.setAttribute('seed',seeds)
-  return (t:number,dt:number,e:Environment,player:T.Vector3,camera:T.OrthographicCamera,center:T.Vector3,q:Quality)=>{
+  return (t:number,dt:number,e:Environment,player:T.Vector3,camera:T.OrthographicCamera,center:T.Vector3,q:Quality,fly?:Camp,fire?:Camp)=>{
     const amount=flakes?e.snowfall:e.rain
     mesh.visible=amount>.006
     if(!mesh.visible)return
+    if(fly){
+      u.fly.value.set(fly.x,height(fly.x,fly.z),fly.z)
+      u.direction.value.set(Math.sin(fly.yaw),Math.cos(fly.yaw))
+    }else u.fly.value.y=-200
+    if(fire?.fire.intensity){
+      const p=ringAt(fire)
+      u.ring.value.set(p.x,height(p.x,p.z)+.71,p.z,fire.fire.intensity)
+    }else u.ring.value.w=0
     const storm=smooth(.47,1,e.wind)*smooth(.35,.94,amount)
     const gust=(flakes?6.2+8*storm:10.3)*(1+.09*Math.sin(t*1.78)+.08*Math.sin(t*.69))
     u.breeze.value.set(e.windX*gust,e.windZ*gust)
@@ -308,16 +327,17 @@ function vapour(scene:T.Scene,floor:typeof homeLand.floor){
 const homeLand={floor,bank,onBridge}
 type WeatherLand=typeof homeLand
 export function weather(scene:T.Scene,land=homeLand){
-  const rain=precipitation(scene,false,land!==homeLand)
-  const snow=precipitation(scene,true,land!==homeLand)
+  const rain=precipitation(scene,false,land!==homeLand,land.floor)
+  const snow=precipitation(scene,true,land!==homeLand,land.floor)
   const mist=vapour(scene,land.floor)
   const footprints=tracks(scene,land)
   let previous=0
-  return (t:number,e:Environment,player:T.Group,camera:T.OrthographicCamera,center:T.Vector3,q:Quality)=>{
+  return (t:number,e:Environment,player:T.Group,camera:T.OrthographicCamera,center:T.Vector3,q:Quality,camps?:Camp[],fire?:Camp)=>{
     const dt=Math.max(0,Math.min(.24,t-previous))
     previous=t
-    rain(t,dt,e,player.position,camera,center,q)
-    snow(t,dt,e,player.position,camera,center,q)
+    const fly=camps?.find(c=>c.cover&&c.region===(land===homeLand?'home':'crossing'))
+    rain(t,dt,e,player.position,camera,center,q,fly,fire)
+    snow(t,dt,e,player.position,camera,center,q,fly,fire)
     mist(t,dt,e,player,center,q)
     footprints(dt,e,player)
   }

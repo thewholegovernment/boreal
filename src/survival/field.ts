@@ -5,6 +5,7 @@ import type {Journal} from './save'
 import {hud} from '../ui/hud'
 import {book} from '../ui/book'
 import {menu,type Screen} from '../ui/menus'
+import {camping} from '../ui/camping'
 import {context} from '../ui/context'
 
 export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>void){
@@ -23,6 +24,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   const prompt=context(day,play,()=>open('action'),close)
   main.append(el)
   function close(){
+    play.showPitch()
     show()
     history.length=0
     title=false;screen=undefined;el.hidden=true
@@ -67,10 +69,11 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     el.hidden=false;el.dataset.screen=next
     el.setAttribute('aria-label',next)
     if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)
+    else if(next==='camp')camping(el,day,play,close)
     else if(next==='action')prompt.list(el)
     else menu(el,next,day,saves,{open,close,back,submit,sleep:n=>{
       if(body.danger)return message(body.danger)
-      close();play.start(play.tools.sleep(n),play.sites.find(t=>t.kind==='bed'))
+      close();play.start(play.tools.sleep(n),play.sleepingSite??play.sites.find(t=>t.kind==='bed'))
     }})
   }
   play.events.open=open
@@ -83,8 +86,12 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     if(screen){
       e.stopImmediatePropagation()
       if(e.repeat)return
-      if(e.code==='Escape'||(e.code==='KeyI'&&screen==='satchel')||(e.code==='KeyC'&&screen==='status'))back()
-      else if(screen==='action'&&/^Digit[1-9]$/.test(e.code))el.querySelectorAll<HTMLButtonElement>('.pick')[+e.key-1]?.click()
+      if(e.code==='Escape'||(e.code==='KeyB'&&screen==='camp')||(e.code==='KeyI'&&screen==='satchel')||(e.code==='KeyC'&&screen==='status'))back()
+      else if(screen==='camp'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){
+        el.querySelector<HTMLButtonElement>(e.code==='ArrowLeft'?'[data-prev]':'[data-next]')?.click()
+        e.preventDefault()
+      }
+      else if((screen==='action'||screen==='camp')&&/^Digit[1-9]$/.test(e.code))el.querySelectorAll<HTMLButtonElement>('.pick')[+e.key-1]?.click()
       else if(e.code==='ArrowDown'||e.code==='ArrowUp'){
         const all=Array.from(el.querySelectorAll<HTMLButtonElement>('button:not([disabled])'))
         const i=all.indexOf(document.activeElement as HTMLButtonElement)
@@ -96,13 +103,18 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       }
       return
     }
+    if(e.code==='KeyB'&&!field('free').checked&&!document.body.classList.contains('clean')){
+      e.stopImmediatePropagation()
+      if(!e.repeat)play.makeCamp()
+      return
+    }
     const next=({KeyI:'satchel',KeyC:'status',Escape:'pause'} as Record<string,Screen>)[e.code]
     if(next&&!document.body.classList.contains('clean')){
       e.stopImmediatePropagation()
       if(!e.repeat)open(next)
     }
   },true)
-  el.addEventListener('click',e=>{if(e.target===el&&screen==='action')close()})
+  el.addEventListener('click',e=>{if(e.target===el&&(screen==='action'||screen==='camp'))close()})
   let lastAlert='',lastWet=false,weak=false,error=''
   return {
     get paused(){return !!screen},get title(){return title},get screen(){return screen},

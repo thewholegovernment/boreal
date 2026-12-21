@@ -28,6 +28,7 @@ jobs:
           node tests/save.mjs
           node tests/identity.mjs
           node tests/catchment.mjs
+          node tests/camp-weather.mjs
       - name: Verify animation poses, handoffs and catalog
         run: |
           node tests/director.mjs
@@ -76,3 +77,4 @@ jobs:
           node tests/survival.mjs
           node tests/crossing-walk.mjs
           node tests/crossing-camp.mjs
+          node tests/camping.mjs

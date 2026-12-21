@@ -5,7 +5,7 @@ import type {Journal} from '../survival/save'
 import './menus.css'
 
 export type Menu='title'|'new'|'pause'|'settings'|'guide'|'sleep'|'death'
-export type Screen=Menu|'satchel'|'status'|'chest'|'action'
+export type Screen=Menu|'satchel'|'status'|'chest'|'action'|'camp'
 export const clock=(h:number)=>{
   const m=Math.round(h*60)%1440
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
@@ -86,6 +86,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Supplies', 'Open the satchel to eat, drink or equip gear. Tap the condition rings to check your health.'+(mobile?'':' Use I for the satchel and C for condition.')],
       ['Water & food','Follow the path east. Step off the bridge approach and down to the bank to fill the canteen. Boil water and roast venison over a flame.'],
       ['Firewood','Gather loose sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, shoulder one log and split it at the block by the cabin.'],
+      ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. At the fork, follow the rising trail for the bridge or the low trail for the ford.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']
     ]
@@ -116,10 +117,10 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     choice('Toggle fullscreen',()=>$('full').click())
     back()
   }else if(screen==='sleep'){
-    title((day.away?'Trail shelter':'Cabin')+'  ·  '+clock(day.env.hour),'Sleep')
+    title((day.inBedroll?day.sheltered?'Canvas shelter':'Open bedroll':day.away?'Trail shelter':'Cabin')+'  ·  '+clock(day.env.hour),'Sleep')
     const {fuel}=day.fire
-    const warmth=day.away?Math.round(day.air.temperature)+'°C outside':Math.round(day.body.indoorTemp)+'°C indoors'
-    paragraph((day.away?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth)
+    const warmth=!day.inside?Math.round(day.air.temperature)+'°C outside':Math.round(day.body.indoorTemp)+'°C indoors'
+    paragraph((!day.inside?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth)
     let hours=8
     const control=document.createElement('div')
     control.className='rest-hours'

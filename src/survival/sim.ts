@@ -1,9 +1,14 @@
 import {runoff,upland,type Reach} from '../crossing/basin'
 import type {Environment} from '../environment'
+import type {Camp} from './camp'
 import {clamp,mix,smooth} from '../climate'
 
 export type Work='idle'|'walk'|'run'|'heavy'|'labor'|'warm'|'rest'|'sleep'
 export interface Context {
+  camps?:readonly Camp[]
+  nearCamp?:Camp
+  inBedroll?:boolean
+  windbreak?:number
   basin?:Reach
   local?:Environment
   away?:boolean
@@ -55,6 +60,13 @@ export function extinguish(f:Fire){
 }
 export const canCook=(f:Fire)=>f.fuel>0&&f.intensity>=.26
 export const heatRadius=(f:Fire)=>2+3*f.intensity
+// Facing +Z at yaw zero. A northerly bearing of travel (0°) sends the
+// wind straight into that opening. Wind from behind still curls around it.
+export function canvasExposure(yaw:number,env:Environment){
+  return .55+.3*Math.cos(yaw+env.bearing*Math.PI/180)
+}
+
+const openFire=(e:Environment)=>.52*e.wind+1.6*e.rain+.55*e.snowfall
 function burn(f:Fire,m:number,exposure:number){
   if(f.fuel>0){
     const target=(.36+.64*smooth(0,320,f.fuel))*smooth(0,14,f.fuel)/(1+exposure)
@@ -104,13 +116,16 @@ export class Survival {
     return this.warmth>=68?'Comfortable':this.warmth>=48?'Cool':
       this.warmth>=28?'Cold':this.warmth>=12?'Freezing':'Hypothermic'
   }
+  private activeFire(c?:Context){
+    return c?.nearCamp?.fire??(c?.away&&c.basin?c.basin.fire:c?.inside?this.hearth:this.camp)
+  }
   get danger(){return this.dangerDuring()}
   // A confirmed walk home can continue through danger. Only the automatic
   // stop is waived. Exposure, injury and death still run on every step.
   private dangerDuring(c?:Context){
     if(this.cause)return this.cause
     if(c?.rescue==='return'&&c.away&&c.work==='walk')return ''
-    const fire=c?.away&&c.basin?c.basin.fire:c?.inside?this.hearth:this.camp
+    const fire=this.activeFire(c)
     const remedy=c?.work==='idle'&&canCook(fire)?c.rescue:undefined
     if(this.warmth<=critical.warmth&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
     if(this.thirst>=critical.thirst&&remedy!=='boil')return 'Drink water'
@@ -151,7 +166,14 @@ export class Survival {
       elapsed+=m
       if(m>0){
         burn(this.hearth,m,0)
-        burn(this.camp,m,.52*env.wind+env.rain*1.6+env.snowfall*.55)
+        burn(this.camp,m,openFire(env))
+        // Field rings are outside the fly. Burn each once, even when its
+        // scene is unloaded or the player is asleep in another watershed.
+        if(c.camps?.length)for(const site of c.camps){
+          if(!site.ring||(!site.fire.fuel&&!site.fire.embers))continue
+          const air=site.region==='crossing'&&c.local?c.local:env
+          burn(site.fire,m,openFire(air))
+        }
         this.exposure(env,c,m)
       }
       this.energy(c,seconds/n,fast,m)
@@ -166,22 +188,30 @@ export class Survival {
     const env=c.away&&c.local?c.local:home
     const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
     const work=effort[c.work]*(1+.42*clamp(c.load))
-    const fire=c.away&&c.basin?c.basin.fire:c.inside?this.hearth:this.camp
+    const fire=this.activeFire(c)
     const heat=(fire.intensity+fire.embers*.055)*smooth(heatRadius(fire),.7,c.fireDistance)
     // The cabin keeps its heat briefly after the flame dies. Both the room
     // and the outside fire continue evolving while the player is elsewhere.
     const room=home.temperature+3+this.hearth.intensity*Math.max(5,23-home.temperature)
     this.indoorTemp=mix(this.indoorTemp,room,1-Math.exp(-m/(room>this.indoorTemp?35:85)))
     const air=c.inside?this.indoorTemp:env.temperature
-    const wind=c.inside?0:env.wind*(c.sheltered?.15:1)
+    const camp=c.nearCamp
+    const canvas=c.sheltered&&camp?.cover
+    const bedding=sleeping&&camp?.bed&&c.inBedroll
+    const lee=camp?1-.55*clamp(c.windbreak??0):1
+    const opening=canvas?canvasExposure(camp.yaw,env):c.sheltered?.15:1
+    const wind=c.inside?0:env.wind*lee*opening
     const soak=c.inside||c.sheltered?0:env.rain*.026+env.snowfall*.006+(c.wading||0)*.36
     const dry=.002+.01*smooth(0,23,air)*(1-smooth(0,.01,soak))+.045*heat
     this.wetness=mix(this.wetness,100*soak/(soak+dry),1-Math.exp(-m*(soak+dry)))
     const wet=this.wetness/100
     const clothing=13*this.insulation*(1-.8*wet)
     const chill=wind*(10-4*this.insulation+6*wet)+10*wet
-    const felt=air+clothing-chill+work*6+heat*(c.work==='warm'?43:30)
-      +(sleeping&&(c.inside||c.sheltered)?3:0)-4*smooth(74,100,this.hunger)
+    // Damp wool gives less insulation. Canvas stops precipitation but
+    // provides no bed warmth on its own.
+    const blanket=bedding?2.6*(1-.65*wet):sleeping&&(c.inside||c.sheltered&&!camp)?3:0
+    const felt=air+clothing+blanket-chill+work*6+heat*(c.work==='warm'?43:30)
+      -4*smooth(74,100,this.hunger)
     // A subzero equilibrium lets very low temperatures cool the body
     // faster. The stored value itself never goes below zero.
     const target=Math.min(100,72+3.4*(felt-13))
@@ -193,7 +223,8 @@ export class Survival {
     this.hunger=points(this.hunger+h*this.rate*(tuning.hunger*(sleeping ? .52 : 1)+work*2.7+cold*1.6))
     this.thirst=points(this.thirst+h*this.rate*(tuning.thirst*(sleeping ? .62 : 1)+work*3.4+Math.max(0,air-21)*.23))
     if(sleeping){
-      const quality=(1-.6*cold)*(c.inside?1:c.sheltered?.9:.72)*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
+      const comfort=c.inside?1:bedding?(canvas?.87:.8):c.sheltered?.9:.72
+      const quality=(1-.6*cold)*comfort*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
       this.fatigue=points(this.fatigue-h*tuning.sleep*quality)
     }else if(resting||c.work==='warm'){
       this.fatigue=Math.min(this.fatigue,Math.max(35,this.fatigue-h*3))

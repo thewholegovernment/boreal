@@ -69,7 +69,7 @@ function boot(){
    step(0)
  }
  const input=controls(canvas,take,f=>{goalZoom=clamp(goalZoom*f,.6,2.45)},reset)
- let pausedScene=false
+ let pausedScene=false,lastPitch=-1
  function resize(){
    pausedScene=false
    renderer.setPixelRatio(Math.min(devicePixelRatio*Number(field('scale').value),{high:2,balanced:1.35,low:1}[quality]))
@@ -97,7 +97,7 @@ function boot(){
    for(const id of ['tasks','keys','light'])$(id).hidden=true
    $('tools').append($('light'));$('light').hidden=false
    $('help').querySelector('p')!.textContent='Stay warm and dry. Drink at a stream and take time to rest before nightfall.'
-   $('keyboardHelp').textContent='Move with WASD or arrows. Hold Shift to run. Press E to work, I for the satchel and C for condition. H hides the interface.'
+   $('keyboardHelp').textContent='Move with WASD or arrows. Hold Shift to run. Press E to work, B to make camp, I for the satchel and C for condition. H hides the interface.'
    $('reset').textContent='Legacy cabin walk'
  }
  const refresh=environmentUI(environment)
@@ -204,7 +204,14 @@ function boot(){
    const title=ui?.title
    const h=title?Math.max(5.7,7.3/aspect):day.inside&&play?Math.max(play.room.height,play.room.width/aspect)/zoom/2:Math.max(12,Math.min(23,15.55*Math.sqrt(1.65/aspect)))*(1+.51*vista)/zoom/2
    const shift=h*aspect*(aspect<1?.05:.39)
-   const point=title?landscape.set(-3.65-shift*Math.cos(yaw),1.96,-3.56+shift*Math.sin(yaw)):center
+   // Frame the proposed site in the open part of the screen, retaining
+   // the playing angle and scale. Normal follow has its own centre.
+   const spot=play?.preview
+   const side=aspect<1?0:Math.min(5.5,h*aspect*.35)
+   const forward=aspect<1?.95+h*.69:.95
+   const point=title?landscape.set(-3.65-shift*Math.cos(yaw),1.96,-3.56+shift*Math.sin(yaw)):
+     spot?landscape.set(spot.x+forward*Math.sin(yaw)+side*Math.cos(yaw),player.y+.54,
+       spot.z+forward*Math.cos(yaw)-side*Math.sin(yaw)):center
    camera.position.setFromSphericalCoords(50,(90-(title?40:pitch()))*Math.PI/180,yaw).add(point)
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(point);camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -252,7 +259,8 @@ function boot(){
    // The journal and pause screens are DOM overlays. Keep their last
    // stationary background until resize, a settings change or resuming.
    const freeze=!!ui?.paused&&!ui.title
-   if(freeze&&pausedScene){requestAnimationFrame(frame);return}
+   if(freeze&&pausedScene&&lastPitch===play?.revision){requestAnimationFrame(frame);return}
+   lastPitch=play?.revision??-1
    step(dt);draw()
    pausedScene=freeze
    frames++
