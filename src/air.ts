@@ -73,7 +73,7 @@ export function cutaway(objects:T.Object3D[]){
       `)
       shader.fragmentShader='varying vec3 separation;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
         #include <clipping_planes_fragment>
-        float fade=smoothstep(.1,.55,separation.z)*(1.-smoothstep(1.,2.12,length(separation.xy)));
+        float fade=smoothstep(.1,.55,separation.z)*(1.-smoothstep(.81,1.37,length(separation.xy*vec2(1.,.89))));
         if(fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
       `)
     }

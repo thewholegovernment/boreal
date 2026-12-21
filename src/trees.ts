@@ -345,7 +345,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
     s.uniforms.eyeSubject=subject
     s.vertexShader=branchInputs+`
       varying vec3 toSubject;
-      varying float aboveRoot;
+      varying float canopy;
       varying vec2 powder;
       uniform vec3 eyeSubject;
     `+s.vertexShader
@@ -377,9 +377,14 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
       `).replace('#include <project_vertex>',`
         #include <project_vertex>
         toSubject=mvPosition.xyz-eyeSubject;
-        aboveRoot=position.y*instanceMatrix[1].y;
+        // Widen the sightline only through the body of a crown. Project
+        // the stem at this branch's height so the tips of adjacent trees
+        // keep their shape as they pass beside the traveller.
+        float h=position.y*instanceMatrix[1].y;
+        vec2 stem=(modelViewMatrix*vec4(base,1.)).xy+modelViewMatrix[1].xy*h-eyeSubject.xy;
+        canopy=smoothstep(.62,2.6,h)*(1.-smoothstep(1.25,3.,length(stem)));
       `)
-    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float aboveRoot; varying vec2 powder;\n'+s.fragmentShader
+    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float canopy; varying vec2 powder;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         // Reuse the painted needle values for patches of wind-scoured ice.
         float paint=diffuseColor.r;
@@ -392,15 +397,12 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
         // Use the same subpixel mask across layers to open a sightline through
         // multiple crowns. Without MSAA, fall back to stable screen dithering.
         if(diffuseColor.a < alphaTest) discard;
-        // Trunk bases mark physical obstacles. Reveal only the silhouette
-        // through these, widening to expose the trail beneath tall crowns.
-        float front=smoothstep(-.32,.41,toSubject.z);
-        float canopy=smoothstep(.62,2.6,aboveRoot);
-        float clearance=mix(1.,opening*(2.16+.51*smoothstep(2.,11.,toSubject.z)),canopy);
-        // Break up the edge of a sightline in stacked, tall crowns.
-        float distanceFromPlayer=length(toSubject.xy*vec2(.91,1.12));
-        clearance+=.39*canopy*sin(2.*toSubject.x+toSubject.y)*sin(toSubject.y*1.83);
-        float visibility=1.-front*(1.-smoothstep(clearance,clearance+.87+1.3*canopy,distanceFromPlayer));
+        // A slightly taller opening protects the head and feet.
+        float front=smoothstep(.01,.36,toSubject.z);
+        float clearance=mix(.81,opening*1.47,canopy);
+        float distanceFromPlayer=length(toSubject.xy*vec2(1.,.89));
+        clearance+=.17*canopy*sin(2.*toSubject.x+toSubject.y)*sin(toSubject.y*1.83);
+        float visibility=1.-front*(1.-smoothstep(clearance,clearance+.44+.5*canopy,distanceFromPlayer));
         if(visibility<=0.) discard;
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         if(useCoverage && visibility<1.) {
@@ -494,7 +496,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
     const coverage=Math.min(e.leaves,1-e.leafFall)
     for(const geo of deciduous)geo.setDrawRange(0,coverage<=0?geo.userData.woodCount:Infinity)
     clock.value=timeSeconds
-    opening.value=T.MathUtils.clamp((camera.top-camera.bottom)/15,.92,1.31)
+    opening.value=T.MathUtils.clamp((camera.top-camera.bottom)/15,.95,1.08)
     cameraFrustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sun??=scene.children.find((o):o is T.DirectionalLight=>o instanceof T.DirectionalLight&&o.castShadow)
     // Cached mobile shadows also need a refresh after a season jump.

@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Environment} from '../environment'
 import type {Quality} from '../world'
 import type {Circle} from '../region'
+import {openViews} from '../sightlines'
 import {cutaway} from '../air'
 import {rng} from '../land'
 import {forest,type Tree} from '../trees'
@@ -107,6 +108,8 @@ export function crossingForest(scene:T.Scene){
   const circles:Circle[]=[],trees:Tree[]=[],stones:Rock[]=[]
   bluffs(stones,circles)
   grove(trees,circles)
+  // Sloping shelves at the edges of the trail, above the flood line.
+  openViews(trees,ground,[[-18.6,8.1,3.7],[-12.1,5,2.6],[-15,-10,2.8],[13.8,-6,2.9],[13,6,3.3]])
   const earth=crossingEarth(scene,trees,stones)
   const wind=forest(scene,trees,ground)
   const ledges=new T.Group()
@@ -114,7 +117,7 @@ export function crossingForest(scene:T.Scene){
   scene.add(ledges)
   const reveal=cutaway([ledges])
   const brush=riverBrush(scene,trees,circles,earth.contact)
-  return {circles,render(t:number,e:Environment,camera:T.OrthographicCamera,player:T.Vector3,q:Quality){
+  return {circles,trees,render(t:number,e:Environment,camera:T.OrthographicCamera,player:T.Vector3,q:Quality){
     earth.update(e)
     wind(t,player,camera,e)
     reveal(player,camera)

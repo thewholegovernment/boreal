@@ -1,5 +1,6 @@
 // Authored stands fold into each other. Negative space is sampled independently
 // of species, so a gap in the canopy doesn't require a painted trail.
+import {openViews} from './sightlines'
 import {bank,ground,landmarks,marsh,riverWidth,riverX,rng,shallowFord,slope,smooth,waterLevel} from './land'
 import type {Tree} from './trees'
 import type {Rock} from './rocks'
@@ -91,4 +92,9 @@ export function expand(trees:Tree[],circles:Circle[],stones:Rock[],ripples:Rock[
     const t={x,z,y:ground(x,z)-.08,kind,height,seed:Math.floor(random()*1600000)} as Tree
     trees.push(t);register(t);circles.push({x,z,r:height*(kind==='pine'?.021:.018)})
   }
+
+  openViews(trees,ground,[
+    [-81,21,5.6],[-67,68,3.7],[-51,-62,3.2],[-70,-8,2.7],[64,-56,2.5],
+    [-27,1,2.8],[-10,10,2.8],[7,-7,2.8],[27,-4,3.1]
+  ])
 }
