@@ -56,6 +56,8 @@ Find the upturned canoe below the ford. Its cache holds hardtack, dried meat, wo
 | --- | --- |
 | ![The canoe and freight](landing.jpg) | ![The second cache, open](cache.jpg) |
 
+[Fish for trout](../fishing) beyond the canoe, upstream of the western gauge or below the upper bridge. Carry a knife and put a little wood aside for smoking.
+
 Cross back to the fork, then follow the western trail past the cache. Read the cabin sign to return. You arrive east of the original bridge.
 
 ![Return to the cabin](return.jpg)
@@ -67,7 +69,7 @@ Cross back to the fork, then follow the western trail past the cache. Read the c
 - Choose **Ford** and move **River level** from 12% to 90%. Compare the gravel, current and red bands. At 62% the crossing closes. Try to walk across, then walk the bridge.
 - To watch the rise over time, choose the summer storm preset and set a running day length. Presets hold the clock initially. Sustained heavy rain can close the ford in about an hour of game time. It takes longer to drain. Thaw contributes runoff too.
 - At **Shelter** set the fire selector to **Shelter**, choose **Full** and press **Set**. Walk under the roof, choose the bedroll and sleep. The roof cuts away at the entrance. The exposure check can wake you in danger.
-- Leave gear at either cache and select **Save game**. Refresh, choose **Continue**, and retrieve the same gear. The chest, trail caches and [field camps](../camping) keep their contents separately. Version 1 and 2 saves migrate on Continue. The browser keeps a local copy under `boreal.survival.v1` or `boreal.survival.v2`. Clearing site data removes local saves and backups.
+- Leave gear at either cache and select **Save game**. Refresh, choose **Continue**, and retrieve the same gear. The chest, trail caches and [field camps](../camping) keep their contents separately. Versions 1–3 migrate on Continue. The browser keeps a local copy under `boreal.survival.v1`, `boreal.survival.v2` or `boreal.survival.v3`. Clearing site data removes local saves and backups.
 
 ## Verification
 

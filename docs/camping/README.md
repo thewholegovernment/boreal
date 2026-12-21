@@ -40,6 +40,10 @@ Use **Also nearby** to switch between the bed and the fire. The bed gives access
 | --- | --- |
 | ![Rain on the same campsite](rain.jpg) | ![Snow at the western pitch](snow.jpg) |
 
+## Preserving a catch
+
+Use a field fire to smoke up to three cleaned trout at once. Add fuel first. A wet, windy night can put the fire out before the 90 minutes are up. [The fishing guide](../fishing) lists the banks and how long each portion keeps. Fish in the camp cache age while you are away.
+
 ## Leaving camp
 
 You can walk away and come back later. Leave supplies in the camp cache for your next visit. To carry the bedding away while leaving a stocked cache or burning ring, choose **Take bedding · Leave ring**. Access the remaining cache at the stones. To clear the entire site, empty the cache and extinguish the fire and embers first. Keep space in your pack for the gear.

@@ -8,6 +8,8 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [Portable camping](docs/camping) adds outdoor sleep and storage in both regions. The traveller can stop before the river, build a fire and leave supplies for another trip. The gallery includes a measured comparison of foreground cutaways on foot. Check whether a newcomer can choose a dry site with enough daylight left for firewood.
 
+[Fishing and preservation](docs/fishing) gives travellers a renewable food source in both regions. Check whether first-time players can find a rise at the cabin bridge, recognise a bite and bring a smoked catch home before committing to more food sources.
+
 Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
 
 ## Previous wilderness milestone

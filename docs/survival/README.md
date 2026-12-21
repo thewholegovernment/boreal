@@ -4,6 +4,10 @@
 
 ![A lit hearth, the chopping wood stored for later and a bed beneath the windows](interior.jpg)
 
+## Supper at the bridge
+
+Take the willow rod from the chest and follow [the fishing guide](../fishing) to the first pool. Clean a trout with your knife, roast it at the hearth or smoke it outside. The satchel shows how long the oldest portion will keep.
+
 ## A longer walk
 
 [High Water](../crossing) begins at the ochre sign on the far side of the cabin bridge. Continue an existing journey to visit it. The first version of your save is backed up locally on migration. The landing and fork caches keep their contents independently of the cabin. Carry a drink, kindling and fuel. A cold night at the lean-to is harder than a night at the hearth.
@@ -100,6 +104,6 @@ MOBILE=1 node tests/survival-gallery.mjs
 ## Limits and next tests
 
 - Only the designated deadwood can be felled. Gathered resources remain depleted. Test long journeys before choosing renewal rates. Meat comes from the starter chest.
-- Water tracks treatment. Disease and spoilage are deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
+- Water tracks treatment. Only trout spoils so far. Disease is deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
 - Large wood loads use a representative carrying pose. Racks and shelves show a limited number of objects. Ground contact on steep or crowded terrain is approximate. Carrying a log between regions requires setting it down and cutting it into billets first.
 - Check first-time navigation from the river to the cabin, winter fuel demand and a complete evening on physical iOS and Android phones before expanding the simulation.

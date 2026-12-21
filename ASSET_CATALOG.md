@@ -103,3 +103,7 @@ In survival mode the tied bundles are hidden. `harvestModels.ts` builds instance
 ## Field journal and HUD
 
 The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [icons](src/ui/icons.ts) and [daylight arc](src/ui/hud.ts) are original inline SVG. The paper grain in [book.ts](src/ui/book.ts) is a small seeded canvas texture shared across journal views. Reuse the mountain emblem in the title. The [survival gallery](docs/survival) is for review and never ships in the game bundle.
+
+## Fishing and preservation
+
+[The live tackle](src/survival/angling.ts) adapts the studio willow rod, cork, line, fish, knife and board. The travelling rod has its line tied down. A whole trout turns on a roasting spit. [The smoking rack](src/survival/smoker.ts) uses forked sticks, bark rails and rawhide turns. It displays strips of venison or split fillets under a wind-driven plume. The rack is assembled only during outdoor smoking. The journal includes original ink studies of the rod and four stages of the catch.

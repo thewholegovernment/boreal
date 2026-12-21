@@ -16,7 +16,7 @@ Opening a trail sign calls `assessJourney` in `src/survival/journey.ts` once per
 
 The sign starts a cancellable walk using the long-action clock. Every elapsed interval counts, including interrupted trips. A successful last interval moves the existing player root, resets the camera and saves the destination. `src/crossing/scene.ts` constructs the second scene on first use. Both exteriors reuse the directional light, sky light and shadow map. Only the current exterior submits scenery or runs visual updates. Keep the world geometry separate from the small saved state in `day.reach`.
 
-Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from version 1 or 2, validate the migrated data, then keep the original text under the corresponding suffix `.v1` or `.v2` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, both caches and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
+Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix `.v1`, `.v2` or `.v3` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, both caches and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
 
 ## Portable camps
 
@@ -25,6 +25,14 @@ Version 3 adds camps, dropped loads and a single bedroll and canvas. On the firs
 `survival/pitch.ts` runs on opening the selector or changing style. It checks the footprint, fitted slope, waterline, routes, nearby objects and approach. It ranks sites by foreground visibility, distance and shelter from the current wind. The camera frames a real model while the journal pauses time. A revision counter requests one redraw per changed preview. Cancel discards the preview. Only the completion event in `fieldwork.ts` exchanges carried gear for a site.
 
 `play.ts` rebuilds interactive sites on region or load changes, resolves the nearest ring and tests the footprint under the traveller. `sim.ts` uses the local wind direction, upwind terrain and fly orientation. It advances exposed rings in both regions during sleep, work and travel. The travelling body leaves the starting fire and windbreak. The simulation never reads a rendered mesh. `campView.ts` reuses a small pool of visible models, including during preview. The standalone weather shader clips precipitation under the one erected fly.
+
+## Fishing and food storage
+
+Version 4 adds the rod, a small pool record per visited bank, and a freshness table. Each stock owns sorted absolute spoilage times in survival minutes. The save order is pack, chest, fork, landing and then camps in ledger order. Validate counts, dates and rod ownership across every container. Use `Stores.addFish`, `removeFish` and `transfer` for fish. Moving a stack takes the oldest portions first. `Day.advance` expires all stocks when the clock crosses a minute, including during travel and sleep.
+
+`survival/fishing.ts` uses `day.air`, the local river level, the bank ID and its attempt count to choose a drift. On splash, record the attempt. The accelerated wait advances the ordinary body, fire and weather simulation. The strike window runs in animation seconds. The landing clip's `support` cue commits the fish and its replacement time together. The save contains only committed results. The next visit compares those deadlines to the same survival clock. The simulation runs without a loaded river mesh.
+
+`angling.ts` adapts the existing studio clips after blending. It joins the bent pole to the traveller's hand and the cord to the actual water level. `rises.ts` creates a translucent plane on demand near a live pool. The smoking rack in `smoker.ts` reuses the active exterior and light. `provisions.ts` supplies timed choices. Only the roast cue or a completed batch changes food. `approach.ts` checks the ground under both feet of the cleaning board.
 
 ## Animation playback
 

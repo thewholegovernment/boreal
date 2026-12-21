@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,14 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## Fishing for supper
+
+Take the **Willow fishing rod** from the cabin chest. At the near end of the bridge turn a few paces upstream. Look for small rings in the water. Choose **Fish → Cast a line**. When the float dips, press **E** or tap **Set hook** once. Clean your catch in the satchel. Roast it for supper or light an outdoor fire to smoke it for the trail.
+
+The [fishing guide and gallery](docs/fishing) covers all six banks, resting a pool and the storage life of each portion. **Continue** adds the rod to the chest in older journeys.
+
+[![The line above the ford](docs/fishing/bank-fork.jpg)](docs/fishing)
 
 ## A night outdoors
 
@@ -90,6 +98,9 @@ node tests/save.mjs
 node tests/identity.mjs
 node tests/camp-weather.mjs
 node tests/camping.mjs
+node tests/fishery.mjs
+node tests/angling.mjs
+node tests/fishing.mjs
 node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs

@@ -96,3 +96,7 @@ If a smaller display loses a detail, simplify the shapes around it before increa
 [Review the interface at both sizes](docs/survival). The field dials, day arc and context prompts should leave the centre of the clearing open. Use a short verb with an appropriate tool silhouette. Show requirements only where they affect the choice. The journal uses one spread with a stitched leather edge, paper fibres, ink illustrations and an understated brass rule. Match the proportions, wrap colours and blade shapes of the in-world models when adding illustrations. Keep the vital readings and written advice in the journal.
 
 Check each change at 667 × 375 with touch controls, then check it over snow, firelight and a dark forest. Use warm ivory for ordinary HUD marks and reserve amber and blue for deterioration. Preserve the contrast of the character's sleeves near the hearth. The exterior windows and the interior flame should help the player recognise a place worth returning to.
+
+## Fishing
+
+Look for a dark roll under the surface and a pair of broken rings. Leave gaps between rises. Save the amber response cue for the moment the cork dips. Hold the touch target steady through this change. Choose dry banks with a clear view past the player's hands to the float, including the back cast. Reject sites that rely on a tree fading away. [Review the fishing views](docs/fishing).

@@ -51,3 +51,7 @@ The landmark names, trail index 0, bundle list, goal coordinates, camera framing
 Reserve some broad, gently sloped ground off the travelled line in each region. `src/sightlines.ts` limits the height of young trees along the near edge of selected clearings at generation time. Check a proposed camp before entering it, then inspect the sleeper and the fire from normal play. Keep sightlines legible without widening a shader mask. High Water timber uses serials 1100–1103.
 
 The original 304 resource placements and their permanent serials live in `src/survival/homeHarvests.ts`. Their rendering and harvest stages live in `src/survival/resources.ts`. Additions need stable site IDs across saves. Standing dead spruces have split bare tips and stripped bark. Leave a working radius of 1.4 m and clearance for the trunk to fall. Preserve a walkable approach to the block, east eaves, porch and river banks. The entrance links two local coordinate spaces. Furniture, interior standing positions and collision footprints belong together in `interior.ts`.
+
+## Fishing banks
+
+Place a stable ID, region, stance and yaw in [fishingBanks.ts](src/survival/fishingBanks.ts). Local +Z faces the water. Check the bank approach, back cast, open float position about two metres out and landing path at high and low water. Allow a short turn or step inland to set down the board. Keep the rod, hands and cork visible at walking zoom. Use naturally open shorelines. Preserve the existing camera and foreground occlusion rules.
