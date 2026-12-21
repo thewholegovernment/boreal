@@ -5,6 +5,7 @@ import {bridgeZ,fordZ} from '../crossing/land'
 import {homeTrail} from '../crossing/scene'
 import {Survival,extinguish,ignite,refuel} from './sim'
 import {isFish,items,type Item} from './supplies'
+import {routes,gameName} from './hunt'
 import {banks} from './fishingBanks'
 import type {Day} from './day'
 import type {Play} from './play'
@@ -69,6 +70,13 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Landing':()=>play.relocate(false,{x:8,z:7},Math.PI,'crossing')
   }
   for(const bank of banks)destinations['Fish · '+bank.name]=()=>play.relocate(false,bank,bank.yaw,bank.region)
+  for(const r of routes){
+    const label='Track · '+gameName(r)+' · '+r.range.id
+    destinations[label]=()=>{
+      const p=r.point(Math.max(0,r.birth(0).s-8))
+      play.relocate(false,p,p.yaw,r.range.region)
+    }
+  }
   function indoor(id:string){
     const p=play.room.sites.find(s=>s.id===id)!.stand!
     play.relocate(true,p,p.yaw)
@@ -132,6 +140,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     if(!stores.room(key))return result('No room in the pack.')
     const stored=stores.unique(key)&&day.storage.find(stock=>stock[key]>0)
     if(!stored&&(key==='bedroll'||key==='canvas'))return result('Pack up your camp to recover this gear.')
+    if(!stored&&key==='gun')return result('No gun in storage.')
     if(!stored&&key==='rod')return result('No rod found in storage.')
     play.cancel(true)
     if(stored)return result(stores.transfer(key,1,false,stored))
@@ -150,10 +159,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
-    day.fishing={}
+    day.fishing={};day.wildlife={};play.hunt.reset()
     play.wild.restore()
     if(day.away)play.crossing().wild.restore()
-    result('Restored trees, branches, berries, mushrooms and trout pools.')
+    result('Restored trees, forage, trout and game.')
   }
   $('inspectSave').onclick=()=>{
     const box=$('testSave')

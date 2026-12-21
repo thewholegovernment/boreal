@@ -8,11 +8,12 @@ const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {Day} from './src/survival/day'
     export {emptyStock} from './src/survival/supplies'
+    export {route,alarm,advanceAnimal} from './src/survival/wildlife'
     export {journal} from './src/survival/save'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
 globalThis.location={search:'?test&survival'}
-const {Day,emptyStock,journal}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Day,emptyStock,journal,route,alarm,advanceAnimal}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const records=new Map()
 const key='boreal.survival.test'
 globalThis.localStorage={
@@ -132,16 +133,30 @@ function addRodToExpected(stores,caches=[]){
   stores.durability.rod=100
   return stocks.map(()=>({trout:[],dressed:[],roastTrout:[],smoked:[]}))
 }
+function addGunToExpected(stores,caches=[]){
+  for(const stock of [stores.pack,stores.chest,...caches])
+    Object.assign(stock,{gun:0,shot:0,hide:0,pelt:0,hare:0,roastHare:0})
+  stores.chest.gun=1
+  stores.chest.shot=12
+  stores.loaded=false
+  stores.equipped.gun=false
+  stores.durability.gun=100
+}
+function expectedV5(page){
+  addGunToExpected(page.stores,[page.reach.fork,page.reach.landing,...page.camps.map(c=>c.stock)])
+  return {...page,version:5,wildlife:{}}
+}
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
 const migrated=boot()
 assert.ok(migrated.j.resume(),migrated.j.error)
 assert.equal(records.get(key+'.v1'),original)
 const updated=JSON.parse(records.get(key))
-assert.equal(updated.version,4)
+assert.equal(updated.version,5)
 assert.equal(updated.position.region,'home')
 const cabinStores=addKitToExpected(JSON.parse(original).stores)
 addRodToExpected(cabinStores)
+addGunToExpected(cabinStores)
 assert.deepEqual(updated.stores,cabinStores)
 assert.deepEqual(updated.body,JSON.parse(original).body)
 migrated.d.region='crossing'
@@ -173,7 +188,7 @@ const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
 const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
-assert.deepEqual(JSON.parse(records.get(key)),{...expected,version:4,camps:[],drops:[],fishing:{},freshness:empty})
+assert.deepEqual(JSON.parse(records.get(key)),expectedV5({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -264,7 +279,7 @@ assert(upgraded.j.resume(),upgraded.j.error)
 assert.equal(records.get(key+'.v3'),campSave)
 const old=JSON.parse(campSave)
 const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
-assert.deepEqual(JSON.parse(records.get(key)),{...old,version:4,fishing:{},freshness})
+assert.deepEqual(JSON.parse(records.get(key)),expectedV5({...old,fishing:{},freshness}))
 const river=upgraded.d,p=river.stores
 p.transfer('rod',1,false)
 p.equip('rod')
@@ -331,6 +346,101 @@ rejectsEdits(withFish,[
   p=>p.fishing['fish-elm-bend'].returns=[-1],
   p=>p.fishing['fish-elm-bend'].returns=['123']
 ])
+
+// Shipped v4 journal from 8e83f97 with separate expiry dates in the
+// pack, landing and camp. A migration must leave all three clocks running.
+const fishingSave=readFileSync(new URL('fixtures/fishing-v4.json',import.meta.url),'utf8')
+rejectsEdits(fishingSave,[
+  p=>p.stores.loaded=false,
+  p=>p.stores.equipped.gun=true,
+  p=>p.stores.chest.shot=12,
+  p=>p.camps[0].stock.gun=1,
+  p=>p.reach.fork.hide=1,
+  p=>p.wildlife={}
+])
+records.set(key,fishingSave)
+const woods=boot()
+assert.equal(woods.j.description,'Day 1 · 10:09 · High Water')
+assert.equal(records.get(key),fishingSave)
+assert(woods.j.resume(),woods.j.error)
+assert.equal(records.get(key+'.v4'),fishingSave)
+assert.deepEqual(JSON.parse(records.get(key)),expectedV5(JSON.parse(fishingSave)))
+const kit=woods.d.stores
+assert.equal(kit.remaining(kit.pack,'trout',woods.d.body.minutes),696)
+assert.equal(kit.remaining(woods.d.camps[0].stock,'trout',woods.d.body.minutes),696)
+assert.equal(kit.remaining(woods.d.reach.landing,'smoked',woods.d.body.minutes),17256)
+kit.takeHuntingKit()
+kit.equip('gun')
+assert(!kit.equipped.rod)
+kit.pack.shot--
+kit.loaded=true
+kit.durability.gun=93
+kit.pack.hare=2
+kit.pack.roastHare=1
+kit.pack.pelt=1
+kit.pack.hide=1
+kit.transfer('shot',5,true,woods.d.reach.fork)
+kit.transfer('hide',1,true,woods.d.camps[0].stock,true)
+// Spawn on a simple route and save partway through a real escape.
+const meadow=route({species:'deer',path:[[-6,-2],[-6,24]]},0)
+const deer=meadow.birth(woods.d.body.minutes)
+woods.d.wildlife.meadow=deer
+alarm(deer,true)
+for(let i=0;i<40;i++)
+  advanceAnimal(meadow,deer,woods.d.body.minutes,woods.d.air,1/30,{x:-6,z:12},1,false,()=>true)
+assert(deer.flight.length&&deer.tracks.some(t=>t.dash))
+assert(woods.j.save(),woods.j.error)
+const withHunt=records.get(key)
+const hunter=boot()
+assert(hunter.j.resume(),hunter.j.error)
+const gun=hunter.d.stores
+assert.deepEqual(gun,kit)
+assert.deepEqual(hunter.d.reach,woods.d.reach)
+assert.deepEqual(hunter.d.camps,woods.d.camps)
+assert.deepEqual(hunter.d.wildlife,woods.d.wildlife)
+assert.notStrictEqual(hunter.d.wildlife,woods.d.wildlife)
+assert(gun.loaded&&gun.equipped.gun&&gun.pack.gun)
+assert.equal(gun.pack.shot,6)
+assert.equal(gun.chest.shot,0)
+assert.equal(gun.chest.gun,0)
+assert(hunter.j.save(),hunter.j.error)
+assert.deepEqual(JSON.parse(records.get(key)),JSON.parse(withHunt))
+gun.transfer('gun',1,true,hunter.d.camps[0].stock,true)
+hunter.d.wildlife.meadow.down=hunter.d.body.minutes
+assert(hunter.j.save())
+assert(hunter.j.resume())
+assert(gun.loaded&&!gun.equipped.gun&&!gun.pack.gun)
+assert.equal(hunter.d.camps[0].stock.gun,1)
+assert.equal(gun.durability.gun,93)
+assert.equal(hunter.d.wildlife.meadow.down,hunter.d.body.minutes)
+assert(!hunter.d.wildlife.meadow.cleared)
+hunter.d.wildlife.meadow.cleared=true
+assert(hunter.j.save())
+assert(hunter.j.resume())
+assert(hunter.d.wildlife.meadow.cleared)
+assert(hunter.j.begin())
+assert(!gun.loaded)
+assert.equal(gun.chest.gun,1)
+assert.equal(gun.chest.shot,12)
+assert.deepEqual(hunter.d.wildlife,{})
+rejectsEdits(withHunt,[
+  p=>p.stores.chest.gun=1,
+  p=>p.stores.pack.gun=0,
+  p=>p.camps[0].stock.gun=1,
+  p=>p.stores.loaded=1,
+  p=>p.stores.pack.shot=-1,
+  p=>p.reach.fork.shot=1.2,
+  p=>p.camps[0].stock.hide=-1,
+  p=>p.stores.chest.hare=-2,
+  p=>p.wildlife=null,
+  p=>p.wildlife=[],
+  p=>p.wildlife['unknown']=42,
+  p=>p.wildlife.meadow.dir=0,
+  p=>p.wildlife.meadow.cleared=true,
+  p=>p.wildlife.meadow.flight[0].z=200,
+  p=>p.wildlife.meadow.tracks[0].x=null,
+  p=>p.wildlife.meadow.tracks[0].age=-1
+])
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
@@ -349,4 +459,4 @@ const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('v1–3 migrations, gear, camps, loose loads, remote fires, fishing, spoilage, backups and invalid storage passed')
+console.log('v1–4 migrations, gear, camps, drops, fires, fishing, spoilage, hunting, backups and invalid storage passed')

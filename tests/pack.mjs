@@ -175,3 +175,58 @@ assert.equal(line.chest.trout,0)
 assert.equal(line.chest.raw,3)
 assert.equal(line.weight,starting)
 console.log('Rod, trout portions, staggered spoilage and oldest-first stack transfers passed')
+
+const huntsman=new Stores()
+assert(huntsman.canEquip('gun')&&huntsman.unique('gun')&&!huntsman.equipped.gun)
+assert(!huntsman.loaded&&!huntsman.unique('shot')&&!huntsman.canEquip('shot'))
+assert.deepEqual([huntsman.pack.gun,huntsman.pack.shot],[0,0])
+assert.deepEqual([huntsman.chest.gun,huntsman.chest.shot],[1,12])
+assert.equal(huntsman.takeHuntingKit(),'Took long gun and 12 shots')
+assert.equal(huntsman.weight,15.62)
+assert(!huntsman.room('gun'))
+huntsman.equip('axe')
+huntsman.equip('gun')
+assert(huntsman.equipped.gun&&!huntsman.equipped.axe)
+huntsman.pack.shot--
+huntsman.loaded=true
+assert.equal(huntsman.weight,15.62,'Loading transfers the mass of one charge to the gun')
+huntsman.transfer('gun',1,true,cache,true)
+assert.equal(cache.gun,1)
+assert(huntsman.loaded&&!huntsman.equipped.gun)
+assert.equal(huntsman.weight,11.98)
+huntsman.transfer('gun',1,false,cache,true)
+assert(huntsman.loaded)
+assert.equal(huntsman.weight,15.62)
+huntsman.loaded=false
+assert.equal(huntsman.weight,15.58)
+huntsman.transfer('gun',1,true)
+huntsman.transfer('shot',4,true)
+assert.equal(huntsman.takeHuntingKit(),'Took long gun and 4 shots')
+assert.equal(huntsman.pack.shot,11)
+huntsman.transfer('gun',1,true)
+huntsman.takeHuntingKit()
+assert.equal(huntsman.chest.gun,1,'An incomplete kit stays in the chest')
+const heavy=new Stores()
+heavy.pack.wood+=8
+heavy.pack.branches+=3
+assert(heavy.room('gun')&&heavy.room('shot',12))
+heavy.takeHuntingKit()
+assert.deepEqual([heavy.chest.gun,heavy.chest.shot],[1,12],'No partial kit withdrawal on a full pack')
+heavy.pack.wood-=8
+heavy.chest.shot=20
+heavy.takeHuntingKit()
+assert.equal(heavy.chest.shot,8)
+assert.equal(heavy.pack.shot,12)
+assert(!food.hare&&!isFish('hare')&&!isFish('roastHare'))
+assert.deepEqual([food.roastHare.nutrition,food.roastHare.water],[32,3])
+const foodBefore=huntsman.provisions
+for(const [item,amount] of [['hide',1.9],['pelt',.22],['hare',.32],['roastHare',.26]]){
+  assert.equal(huntsman.amount(item),amount)
+  assert(!huntsman.unique(item))
+  huntsman.pack[item]=2
+  huntsman.transfer(item,2,true)
+  huntsman.transfer(item,1,false)
+  assert.deepEqual([huntsman.pack[item],huntsman.chest[item]],[1,1])
+}
+assert.equal(huntsman.provisions,foodBefore+2)
+console.log('Long gun ownership, loaded mass, kit transfers, hides and hare provisions passed')

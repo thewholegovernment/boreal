@@ -1,0 +1,30 @@
+.survival #hud #hunt {
+  top:auto;bottom:calc(var(--b) + 11px);right:calc(var(--r) + 8px);
+  gap:7px;font-size:17px;color:#f4e1b2;min-height:46px;
+  padding:4px 12px 4px 22px;
+  background:linear-gradient(90deg,transparent,#11251df0 18%,#0e1e19e8);
+  border-right:2px solid #aa915f;border-radius:0;
+}
+#hunt .glyph {width:25px;height:25px}
+#hunt kbd {font:14px Georgia,serif;color:#f4e1b2}
+.survival.mobile #hud #hunt {right:calc(var(--r) + 80px);font-size:16px}
+.mobile #hunt kbd {display:none}
+.survival #hud #hunt[aria-pressed=true] {color:#19251e;background:linear-gradient(90deg,transparent,#d7b681 16%,#f3d8a2);border-color:#715f37}
+#hunt[aria-pressed=true] kbd {color:inherit;border-color:#715f37}
+#hunt-bearing {display:flex;position:absolute;align-items:center;gap:7px;left:var(--l);bottom:calc(var(--b) + 12px);
+  background:linear-gradient(90deg,#121f1bee 60%,transparent);padding:6px 30px 6px 9px;text-shadow:0 1px 2px #171307}
+#hunt-bearing svg {width:36px;height:36px;fill:#15241e;stroke:#e3bf7f;stroke-width:1px}
+#hunt-bearing svg path {fill:#ffdc94;stroke-linejoin:round}
+#hunt-bearing small {display:block;color:#e7c283;text-transform:uppercase;font:11px Georgia,serif;letter-spacing:.1em}
+#hunt-bearing span {font:16px Georgia,serif}
+#hunt-bearing.spoor svg path {fill:#f9efa9}
+.mobile #hunt-bearing {bottom:calc(var(--b) + 149px)}
+@media(max-height:445px){
+  .mobile #hunt-bearing {bottom:calc(var(--b) + 137px);padding:4px 22px 4px 6px}
+  #hunt-bearing span {font-size:14px}
+  #hunt-bearing small {font-size:10px}
+  #hunt-bearing svg {width:31px;height:31px}
+}
+@media(max-width:565px){
+  .mobile #hunt-bearing {bottom:calc(var(--b) + 158px)}
+}

@@ -1,0 +1,317 @@
+{
+  "version": 4,
+  "position": {
+    "region": "crossing",
+    "inside": false,
+    "x": -25,
+    "z": 3,
+    "yaw": -1.5707963267948966
+  },
+  "body": {
+    "health": 100,
+    "hunger": 23.437870153846255,
+    "thirst": 22.039077230769344,
+    "fatigue": 20.94232830769232,
+    "warmth": 95.71010528093825,
+    "stamina": 100,
+    "wetness": 0,
+    "insulation": 0.65,
+    "indoorTemp": 22.397601118136794,
+    "minutes": 129,
+    "hearth": {
+      "fuel": 0,
+      "intensity": 0,
+      "embers": 0
+    },
+    "camp": {
+      "fuel": 0,
+      "intensity": 0,
+      "embers": 0
+    },
+    "cause": "",
+    "winded": false,
+    "dry": 0,
+    "starved": 0,
+    "freezing": 0,
+    "exhausted": 0
+  },
+  "stores": {
+    "pack": {
+      "axe": 1,
+      "hatchet": 0,
+      "knife": 1,
+      "steel": 1,
+      "canteen": 1,
+      "pot": 1,
+      "coat": 1,
+      "satchel": 1,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 1,
+      "branches": 2,
+      "tinder": 2,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 1,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 1,
+      "trout": 2,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0
+    },
+    "chest": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 3,
+      "branches": 2,
+      "tinder": 2,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 2,
+      "dried": 2,
+      "raw": 3,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0
+    },
+    "pile": 3,
+    "round": false,
+    "records": {
+      "branches-1000": 1,
+      "tree-0": 2,
+      "tree-0-yaw": 1.87
+    },
+    "water": 2,
+    "equipped": {
+      "axe": false,
+      "hatchet": false,
+      "knife": false,
+      "steel": false,
+      "canteen": false,
+      "pot": false,
+      "coat": true,
+      "satchel": true,
+      "rod": true
+    },
+    "durability": {
+      "axe": 100,
+      "hatchet": 100,
+      "knife": 100,
+      "steel": 100,
+      "canteen": 100,
+      "pot": 100,
+      "coat": 100,
+      "satchel": 100,
+      "rod": 100
+    }
+  },
+  "reach": {
+    "fire": {
+      "fuel": 0,
+      "embers": 0,
+      "intensity": 0
+    },
+    "level": 0.10655865397282752,
+    "fork": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 1,
+      "branches": 0,
+      "tinder": 0,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 1,
+      "dried": 0,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0
+    },
+    "landing": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 3,
+      "branches": 2,
+      "tinder": 1,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 2,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 2
+    }
+  },
+  "camps": [
+    {
+      "id": 1,
+      "region": "crossing",
+      "x": -16,
+      "z": 2.6,
+      "yaw": 0.25,
+      "bed": true,
+      "cover": true,
+      "ring": true,
+      "fire": {
+        "fuel": 39.83309913239676,
+        "embers": 1,
+        "intensity": 0.34651006154218594
+      },
+      "stock": {
+        "axe": 0,
+        "hatchet": 1,
+        "knife": 0,
+        "steel": 0,
+        "canteen": 0,
+        "pot": 0,
+        "coat": 0,
+        "satchel": 0,
+        "bedroll": 0,
+        "canvas": 0,
+        "wood": 0,
+        "branches": 0,
+        "tinder": 0,
+        "log": 0,
+        "berries": 0,
+        "mushrooms": 0,
+        "bread": 0,
+        "dried": 0,
+        "raw": 0,
+        "cooked": 0,
+        "rod": 0,
+        "trout": 1,
+        "dressed": 0,
+        "roastTrout": 0,
+        "smoked": 0
+      }
+    }
+  ],
+  "drops": [
+    {
+      "id": 1,
+      "region": "crossing",
+      "x": -12,
+      "z": 8,
+      "yaw": 1,
+      "item": "log",
+      "count": 1
+    }
+  ],
+  "boiled": true,
+  "fishing": {
+    "fish-fork": {
+      "attempts": 4,
+      "returns": [
+        1210.5,
+        1586.2,
+        2123
+      ]
+    },
+    "fish-timber": {
+      "attempts": 2,
+      "returns": [
+        1631.2
+      ]
+    }
+  },
+  "freshness": [
+    {
+      "trout": [
+        825,
+        849
+      ],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [
+        17385,
+        17385
+      ]
+    },
+    {
+      "trout": [
+        825
+      ],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": []
+    }
+  ],
+  "environment": {
+    "year": 1765,
+    "day": 247,
+    "hour": 10.150000000000105,
+    "automatic": true,
+    "weather": "partly",
+    "intensity": 0.9071339401816728,
+    "temperature": 20.278760575190024,
+    "bearing": 86.14029940679943,
+    "wind": 0.17926100668175138,
+    "rain": 0,
+    "snowfall": 0,
+    "cloud": 0.3017932602592576,
+    "fog": 0.02112148015798519,
+    "thunder": 0,
+    "ice": 0,
+    "snow": 0,
+    "wetness": 0
+  }
+}

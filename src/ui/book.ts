@@ -134,6 +134,11 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       const label=left?(n>1?'First spoils in ':'Spoils in ')+shelfLife(left):'Spoiled'
       caption='<div class="bk-life'+(warning?' bk-low':'')+'">'+icon('clock')+label+'</div>'
     }
+    if(item==='gun'&&n){
+      const shots=stacks[source].shot
+      const label=(s.loaded?'Loaded':'Empty')+' · '+shots+' spare '+(shots===1?'shot':'shots')
+      caption='<div class="bk-load">'+icon('shot')+label+'</div>'
+    }
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
@@ -150,6 +155,11 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
           actions+=action('kit','Take both')
           description='The wool bedroll and canvas fly together weigh '+kg(s.amount('bedroll')+s.amount('canvas'))+'.'
         }
+        if(item==='gun'&&source==='chest'&&play.container===s.chest&&s.chest.shot){
+          const shots=Math.min(12,s.chest.shot)
+          actions+=action('huntingKit','Take kit')
+          description='The kit includes the gun and enough powder and ball for '+shots+(shots===1?' shot.':' shots.')
+        }
       }
     }else{
       if(!day.inside&&kit)actions=action('pitch','Choose a site')
@@ -157,6 +167,10 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
         actions=action('drop',n>1?'Drop one':'Set down')+(n>1?action('dropAll','Drop all'):'')
       }
       if(equippable)actions+=action('equip',on?'Unequip':'Equip')
+      if(item==='gun'){
+        description='Choose Hunt outdoors to stalk. '+(on?'Move quietly and watch for tracks.':'Equip to carry the gun at the ready.')
+        if(!s.loaded)actions+=action('reload','Reload')
+      }
       if(item==='canteen'&&day.water)actions+=action('drink','Drink')
       if(item==='trout')actions+=action('clean','Clean trout')
       if(item in food){
@@ -230,6 +244,13 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     }
     if(!selected)return
     const item=selected
+    if(d.do==='reload'){
+      if(!s.pack.shot)return render('You need powder and ball')
+      if(s.pack.log)return render('Set down the log first')
+      close()
+      play.start(play.tools.reload())
+      return
+    }
     if(d.do==='clean'){
       if(!s.pack.knife)return render('You need a hunting knife')
       if(s.pack.log)return render('Set down the log first')
@@ -257,7 +278,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       return
     }
     if(!d.do)return
-    const notice=d.do==='kit'?s.takeCampKit():d.do==='equip'?s.equip(item):
+    const notice=d.do==='kit'?s.takeCampKit():d.do==='huntingKit'?s.takeHuntingKit():d.do==='equip'?s.equip(item):
       s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container,cache)
     if(item==='coat')day.body.insulation=s.equipped.coat?.65:.17
     render(saves.save()?notice:saves.error)

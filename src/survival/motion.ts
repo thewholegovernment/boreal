@@ -10,15 +10,16 @@ import * as cooking from '../animation/cooking'
 import * as meals from '../animation/meals'
 import * as warmth from '../animation/warmth'
 import * as rest from '../animation/rest'
-import {ease,grips,keys,lerp,point} from '../animation/motion'
+import {blend,ease,grips,keys,lerp,point} from '../animation/motion'
 import {solve,type Rig} from '../animation/rig'
 import {pose,type Clip,type Pose,type Request} from '../animation/types'
 import type {Survival} from './sim'
 import * as angling from './angling'
+import * as hunt from './huntMotion'
 
-export type Carry='log'|'firewood'|'axe'|'rod'
+export type Carry='log'|'firewood'|'axe'|'rod'|keyof typeof hunt.loads
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
-const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling]
+const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling,hunt]
 const clips=[stand,...families.flatMap(f=>f.actions)]
 // Stay on the support through the accelerated interval. Use the same
 // authored transfers as the library for the approach and recovery.
@@ -33,6 +34,7 @@ for(const from of ['bench','edge','sit'] as const){
 }
 const props=Object.assign({},...families.map(f=>f.props))
 const loads:Record<Carry,Clip>={
+  ...hunt.loads,
   log:clips.find(c=>c.id==='shoulder-log')!,
   firewood:clips.find(c=>c.id==='carry-firewood')!,
   axe:clips.find(c=>c.id==='axe-walk')!,
@@ -71,7 +73,7 @@ clips.push({id:'camp-lash',name:'Make camp',category:'Rest',stance:'kneel',durat
       [.64,[-.36,.56,.32]],[.86,[-.17,.24,.54]],[1,[-.27,.59,.31]])
     p.left=keys(t,[0,[.21,.595,.35]],[.22,[.22,.196,.61]],[.64,[.13,.205,.55]],[1,[.21,.595,.35]])
   }})
-const scenery=new Set(['bed','bench','bedroll','rest-wool','rest-pillow','camp','fire-lick','fire-brand',
+const scenery=new Set(['trailSign','bed','bench','bedroll','rest-wool','rest-pillow','camp','fire-lick','fire-brand',
   'wood-block','wood-rick','felledBlock','brushLimb','hemlock','notch','shallows','foragePatch',
   'forageEarth','forageBramble','forageBough','forageLimb','forageRows','cookTable'])
 
@@ -144,8 +146,10 @@ export function motions(player:Rig){
   let load:Carry|undefined
   let duration=1
   let lastTug=0
+  let travel=0,breath=0,prior:Pose|undefined,source:Pose|undefined
 
   function transition(){
+    source=prior
     for(const {j,p,q} of memory){
       p.copy(j.position)
       q.copy(j.quaternion)
@@ -172,7 +176,8 @@ export function motions(player:Rig){
     director.playing=false
     attach(empty)
     gait()
-    fade=idle=cooldown=sequence=stride=lastTug=0
+    fade=idle=cooldown=sequence=stride=lastTug=travel=breath=0
+    source=prior=undefined
   }
   function reaction(s:Survival,e:Environment,inside:boolean){
     if(!inside&&e.snowfall>.18&&sequence%4===2)return 'cold-brush'
@@ -181,9 +186,14 @@ export function motions(player:Rig){
     return s.warmth<24?'cold-severe':'cold-mild'
   }
   function start(request:Request){
-    if(mode!=='action'&&mode!=='reaction')director.start({action:'stand'},0)
+    const low=mode==='carry'&&(load==='stalk'||load==='sneak')
+    if(mode==='carry'&&(load==='gun'||load==='stalk'||load==='sneak')){
+      director.start(load==='gun'?{action:'gun-carry'}:{action:loads[load].id,posture:'crouch'},0)
+      director.seek(breath*director.clip.duration)
+    }else if(mode!=='action'&&mode!=='reaction')director.start({action:'stand'},0)
     const repetitions=request.repetitions??1
-    director.start({...request,repetitions},.23)
+    const changeStance=low&&request.action==='gun-raise'||!low&&request.action==='track-prints'
+    director.start({...request,repetitions},changeStance?.55:.23)
     duration=Math.min(request.duration??Infinity,repetitions*director.clip.duration)
     mode='action'
     fade=idle=0
@@ -198,28 +208,48 @@ export function motions(player:Rig){
     transition()
     attach(empty)
   }
-  function carry(item:Carry,dt:number,speed:number){
-    // Keep the actual distance-driven boot plants and slope correction. Only
-    // replace the upper body and grips with the library's carrying pose.
+  function carry(item:Carry,dt:number,speed:number,ground:(x:number,z:number)=>number){
+    // Keep the travelling rig's boot plants for upright loads. The shorter
+    // crouching stride needs its own foot contacts on the same slope.
     const clip=loads[item]
     const walking=speed>.08
-    stride=(stride+dt*speed/(item==='firewood'?1.16:1.52))%1
-    const p=sample(clip,stride,{action:clip.id,posture:walking?clip.stance:'stand'})
+    const low=item==='stalk'||item==='sneak'
+    stride=(stride+dt*speed/(low?.86:item==='firewood'?1.16:1.52))%1
+    travel=Math.max(0,Math.min(1,travel+(walking?1:-1)*dt*6))
+    breath=(breath+dt/4.54)%1
+    const p=low||item==='gun'?hunt.travel(item,stride,travel,breath):
+      sample(clip,stride,{action:clip.id,posture:walking?clip.stance:'stand'})
     const offset=player.pelvis.position.y-p.pelvis[1]
-    player.pelvis.position.toArray(p.pelvis)
+    if(!low)player.pelvis.position.toArray(p.pelvis)
     for(const leg of player.legs){
       const right=leg.side<0
       const foot=right?p.footR:p.footL,boot=right?p.bootR:p.bootL
-      foot[0]=leg.side*.108;foot[1]=leg.y;foot[2]=leg.forward
-      boot[0]=leg.pitch;boot[1]=0;boot[2]=leg.roll
+      if(!low){
+        foot[0]=leg.side*.108;foot[1]=leg.y;foot[2]=leg.forward
+        boot[0]=leg.pitch;boot[1]=0;boot[2]=leg.roll
+      }else{
+        const {position,rotation}=player.root
+        const x=Math.cos(rotation.y),z=Math.sin(rotation.y)
+        const y=ground(position.x+x*foot[0]+z*foot[2],position.z-z*foot[0]+x*foot[2])
+        foot[1]+=Math.max(-.25,Math.min(.25,y-position.y))
+        boot[0]+=player.shadow.rotation.x
+        boot[2]=leg.roll
+      }
     }
-    p.right[1]+=offset;p.left[1]+=offset
-    for(const prop of p.props)prop.pos[1]+=offset
+    if(!low){
+      p.right[1]+=offset;p.left[1]+=offset
+      for(const prop of p.props)prop.pos[1]+=offset
+    }
+    if(low||item==='gun'){
+      if(fade>0&&source)blend(p,source,1-ease(fade))
+      hunt.fit(p)
+      prior=p
+    }else prior=undefined
     solve(player,p)
     attach(p)
   }
   function update(dt:number,vx:number,vz:number,ground:(x:number,z:number)=>number,s:Survival,e:Environment,
-      inside=false,item?:Carry,waterOffset=0,tug=0){
+      inside=false,item?:Carry,waterOffset=0,tug=0,pitch=0){
     const speed=Math.hypot(vx,vz)
     const cold=!item&&s.warmth<53&&speed<.05
     idle=cold&&mode!=='action'?idle+dt:0
@@ -240,7 +270,19 @@ export function motions(player:Rig){
       director.advance(dt)
       const p=director.read()
       const t=director.time/director.clip.duration
-      liveProps(p,t,director.clip.id)
+      const id=director.clip.id
+      liveProps(p,t,id)
+      if(director.clip.category==='Flintlock')hunt.aim(p,id,t,pitch)
+      if(id==='track-prints'||id==='dress-deer'||id==='dress-hare'){
+        const {position,rotation}=player.root
+        const x=Math.cos(rotation.y),z=Math.sin(rotation.y)
+        const side=id==='track-prints'?-.394:0
+        const reach=id==='track-prints'?.4:id==='dress-deer'?.562:.431
+        hunt.contact(p,t,id,ground(position.x+x*side+z*reach,position.z-z*side+x*reach)-position.y)
+        // The world owns the fallen model, including its antlers and winter coat.
+        const body=p.props.findIndex(v=>v.id==='hare'||v.id==='deer')
+        if(body>=0)p.props.splice(body,1)
+      }
       if(director.clip.category==='Fishing'&&director.clip.id!=='fish-clean'){
         if(director.clip.id!=='fish-bite')lastTug=tug
         angling.onBank(p,t,director.clip.id,waterOffset,lastTug)
@@ -259,17 +301,23 @@ export function motions(player:Rig){
       }
       solve(player,p)
       attach(p)
+      prior=p
     }else {
       if(fade>0||mode==='carry')gait()
       player.update(dt,vx,vz,ground)
       if(item){
+        if(mode==='gait'&&!fade&&(item==='sneak'||item==='stalk')){
+          source=sample(stand,0)
+          fade=1
+        }
         load=item
         mode='carry'
-        carry(item,dt,speed)
-      }
+        carry(item,dt,speed,ground)
+      }else prior=undefined
     }
     if(fade>0){
       fade=Math.max(0,fade-dt/.25)
+      if(mode==='carry'&&prior)return
       const weight=ease(fade)
       for(const {j,p,q} of memory){
         j.position.lerp(p,weight)

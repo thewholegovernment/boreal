@@ -1,3 +1,4 @@
+import {reloadGun} from './hunt'
 import type {Day} from './day'
 import {assessJourney,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
@@ -8,7 +9,7 @@ import {campChoices,fieldCut,takeLoad} from './fieldwork'
 import type {Site} from './sites'
 
 export const subjects={
-  fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
@@ -29,7 +30,7 @@ export interface Choice {
   height?:number
   effect?:()=>string
 }
-type Hooks={harvest:(site:Site)=>void,enter:(inside:boolean)=>void,open:(screen:'sleep'|'chest')=>void}
+type Hooks={wild?:(site:Site)=>Choice[],harvest:(site:Site)=>void,enter:(inside:boolean)=>void,open:(screen:'sleep'|'chest')=>void}
 export function activities(day:Day,hooks:Hooks){
   const {body,stores}=day
   const tool=(id:Item,label:string)=>stores.pack[id]?undefined:'Bring '+label
@@ -37,8 +38,8 @@ export function activities(day:Day,hooks:Hooks){
   const labor=()=>body.canWork?undefined:'Catch your breath'
   function meal(item:Food):Choice{
     const f=food[item]
-    return {id:item,name:'Eat '+f.name.toLowerCase(),clip:item==='berries'||item==='mushrooms'?'eat-berries':item==='cooked'?'eat-stew':'eat-bread',
-      cue:item==='cooked'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
+    return {id:item,name:'Eat '+f.name.toLowerCase(),clip:item==='berries'||item==='mushrooms'?'eat-berries':item==='cooked'||item==='roastHare'?'eat-stew':'eat-bread',
+      cue:item==='cooked'||item==='roastHare'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
       effect:()=>{
         if(!stores.pack[item])return 'None left'
         if(isFish(item)){
@@ -65,6 +66,7 @@ export function activities(day:Day,hooks:Hooks){
     const cache:Choice={id:'chest',name:'Open camp cache',effect:()=>{hooks.open('chest');return ''}}
     if(pack.log&&kind!=='block')return []
     switch(kind){
+      case 'tracks':case 'carcass':case 'animal':return hooks.wild?.(site)??[]
       case 'fish':return [castChoice(day,site),...pack.trout?[cleanTrout(day)]:[]]
       case 'bundle':return takeLoad(day,site.drop!)
       case 'journey':{
@@ -167,5 +169,5 @@ export function activities(day:Day,hooks:Hooks){
       }
     }
   }
-  return {meal,sip,sleep,choices,clean:()=>cleanTrout(day)}
+  return {meal,sip,sleep,choices,reload:()=>reloadGun(day),clean:()=>cleanTrout(day)}
 }

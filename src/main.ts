@@ -136,6 +136,11 @@ function boot(){
  function target(){
    if(play&&day.inside)return offset.copy(play.room.center).lerp(focus.copy(player).setY(1),Math.max(0,1-1/zoom))
    if(free.checked)return focus
+   const quarry=play?.hunt.target
+   if(quarry){
+     const ground=day.away?riverFloor:floor
+     return offset.set(quarry.x,ground(quarry.x,quarry.z)+1,quarry.z).lerp(player,.51)
+   }
    if(day.away)return offset.set(velocity.x*.26,1.3,velocity.y*.26).add(player)
    const atCabin=smooth(8,0,Math.hypot(player.x,player.z-1))/Math.max(1,zoom)
    const vista=smooth(10,2,Math.hypot(player.x-14,player.z-27))

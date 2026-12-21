@@ -85,6 +85,8 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Travel', mobile?'Drag the stick to walk. Tap the runner to change pace. Pinch to zoom. Tap the action near an object.':'Move with WASD or arrows, hold Shift to run and scroll to zoom. Press E to work or choose an action.'],
       ['Supplies', 'Open the satchel to eat, drink or equip gear. Tap the condition rings to check your health.'+(mobile?'':' Use I for the satchel and C for condition.')],
       ['Water & food','Follow the path east. Step off the bridge approach and down to the bank to fill the canteen. Boil water and roast venison over a flame.'],
+      ['Hunting','Select the long gun in the cabin chest and choose Take kit. In your satchel choose Reload. Follow the south path past the berries. Read the hoofprints by the fir and look west into the meadow.'],
+      ['Stalking','Choose Hunt'+(mobile?'':' (Q)')+' to tread softly. The arrow shows where your scent goes. Stay downwind. When game is in sight, take aim and wait for Steady. '+(mobile?'Tap Fire':'Press E to fire')+' once. Approach with a knife to dress the animal.'],
       ['Fishing','Take the rod from the cabin chest. Before crossing the bridge, turn upstream a few paces. Look for rings in the water. Cast, then '+(mobile?'tap Set hook':'press E')+' when the float dips. Let quiet pools rest.'],
       ['Keeping fish','Clean your catch in the satchel with a knife. Roast it over a fire or smoke up to three at once outdoors. Feed the fire first. Smoked trout keeps for twelve days.'],
       ['Firewood','Gather loose sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, shoulder one log and split it at the block by the cabin.'],

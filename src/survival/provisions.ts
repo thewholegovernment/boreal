@@ -33,6 +33,11 @@ export function cookingOptions(day:Day,fire:Fire):Choice[]{
   const weak=canCook(fire)?undefined:'Build up the fire'
   const more=weak||(fire.fuel<105?'Add firewood for a long burn':undefined)
   const rack={clip:'fire-stir',work:'idle' as const,repeats:3,speed:1.24,minutes:90}
+  if(pack.hare)options.push({id:'roastHareMeat',name:'Roast hare · 15 min',work:'idle',clip:'cook-roast',
+    minutes:15,cue:'check roast',reason:weak,effect(){
+      if(!pack.hare)return 'Bring hare meat'
+      pack.hare--;pack.roastHare++;return 'Hare roasted'
+    }})
   if(pack.dressed){
     const roast=prepare(day,'dressed','roastTrout',1,12)
     options.push({id:'roast',name:'Roast trout · 12 min',clip:'roast-trout',work:'idle',cue:'check roast',

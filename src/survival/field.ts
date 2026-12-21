@@ -103,6 +103,11 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       }
       return
     }
+    if(e.code==='KeyQ'&&!field('free').checked&&!document.body.classList.contains('clean')){
+      e.stopImmediatePropagation()
+      if(!e.repeat){play.toggleHunt();prompt.refresh()}
+      return
+    }
     if(e.code==='KeyB'&&!field('free').checked&&!document.body.classList.contains('clean')){
       e.stopImmediatePropagation()
       if(!e.repeat)play.makeCamp()

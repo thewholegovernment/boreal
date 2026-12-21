@@ -1,3 +1,4 @@
+import type {Wildlife} from './wildlife'
 import {newReach,upland,type Region} from '../crossing/basin'
 import {Stores} from './supplies'
 import type {Camp,Drop} from './camp'
@@ -12,6 +13,7 @@ export class Day {
   region:Region='home'
   readonly reach=newReach()
   readonly upstream=new Environment()
+  wildlife:Wildlife={}
   fishing:Record<string,{attempts:number,returns:number[]}>={}
   spoiled=0
   camps:Camp[]=[]

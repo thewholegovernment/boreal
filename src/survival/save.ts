@@ -3,6 +3,7 @@ import {newReach} from '../crossing/basin'
 import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
 import {emptyStock,fishDates,fishKeys,fishLife,type Item,type Stock} from './supplies'
+import {validWildlife} from './wildlife'
 import type {Play} from './play'
 
 const key='boreal.survival'+(new URLSearchParams(globalThis.location?.search).has('test')?'.test':'')
@@ -14,8 +15,8 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:4,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
-    camps:day.camps,drops:day.drops,boiled:day.boiled,
+    version:5,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(fishDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
       wind,rain,snowfall,cloud,fog,thunder,ice,snow,wetness}
@@ -64,6 +65,7 @@ function matches(model:unknown,value:unknown):boolean{
   if(typeof model!=='object')return typeof model===typeof value
   if(model===schema.camps)return placements(campSchema,value,maxCamps)
   if(model===schema.drops)return placements(dropSchema,value,maxDrops)
+  if(model===schema.wildlife)return validWildlife(value)
   if(model===schema.freshness)return Array.isArray(value)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
   if(model===schema.fishing)return Object.entries(value).every(([id,pool])=>
@@ -75,43 +77,49 @@ function matches(model:unknown,value:unknown):boolean{
   return Object.keys(model).length===Object.keys(value).length&&
     Object.entries(model).every(([k,v])=>matches(v,Reflect.get(value,k)))
 }
-// Add one new kit to the cabin, preserving the exact contents and load
-// of every older pack and cache. Never reseed a migrated journey.
-function addKit(stock:Stock,n:number){
-  if(Object.hasOwn(stock,'bedroll')||Object.hasOwn(stock,'canvas'))throw Error('Unexpected camping gear')
-  Object.assign(stock,{bedroll:n,canvas:n})
+// Add only fields that did not exist in the earlier version. Mixed-version
+// pages must fail without overwriting supplies or reseeding a journey.
+function introduce<T extends object>(target:T,fields:Partial<T>){
+  if(Object.keys(fields).some(k=>Object.hasOwn(target,k)))throw Error('Conflicting save versions')
+  Object.assign(target,fields)
 }
 function decode(raw:string):Page{
   const page=JSON.parse(raw) as Page
   const cabinOnly=page?.version===1
   if(page?.version===1||page?.version===2){
-    if(Object.hasOwn(page,'camps')||Object.hasOwn(page,'drops'))throw Error('Unexpected camps')
-    addKit(page.stores.pack,0)
-    addKit(page.stores.chest,1)
+    introduce(page,{camps:[],drops:[]})
+    introduce(page.stores.pack,{bedroll:0,canvas:0})
+    introduce(page.stores.chest,{bedroll:1,canvas:1})
     // V1 serials stay attached to the exact shipped sites (homeHarvests.ts).
     if(page.version===1){
-      page.position.region='home'
-      page.reach=newReach()
+      introduce(page.position,{region:'home'})
+      introduce(page,{reach:newReach()})
     }else{
       if(page.position.region==='crossing'&&page.stores.pack.log)throw Error('Invalid trail load')
-      addKit(page.reach.fork,0)
-      addKit(page.reach.landing,0)
+      introduce(page.reach.fork,{bedroll:0,canvas:0})
+      introduce(page.reach.landing,{bedroll:0,canvas:0})
     }
-    Object.assign(page,{version:3,camps:[],drops:[]})
+    page.version=3
   }
-  if(page?.version===3){
+  if(page?.version===3||page?.version===4){
     const {pack,chest,equipped,durability}=page.stores
-    if(Object.hasOwn(page,'fishing')||Object.hasOwn(page,'freshness')||
-      Object.hasOwn(equipped,'rod')||Object.hasOwn(durability,'rod'))throw Error('Unexpected fishing data')
     // V1 received new, current-format caches above. Upgrade only old stocks.
     const stocks=stocksOf(page)
-    for(const stock of cabinOnly?[pack,chest]:stocks){
-      if(Object.hasOwn(stock,'rod')||fishKeys.some(id=>Object.hasOwn(stock,id)))throw Error('Unexpected fishing supplies')
-      Object.assign(stock,{rod:stock===chest?1:0,trout:0,dressed:0,roastTrout:0,smoked:0})
+    const older=cabinOnly?[pack,chest]:stocks
+    if(page.version===3){
+      for(const stock of older)
+        introduce(stock,{rod:stock===chest?1:0,trout:0,dressed:0,roastTrout:0,smoked:0})
+      introduce(equipped,{rod:false})
+      introduce(durability,{rod:100})
+      introduce(page,{fishing:{},freshness:stocks.map(fishDates)})
     }
-    equipped.rod=false
-    durability.rod=100
-    Object.assign(page,{version:schema.version,fishing:{},freshness:stocks.map(fishDates)})
+    for(const stock of older)
+      introduce(stock,{gun:stock===chest?1:0,shot:stock===chest?12:0,hide:0,pelt:0,hare:0,roastHare:0})
+    introduce(equipped,{gun:false})
+    introduce(durability,{gun:100})
+    introduce(page.stores,{loaded:false})
+    introduce(page,{wildlife:{}})
+    page.version=schema.version
   }
   validate(page)
   return page
@@ -134,6 +142,7 @@ function validate(page:Page){
   }
   const stocks=stocksOf(page)
   const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  if(total('gun')!==1)throw Error('Inconsistent long gun ownership')
   if(total('rod')!==1||!validDates(page,stocks))throw Error('Inconsistent fishing supplies')
   if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
      total('canvas')+camps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
@@ -201,6 +210,7 @@ export function journal(day:Day, play:Play){
     day.camps.splice(0,day.camps.length,...page.camps)
     day.drops.splice(0,day.drops.length,...page.drops)
     day.fishing=page.fishing
+    day.wildlife=page.wildlife
     stocksOf(page).forEach((stock,i)=>Object.assign(fishDates(stock),page.freshness[i]))
     day.spoiled=stores.expire(day.storage,body.minutes)
     day.nearCamp=undefined

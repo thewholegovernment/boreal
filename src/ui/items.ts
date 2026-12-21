@@ -348,7 +348,83 @@ const smoked=group('rotate(-24 50 50)',
   pen('M72 34C110 4 89 55 69 61M68 32L68 68M73 34L72 66M61 47L80 53M63 55L76 46','eab457',2.6)+
   pen('M68 34V42M72 58V65M75 32L84 27M65 49L71 51',light,1.5))
 
+// Maple stock, narrow brass patch box, curled guard and iron lock, as on
+// the woodsman's long gun. A single powder horn serves the spare balls.
+const gun=group('rotate(-40 50 50)',
+  pen('M32 53L102 53',ink,2.8)+pen('M32 53L102 53','b97746',1.2)+
+  shape('M20 41L109 41 109 46 20 48Z',iron,1.5)+
+  pen('M26 42L105 42',edge,1.1)+pen('M103 41V46M106 41V46M36 39V42',ink,1.8)+
+  shape('M-6 43L8 42Q12 47 18 45L101 46V50L40 51Q29 56 18 53L-5 65Z','934321')+
+  wash('M-4 44L7 43 11 46 19 47 31 47 15 50 -4 57Z','bd6631')+
+  wash('M-3 60L21 50 39 49 37 51 29 53 17 52 -5 64Z','572917')+
+  pen('M-2 46L7 45M1 55L16 48M44 48L97 48','ecb569',1.4)+
+  shape('M-7 43L-4 42 -3 64 -6 65Z',gold,1.35)+
+  shape('M-3 53L7 49 11 51 8 54 -2 59Z',gold,1.15)+
+  pen('M-1 54L6 51M-6 43L-5 54',light,1.2)+
+  shape('M97 45H102V51H97ZM99 41V38L101 41Z',gold,1.2)+
+  row(3,i=>group('translate('+(41+i*26)+' 0)',
+    shape('M0 51H5V55H0Z',gold,1.1)+pen('M1 52H4',light)))+
+  pen('M25 53Q27 57 23 58M14 56Q19 53 21 58Q29 62 32 53',ink,3.8)+
+  pen('M14 56Q19 53 21 58Q29 62 32 53',gold,1.9)+
+  shape('M16 49Q18 45 23 45L35 46 32 51 22 52Z',slate,1.4)+
+  shape('M21 48L18 42 22 35 20 32 28 34 29 38 24 38 23 42 26 47Z',iron,1.4)+
+  shape('M30 44L34 37 36 38 34 46 28 46Z',slate,1.35)+
+  pen('M22 36L27 36M19 41L21 39M32 43L34 39M26 48H31',edge,1.4)+
+  oval(23,48,2.1,2.1,gold,1.2)+oval(31,48,1.15,1.15,light,.8))
+function lead(x:number,y:number){
+  return group('translate('+x+' '+y+')',
+    oval(0,0,10.5,10.5,'454342')+oval(-2,-2,8,7.3,slate,0)+
+    pen('M-8 -2Q-6 -8 -1 -8',edge,2.4)+pen('M5 5L7 2M1 7L3 6',ink,1.25))
+}
+const shot=
+  pen('M26 24C57 4 85 20 80 52',ink,5)+pen('M26 24C57 4 85 20 80 52',russet,2.5)+
+  shape('M7 30L36 15C41 47 57 54 87 49L89 57Q43 81 14 48Z','846342')+
+  wash('M16 40L35 20Q41 54 76 52L72 59Q38 66 16 40Z','d5b875')+
+  wash('M27 30L35 24Q41 50 64 52Q40 57 27 30Z','f0dda3')+
+  pen('M20 38Q34 56 48 58M31 38Q39 50 49 52M38 59L48 62M66 54L75 53','faf1c9',1.45)+
+  shape('M9 35Q26 30 36 18L40 28Q26 42 15 44Z',bark)+
+  shape('M6 30Q19 15 35 15L37 20Q28 31 9 36Z',russet)+
+  pen('M10 30Q19 21 33 17M13 38Q29 33 37 24',gold,1.7)+
+  shape('M68 52L88 48 90 57 72 64Z',iron)+
+  shape('M72 51L78 50 81 61 75 63Z',gold,1.4)+
+  shape('M87 45L94 43 97 56 90 58Z',bark)+
+  pen('M83 52H87M74 53L76 58M89 48L93 46',light,1.6)+
+  rivet(28,35)+lead(34,68)+lead(56,69)+lead(44,80)
+const hide=group('rotate(-17 50 50)',
+  shape('M38 6L48 9 60 6Q62 24 82 16L90 27Q73 34 76 48L74 46Q71 62 89 72L80 86Q62 73 58 91L50 89 44 93Q34 75 19 87L11 75Q27 63 24 54L26 50Q26 34 11 29L17 17Q36 24 38 6Z','e4bd83')+
+  wash('M40 9L48 10 59 8 65 24 81 20 85 27 68 35 70 46 66 43 69 57 81 76 64 69 63 76 57 72 52 88 46 83 43 87 36 70 30 77 29 70 16 77 30 60 32 46 28 48 32 35 16 24 36 25Z','b16635')+
+  wash('M45 14L52 20 55 15 57 29 63 39 57 34 59 53 55 50 61 69 54 64 49 83 43 67 41 72 44 55 37 58 43 40 37 43 43 31Z','774026')+
+  pen('M39 21L37 35M49 25L47 37M61 44L64 58M50 55L52 68M35 53L33 63M58 21L61 31',russet,2.5)+
+  pen('M35 28L33 39M44 19L41 26M50 18L53 25M62 25L66 34M43 56L40 67M46 71L48 76M58 69L60 73M69 52L71 61','d59657',1.45)+
+  pen('M18 27L22 29M22 25L30 30M30 40L29 47M71 34L76 30M78 26L83 23M17 75L24 70M27 71L30 67M75 67L85 74M80 77L74 72M42 80L46 88M56 80L56 87','fff1c7',2)+
+  pen('M32 23L38 19M47 15L48 20M51 31L50 43M46 47L46 53M55 58L56 64M34 65L33 69M73 53L74 59M25 78L30 76',bark,1.4))
+const pelt=group('rotate(22 50 50)',
+  shape('M41 8L48 10 57 7 61 21 77 16 80 25 66 32 70 35 67 37Q69 55 77 67L74 66 81 77 75 86 64 79 60 84 58 81 54 91 47 94 40 84 37 86 33 81 23 85 17 75 25 63 20 66 28 49 29 33 17 24 22 16 37 22Z','f1e3bf')+
+  wash('M44 11L51 13 56 11 58 23 73 22 60 30 64 47 61 45 70 67 65 63 70 76 57 72 56 81 52 76 47 87 42 74 34 78 35 70 25 76 36 53 32 57 37 37 33 40 33 28 23 22 40 25Z','b5a284')+
+  wash('M48 17L54 30 56 28 54 44 58 42 61 60 55 55 55 65 49 61 44 74 43 56 38 59 44 43 41 44Z','78604e')+
+  pen('M51 24L49 36M45 46L44 54M54 42L54 50M53 56L56 60M38 30L38 37M63 52L67 62','98856f',2.6)+
+  pen('M45 18L43 26M52 15L54 21M58 27L61 36M37 42L34 51M46 55L41 65M50 63L48 72M33 61L30 70M61 52L62 59M70 60L72 67','dfccab',1.5)+
+  pen('M21 23L29 28M23 74L30 66M27 76L32 71M32 45L31 51M60 30L65 26M65 46L66 52M69 64L73 73M42 78L46 85M56 68L58 73M50 78L50 87','fff9dc',2.3)+
+  pen('M40 21L39 24M45 29L43 39M48 45L48 55M56 35L57 38M39 59L38 65M60 61L64 67M71 77L74 81M20 75L23 73','725844',1.4))
+function haunch(roast:boolean){
+  return group('rotate(-33 50 50)',
+    shape('M56 43L84 45Q86 36 94 39Q101 43 96 50Q102 57 94 62Q86 65 84 55L58 57Z','d6b889')+
+    wash('M66 46L86 47Q88 37 95 42L94 50 80 51 66 50Z','fdf0c6')+
+    pen('M86 55L91 55M91 49L95 50M88 43L92 41','966238',1.4)+
+    shape('M9 38Q13 20 34 22Q49 19 63 36L77 40 73 48 76 58 59 60Q46 79 26 76Q6 75 4 60L7 52Z',roast?'733118':'8d3024')+
+    wash('M9 48Q13 23 30 24Q47 20 61 37L74 41 68 48 51 52 38 65 14 62 7 58Z',roast?'bd6025':'c55545')+
+    wash('M13 40Q19 17 42 26L56 37 36 34 27 41 16 49Z',roast?'e49b3d':'e67b5c')+
+    pen('M13 40Q18 25 31 26M48 33L55 39M59 51L69 48M10 66Q16 73 29 72',roast?light:'f6c194',2)+
+    (roast?
+      pen('M19 36L38 56M31 30L49 49M46 31L58 44',bark,4)+
+      pen('M19 40L28 50M31 34L42 46M46 34L52 42',gold,1.9)+
+      pen('M17 57L24 58M27 66L41 61M18 64L21 63M59 56L68 55',ink,1.6):
+      pen('M8 51Q26 55 39 39L49 26M20 52Q39 54 51 66M36 43L60 45 72 43M62 46L51 52','f0b491',2)+
+      pen('M15 47Q23 46 30 40M19 58L27 57 38 63M24 67L34 68M49 59L56 53','ec967c',1.7)))
+}
+
 const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,rod,trout,dressed,roastTrout,smoked,
+  gun,shot,hide,pelt,hare:haunch(false),roastHare:haunch(true),
   coat,satchel,bedroll,canvas,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
 export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'

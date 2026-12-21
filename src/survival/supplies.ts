@@ -4,6 +4,7 @@ export const food={
   bread:{name:'Hardtack',nutrition:28,water:-2},
   dried:{name:'Dried venison',nutrition:36,water:-4},
   cooked:{name:'Roast venison',nutrition:52,water:4},
+  roastHare:{name:'Roast hare',nutrition:32,water:3},
   roastTrout:{name:'Roast trout',nutrition:42,water:6},
   smoked:{name:'Smoked trout',nutrition:34,water:-4}
 }
@@ -11,7 +12,7 @@ export type Food=keyof typeof food
 export function supplies(){
   return {axe:1,hatchet:1,knife:1,steel:1,canteen:1,pot:1,coat:1,satchel:1,bedroll:0,canvas:0,rod:0,
     wood:2,branches:2,tinder:2,log:0,berries:0,mushrooms:0,bread:2,dried:2,raw:0,cooked:0,
-    trout:0,dressed:0,roastTrout:0,smoked:0}
+    trout:0,dressed:0,roastTrout:0,smoked:0,gun:0,shot:0,hide:0,pelt:0,hare:0,roastHare:0}
 }
 export type Stock=ReturnType<typeof supplies>
 export type Item=keyof Stock
@@ -45,6 +46,10 @@ export const items:Record<Item,Definition>={
     description:'Oiled canvas and hemp cord. Pitch it over your bedroll for cover from wind and rain.'},
   rod:{name:'Willow fishing rod',category:'Tools',weight:.55,
     description:'Willow, line and hook. Look for rising rings a few paces upstream of the cabin bridge.'},
+  gun:{name:'Flintlock long gun',category:'Tools',weight:3.6,
+    description:'A long iron barrel in a maple stock. Carries a single shot.'},
+  shot:{name:'Powder & ball',category:'Tools',weight:.04,
+    description:'One charge of powder and a lead ball for the long gun.'},
   wood:{name:'Split firewood',category:'Materials',weight:1.25,
     description:'Add a piece to the flames or bank it in the woodpile for a colder day.'},
   branches:{name:'Kindling',category:'Materials',weight:.22,
@@ -53,6 +58,10 @@ export const items:Record<Item,Definition>={
     description:'Fine bark and shavings gathered with fallen branches. Catches a spark readily.'},
   log:{name:'Spruce log',category:'Materials',weight:9,
     description:'Split at the block, or set down and cut with a hatchet. Yields seven billets, kindling and tinder.'},
+  hide:{name:'Deer hide',category:'Materials',weight:1.9,
+    description:'A heavy hide rolled for carrying. Put it by in the cabin chest.'},
+  pelt:{name:'Hare pelt',category:'Materials',weight:.22,
+    description:'Soft, close fur on a light skin. A small bundle to keep at home.'},
   berries:{name:food.berries.name,category:'Food',weight:.12,
     description:'A handful of forest berries. A little nourishment and a welcome drink.'},
   mushrooms:{name:food.mushrooms.name,category:'Food',weight:.11,
@@ -65,6 +74,10 @@ export const items:Record<Item,Definition>={
     description:'A haunch cut into portions. Roast a piece over a steady flame before eating.'},
   cooked:{name:food.cooked.name,category:'Food',weight:.3,
     description:'Tender meat browned over a fire. A hearty meal after a day in the woods.'},
+  hare:{name:'Hare meat',category:'Food',weight:.32,
+    description:'Lean meat from a hare. Roast it over the fire before eating.'},
+  roastHare:{name:food.roastHare.name,category:'Food',weight:.26,
+    description:'Browned over the coals. A light meal after a morning on the trail.'},
   trout:{name:'Brook trout',category:'Food',weight:.7,
     description:'A whole fish from cold water. Clean it with a hunting knife before cooking.'},
   dressed:{name:'Cleaned trout',category:'Food',weight:.48,
@@ -75,7 +88,8 @@ export const items:Record<Item,Definition>={
     description:'Firm, dry fish cured in wood smoke. Keeps well for a long journey.'}
 }
 const keys=Object.keys(items) as Item[]
-const hands:Item[]=['axe','hatchet','knife','steel','canteen','pot','rod']
+const provisions=keys.filter(k=>items[k].category==='Food')
+const hands:Item[]=['axe','hatchet','knife','steel','canteen','pot','rod','gun']
 const withoutBag=17, withBag=26
 const mass=(kg:number)=>Math.round(kg*100)/100
 const count=(n:number)=>Number.isSafeInteger(n)&&n>0
@@ -117,23 +131,28 @@ function spoil(stock:Stock,now:number){
 
 export class Stores {
   pack=supplies()
-  chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2,bedroll:1,canvas:1,rod:1}
+  chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2,bedroll:1,canvas:1,rod:1,gun:1,shot:12}
   pile=3
   round=false
   records:Record<string,number>={}
   water=2 // The canteen retains its contents in the chest.
+  loaded=false // A loaded charge travels with the gun, outside the shot stack.
   equipped:Partial<Record<Item,boolean>>={
-    axe:false,hatchet:false,knife:false,steel:false,canteen:false,pot:false,coat:true,satchel:true,rod:false
+    axe:false,hatchet:false,knife:false,steel:false,canteen:false,pot:false,coat:true,satchel:true,rod:false,gun:false
   }
   // Gear is individual. Its condition follows it between chest and pack.
   durability:Partial<Record<Item,number>>={
-    axe:100,hatchet:100,knife:100,steel:100,canteen:100,pot:100,coat:100,satchel:100,rod:100
+    axe:100,hatchet:100,knife:100,steel:100,canteen:100,pot:100,coat:100,satchel:100,rod:100,gun:100
   }
   get provisions(){
-    const {raw,dried,bread,berries,cooked,mushrooms,trout,dressed,roastTrout,smoked}=this.chest
-    return raw+dried+bread+berries+cooked+mushrooms+trout+dressed+roastTrout+smoked
+    let n=0
+    for(const item of provisions)n+=this.chest[item]
+    return n
   }
-  amount(item:Item){return items[item].weight+(item==='canteen'?.25*this.water:0)}
+  amount(item:Item){
+    const contents=item==='canteen'?.25*this.water:item==='gun'&&this.loaded?items.shot.weight:0
+    return items[item].weight+contents
+  }
   get weight(){
     let kg=0
     for(const key of keys)kg+=this.pack[key]*this.amount(key)
@@ -174,6 +193,14 @@ export class Stores {
     this.transfer('bedroll',1,false)
     this.transfer('canvas',1,false)
     return 'Took bedroll and canvas'
+  }
+  takeHuntingKit(){
+    const shots=Math.min(this.chest.shot,12)
+    if(this.chest.gun!==1||this.pack.gun||!count(shots))return 'The gun and shot must be in the chest'
+    if(!this.fits(this.amount('gun')+this.amount('shot')*shots))return 'Make room in your satchel'
+    this.transfer('gun',1,false)
+    this.transfer('shot',shots,false)
+    return 'Took long gun and '+shots+(shots===1?' shot':' shots')
   }
   addFish(item:Fish,n:number,now:number){
     if(!Number.isFinite(now)||now<0||!this.room(item,n))return false
