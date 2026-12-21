@@ -1,0 +1,32 @@
+import {Environment} from '../environment'
+import type {Day} from './day'
+import {critical,Survival,type Context} from './sim'
+
+export type Hazard=keyof typeof critical
+export type JourneyWarning=ReturnType<typeof assessJourney>
+
+// Run once when the sign opens, never in the proximity scan. Walk the
+// exposed trail on copies, including prior exposure and all three fires.
+// Sample each minute so even a brief cold spell along the way counts.
+export function assessJourney(day:Day,minutes:number){
+  const body=Object.assign(new Survival(),structuredClone(day.body))
+  const env=Object.assign(new Environment(),day.env)
+  const walk:Context={work:'walk',load:day.load,inside:false,fireDistance:Infinity,
+    away:day.away,basin:structuredClone(day.reach),local:new Environment(),
+    rescue:day.away?'return':undefined}
+  const risks=new Set<Hazard>()
+  function check(){
+    if(body.warmth<=critical.warmth)risks.add('warmth')
+    if(body.thirst>=critical.thirst)risks.add('thirst')
+    if(body.hunger>=critical.hunger)risks.add('hunger')
+    if(body.fatigue>=critical.fatigue)risks.add('fatigue')
+  }
+  check()
+  // Allow a little time for the short approach and turn at the post.
+  const horizon=minutes+Math.min(2,Math.ceil(3*env.speed))
+  for(let i=0;i<horizon;i++){
+    if(!body.step(env,0,walk,1))break
+    check()
+  }
+  return {risks:[...risks],lethal:!!body.cause,injury:body.health<day.body.health}
+}

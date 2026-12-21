@@ -47,3 +47,15 @@
  .survival #message{bottom:var(--b);font-size:15px;max-width:58vw;padding:5px 20px}
  body:not(.mobile).survival #message{bottom:calc(var(--b) + 88px)}
 }
+
+#verbs .trail-warning{border-top:1px solid #f8dc9b38;padding:14px 5px 0}
+#verbs .trail-warning strong{display:flex;gap:9px;align-items:center;font:20px/1.2 Georgia,serif;color:#ffbc88}
+#verbs .trail-warning .glyph{width:23px;height:23px;flex:none;color:inherit}
+#verbs .trail-warning p{margin:7px 0 16px}
+#verbs .trail-warning~[data-action=travel]:not(.blocked){color:#ffca96}
+#verbs .pick:focus-visible{outline:1px solid var(--tint);outline-offset:-2px}
+@media(max-height:540px){
+ #verbs .trail-warning{padding:9px 3px 0}
+ #verbs .trail-warning strong{font-size:18px}
+ #verbs .trail-warning p{margin:5px 0 10px;font-size:15px}
+}

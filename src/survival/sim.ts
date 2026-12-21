@@ -12,7 +12,7 @@ export interface Context {
   inside:boolean
   fireDistance:number // metres to the nearer fire in the current space
   work:Work
-  rescue?:'cook'|'boil'
+  rescue?:'cook'|'boil'|'return'
   load:number // fraction of the carried weight limit
 }
 export interface Fire {
@@ -28,6 +28,9 @@ export const tuning={
   sprint:6, labor:5, haul:2, recovery:9,
   kindling:30, log:120, capacity:720
 }
+// Shared by the trail forecast and the live simulation. Exhaustion can
+// cause injury but, unlike the other three, does not stop accelerated work.
+export const critical={warmth:14,thirst:95,hunger:98,fatigue:98} as const
 
 const points=(n:number)=>Math.max(0,Math.min(100,n))
 const empty=():Fire=>({fuel:0,intensity:0,embers:0})
@@ -102,15 +105,16 @@ export class Survival {
       this.warmth>=28?'Cold':this.warmth>=12?'Freezing':'Hypothermic'
   }
   get danger(){return this.dangerDuring()}
-  // A remedy may continue through the condition it addresses. Exposure and
-  // health still advance, and any other danger can interrupt the action.
+  // A confirmed walk home can continue through danger. Only the automatic
+  // stop is waived. Exposure, injury and death still run on every step.
   private dangerDuring(c?:Context){
     if(this.cause)return this.cause
+    if(c?.rescue==='return'&&c.away&&c.work==='walk')return ''
     const fire=c?.away&&c.basin?c.basin.fire:c?.inside?this.hearth:this.camp
     const remedy=c?.work==='idle'&&canCook(fire)?c.rescue:undefined
-    if(this.warmth<=14&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
-    if(this.thirst>=95&&remedy!=='boil')return 'Drink water'
-    if(this.hunger>=98&&remedy!=='cook')return 'Eat something'
+    if(this.warmth<=critical.warmth&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
+    if(this.thirst>=critical.thirst&&remedy!=='boil')return 'Drink water'
+    if(this.hunger>=critical.hunger&&remedy!=='cook')return 'Eat something'
     return ''
   }
   eat(nutrition:number,hydration=0){
@@ -199,13 +203,13 @@ export class Survival {
 
   private injury(h:number,sleeping:boolean,resting:boolean){
     this.dry=Math.max(0,this.dry+(this.thirst>96?h:-2*h))
-    this.starved=Math.max(0,this.starved+(this.hunger>98?h:-3*h))
+    this.starved=Math.max(0,this.starved+(this.hunger>critical.hunger?h:-3*h))
     this.freezing=Math.max(0,this.freezing+(this.warmth<12?h:-3*h))
-    this.exhausted=Math.max(0,this.exhausted+(this.fatigue>98?h:-3*h))
+    this.exhausted=Math.max(0,this.exhausted+(this.fatigue>critical.fatigue?h:-3*h))
     const water=this.thirst>96?12*smooth(.5,1.5,this.dry):0
-    const food=this.hunger>98?4*smooth(6,9,this.starved):0
+    const food=this.hunger>critical.hunger?4*smooth(6,9,this.starved):0
     const cold=this.warmth<12?(10+18*smooth(12,0,this.warmth))*smooth(.16,.5,this.freezing):0
-    const sleep=this.fatigue>98?4*smooth(2,5,this.exhausted):0
+    const sleep=this.fatigue>critical.fatigue?4*smooth(2,5,this.exhausted):0
     const worst=Math.max(water,food,cold,sleep)
     if(worst&&!this.invulnerable){
       this.health=points(this.health-h*this.rate*(water+food+cold+sleep))

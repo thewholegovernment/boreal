@@ -223,11 +223,14 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const travel=current.id==='travel'
       const next=Math.min(1,travel?fraction+dt/3.6:(motion.progress+dt*motion.rate)/horizon)
       const cost=Math.max(0,(next-fraction)*current.minutes)
-      const rescue=current.id==='cook'||current.id==='boil'?current.id:undefined
-      const actual=day.advance(dt,active,cost,rescue)
+      // Consent belongs to this one trip. Neither a stop nor a save carries
+      // it forward. Never suppress injury or move a dead traveller home.
+      const riskHome=travel&&current.riskHome&&day.away&&site?.id==='return'
+      const cooking=current.id==='cook'||current.id==='boil'?current.id:undefined
+      const actual=day.advance(dt,active,cost,riskHome?'return':cooking)
       fraction=next
-      const tooLow=rescue&&!canCook(day.fire)
-      if(actual+.0001<cost||tooLow||travel&&(body.danger||body.cause)){
+      const tooLow=cooking&&!canCook(day.fire)
+      if(actual+.0001<cost||tooLow||body.cause||travel&&!riskHome&&body.danger){
         cancel(true);message(tooLow?'The fire is too low':body.danger||'Interrupted')
       }else if(travel&&next===1){
         if(day.away)relocate(false,homeTrail,-pi/2)

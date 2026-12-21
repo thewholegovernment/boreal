@@ -89,5 +89,76 @@ try{
     return {spent,overnight}
   })
   console.log('Interrupted travel, harvest, escape to either bank, boiling, overnight shelter and new game passed',log)
+  // Use real sign controls. The default shortcut must never consent to a
+  // dangerous trip. Only the return choice can bypass the usual stops.
+  const atPost=async (changes,away=true)=>page.evaluate(({changes,away})=>{
+    const {day,play,saves,ui}=window.boreal
+    saves.begin()
+    day.env.speed=0
+    day.env.setWeather('clear')
+    day.env.temperature=16
+    Object.assign(day.body,changes)
+    if(away)play.relocate(false,{x:-25,z:3},-Math.PI/2,'crossing')
+    else play.relocate(false,{x:23,z:-.82},Math.PI/2)
+    ui.close()
+  },{changes,away})
+  const advance=(frames=180)=>page.evaluate(frames=>{
+    const {day,play,step,ui,saves}=window.boreal
+    for(let i=0;i<frames;i++)step(1/30)
+    const {health,hunger,minutes,cause}=day.body
+    return {health,hunger,minutes,cause,away:day.away,busy:!!play.active,screen:ui.screen,
+      saved:JSON.parse(saves.inspect()).position.region}
+  },frames)
+  const sign=()=>page.tap('#interact')
+  const warning=page.locator('.trail-warning'),travel=page.locator('[data-action=travel]')
+  await atPost({hunger:92.131})
+  await sign()
+  assert.match(await warning.innerText(),/Hunger/)
+  const paused=await advance()
+  assert.equal(paused.minutes,0)
+  await page.keyboard.press('Enter')
+  assert.equal((await advance()).screen,undefined)
+  await page.keyboard.press('e')
+  await page.keyboard.press('1')
+  assert.equal((await advance()).minutes,0)
+  await sign()
+  assert.match(await travel.innerText(),/Risk the walk home/)
+  await travel.tap()
+  const partial=await advance(48)
+  assert(partial.busy&&partial.minutes>0&&partial.minutes<105)
+  await sign() // Stop
+  const stopped=await advance()
+  assert(!stopped.busy&&stopped.away&&stopped.minutes===partial.minutes)
+  await page.keyboard.press('e')
+  await page.keyboard.press('2')
+  const home=await advance()
+  assert(!home.away&&home.hunger>=98&&home.saved==='home')
+  assert(Math.abs(home.minutes-partial.minutes-105)<.001)
+
+  await atPost({thirst:94},false)
+  await sign()
+  assert.match(await warning.innerText(),/Thirst/)
+  assert.match(await travel.innerText(),/^Walk to High Water$/)
+  await travel.tap()
+  const blocked=await advance()
+  assert(!blocked.away&&blocked.minutes>0&&blocked.minutes<105)
+
+  // Even an existing save beyond the stop threshold gets a way home.
+  await atPost({thirst:97})
+  await page.evaluate(()=>window.boreal.saves.resume())
+  await sign()
+  assert.match(await warning.innerText(),/lose health/)
+  await travel.tap()
+  const injured=await advance()
+  assert(!injured.away&&injured.health<95&&injured.saved==='home')
+
+  await atPost({thirst:97,health:2})
+  await sign()
+  assert.match(await warning.innerText(),/die on the trail/)
+  await travel.tap()
+  const death=await advance()
+  assert(death.away&&death.cause==='Dehydration'&&death.screen==='death'&&death.minutes<105)
+  assert.equal(death.saved,'crossing')
+  console.log('Risky return, cancellation, injury and death passed',injured.health,death.minutes)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

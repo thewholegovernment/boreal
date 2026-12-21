@@ -1,6 +1,6 @@
 import {newReach,upland,type Region} from '../crossing/basin'
 import {Stores} from './supplies'
-import {Survival,type Work} from './sim'
+import {Survival,type Context,type Work} from './sim'
 import {Environment} from '../environment'
 
 export class Day {
@@ -34,7 +34,7 @@ export class Day {
     return Math.round((dawn-this.env.hour+(this.env.hour>=dawn?24:0))*60)
   }
   get days(){return 1+Math.floor((480+this.body.minutes)/1440)}
-  advance(seconds:number,work:Work,minutes?:number,rescue?:'cook'|'boil'){
+  advance(seconds:number,work:Work,minutes?:number,rescue?:Context['rescue']){
     return this.body.step(this.env,seconds,{
       inside:this.inside,fireDistance:this.fireDistance,load:this.load,work,rescue,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:this.sheltered,wading:this.wading

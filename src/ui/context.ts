@@ -2,6 +2,7 @@ import {floodsAt} from '../crossing/land'
 import {riverState} from '../crossing/basin'
 import {icon} from './icons'
 import {subjects,type Choice} from '../survival/activities'
+import type {Hazard,JourneyWarning} from '../survival/journey'
 import type {Site} from '../survival/sites'
 import type {Play} from '../survival/play'
 import type {Day} from '../survival/day'
@@ -12,6 +13,26 @@ const glyph:Record<Site['kind'],string>={tree:'axe',branches:'branches',mushroom
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
 const verbs:Record<string,string>={fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
+const hazards:Record<Hazard,[string,string]>={
+  warmth:['Cold','Warm up'],thirst:['Thirst','Drink water'],hunger:['Hunger','Eat'],fatigue:['Exhaustion','Rest']
+}
+
+function trailWarning(day:Day,{risks,lethal,injury}:JourneyWarning){
+  const warning=document.createElement('div')
+  warning.className='trail-warning'
+  warning.setAttribute('role','alert')
+  const first=risks[0]
+  const advice=hazards[first][1]+' first if you can.'
+  let consequence=day.away?'You may reach the bridge with little strength left.':'You may arrive with little strength left.'
+  if(lethal)consequence='You could die on the trail.'
+  else if(!day.away&&day.body.danger)consequence='You’re in no shape to set out.'
+  else if(!day.away&&risks.some(k=>k!=='fatigue'))consequence='You may have to turn back, losing the time spent walking.'
+  else if(injury)consequence='You could lose health along the way.'
+  warning.innerHTML='<strong>'+icon(first)+risks.map(k=>hazards[k][0]).join(' · ')+'</strong>'+
+    '<p>'+consequence+' '+advice+'</p>'
+  return warning
+}
+
 function subject(site:Site,day:Day){
   if(site.id==='return')return 'Cabin woods'
   if(site.id==='bedroll')return 'Trail shelter'
@@ -98,13 +119,14 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     if(!task){last='';return}
     const several=!active&&(options.length>1||sites.length>1)
     const title=active?(sleep?'Sleeping':active.name.split(' · ')[0]):several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
-    const sub=active?'Stop':task.reason&&!several?task.reason:site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):''
+    const reason=several||site?.kind==='journey'?undefined:task.reason
+    const sub=active?'Stop':reason||(site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):'')
     const mark=active?'stop':site?glyph[site.kind]:'hand'
     const key=title+sub+mark
     if(key!==last){
       last=key
       prompt.classList.toggle('working',!!active)
-      prompt.classList.toggle('blocked',!active&&!several&&!!task.reason)
+      prompt.classList.toggle('blocked',!active&&!!reason)
       stamp.innerHTML=icon(mark);small.textContent=sub;line.textContent=title
       prompt.setAttribute('aria-label',title+' · '+sub)
     }
@@ -116,7 +138,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     el.append(panel)
     function render(index:number){
       const site=sites[index]
-      const list=play.tools.choices(site)
+      const list=play.tools.choices(site,'menu')
       panel.innerHTML='<header><div><small>'+ (detail(site,day)||'Nearby')+'</small><h2>'+subject(site,day)+'</h2></div><button aria-label="Close">'+icon('close')+'</button></header>'
       panel.querySelector('button')!.onclick=close
       if(sites.length>1){
@@ -127,27 +149,33 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         c.onclick=()=>render(n)
         panel.append(c)
       }
-      if(site.kind==='journey'){
+      let number=0
+      function pick(id:string,name:string,mark:string,run:()=>void,reason?:string){
+        const b=document.createElement('button')
+        b.className='pick'+(reason?' blocked':'')
+        b.dataset.action=id
+        b.innerHTML=icon(mark)+'<span>'+name+(reason?'<small>'+reason+'</small>':'')+'</span><kbd>'+(++number)+'</kbd>'
+        b.onclick=()=>reason?message(reason):run()
+        panel.append(b)
+      }
+      const travel=list[0]
+      if(travel?.warning){
+        panel.querySelector('small')!.textContent=detail(site,day)+' · '+travel.minutes+' min'
+        panel.append(trailWarning(day,travel.warning))
+        // Enter and the usual trail shortcut (1) must never accept a risk.
+        pick('stay','Stay here','back',close)
+      }else if(site.kind==='journey'||site.id==='ford'){
         const note=document.createElement('p')
-        note.textContent=day.away?'Follow the west trail back to your woods. Cross the little bridge to reach the cabin.':
+        note.textContent=site.id==='ford'?riverState(day.reach.level):
+          day.away?'Follow the west trail back to your woods. Cross the little bridge to reach the cabin.':
           'The ford rises after rain. Take the upstream bridge when the water covers the red bands. A lean-to stands on the far bank, a canoe downstream.'
         panel.append(note)
-      }else if(site.id==='ford'){
-        const note=document.createElement('p')
-        note.textContent=riverState(day.reach.level)
-        panel.append(note)
       }
-      list.forEach((task,i)=>{
-        const b=document.createElement('button')
-        b.className='pick'+(task.reason?' blocked':'')
-        b.dataset.action=task.id
-        b.innerHTML=icon(verbs[task.id]||glyph[site.kind])+'<span>'+task.name+(task.reason?'<small>'+task.reason+'</small>':'')+'</span><kbd>'+(i+1)+'</kbd>'
-        b.onclick=()=>{
-          if(task.reason){message(task.reason);return}
+      for(const task of list){
+        pick(task.id,task.name,verbs[task.id]||glyph[site.kind],()=>{
           close();play.start(task,site)
-        }
-        panel.append(b)
-      })
+        },task.reason)
+      }
       panel.scrollTop=0
     }
     if(!sites.length)scan()

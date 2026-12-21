@@ -5,11 +5,12 @@ import {build} from 'esbuild'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {Day} from './src/survival/day'
+    export {assessJourney} from './src/survival/journey'
     export {ignite,refuel} from './src/survival/sim'
     export {floodsAt} from './src/crossing/land'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
-const {Day,ignite,refuel,floodsAt}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Day,assessJourney,ignite,refuel,floodsAt}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const near=(a,b,tolerance=1e-7)=>assert(Math.abs(a-b)<tolerance,a+' differs from '+b)
 function setup(region='crossing',weather='downpour'){
   const day=new Day()
@@ -134,4 +135,63 @@ near(wade(.4,15),wade(.4,120))
   near(d.body.hearth.fuel,reference.body.hearth.fuel)
   near(d.reach.fire.fuel,reference.reach.fire.fuel)
 }
-console.log('Catchment passed: local and distant runoff, thaw, shelter, wading, time slicing and interrupted travel')
+// Day nine, noon at the west sign. Even without an immediate warning,
+// the last few minutes of the walk would have crossed the hunger limit.
+{
+  const d=new Day()
+  d.region='crossing'
+  d.env.seek(255)
+  d.env.setHour(12)
+  d.body.hunger=92.131
+  for(const f of [d.body.camp,d.body.hearth,d.reach.fire])light(f)
+  const before=structuredClone(d)
+  assert.equal(d.body.danger,'')
+  assert.deepEqual(assessJourney(d,105),{risks:['hunger'],lethal:false,injury:false})
+  assert.deepEqual(structuredClone(d),before,'Reading the sign changed the world')
+  near(d.advance(0,'walk',105,'return'),105)
+  near(d.env.hour,13.75)
+  assert.equal(d.body.danger,'Eat something')
+  for(const f of [d.body.camp,d.body.hearth,d.reach.fire])assert(f.fuel<200)
+  assert.equal(d.advance(0,'walk',10),0,'No lasting override')
+  assert.equal(d.advance(0,'sleep',10,'return'),0,'Only on foot')
+  d.region='home'
+  assert.equal(d.advance(0,'walk',10,'return'),0,'Only homeward')
+  d.body.eat(28)
+  assert.deepEqual(assessJourney(d,105).risks,[])
+}
+
+// A longer walk and the effort of carrying more can turn a safe trip into
+// a hazardous one. Thirst, cold and exhaustion all count before departure.
+{
+  const d=setup('crossing','clear')
+  d.body.thirst=85
+  const read=()=>assessJourney(d,Math.round(105/d.stores.slow)).risks
+  assert.deepEqual(read(),[])
+  d.stores.pack.wood+=8
+  assert.deepEqual(read(),['thirst'])
+  d.body.fatigue=93
+  assert(read().includes('fatigue'))
+}
+{
+  const d=setup('crossing','blizzard')
+  d.env.temperature=-20
+  d.body.wetness=80
+  d.body.health=4
+  assert.equal(d.body.danger,'')
+  const result=assessJourney(d,105)
+  assert(result.lethal&&result.injury&&result.risks.includes('warmth'))
+  const elapsed=d.advance(0,'walk',105,'return')
+  assert(elapsed>0&&elapsed<105)
+  assert.equal(d.body.cause,'Hypothermia')
+  assert.equal(d.body.health,0)
+}
+{
+  const d=setup('crossing','clear')
+  d.body.thirst=97
+  const result=assessJourney(d,105)
+  assert(result.injury&&!result.lethal)
+  near(d.advance(0,'walk',105,'return'),105)
+  assert(d.body.health>0&&d.body.health<95)
+  assert.equal(d.body.danger,'Drink water')
+}
+console.log('Catchment passed: weather, exposure, time slicing, travel warnings and risky returns')

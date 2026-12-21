@@ -14,6 +14,8 @@ The [survival guide](docs/survival) covers controls, balance, saving and develop
 
 Pack a drink and a little firewood. Cross the bridge east of the cabin and read the ochre sign just beyond it. Press **E**, then **1**, or tap **Read trail sign → Walk to High Water**. The journey takes 105 game minutes with a light pack. Continue an existing journey or start a new one.
 
+Read the sign before setting out. If the walk looks dangerous, **Stay here** is the default. At the western sign in High Water, tap **Risk the walk home** or press **2** to push on. Severe exposure can kill you on the trail.
+
 At the fork, decide whether to wade or follow the bank upstream. If water covers the red bands, use the bridge. A lean-to and canoe landing lie on the far side. See [the illustrated route and testing notes](docs/crossing).
 
 [![The crossing in low water](docs/crossing/ford.jpg)](docs/crossing)

@@ -1,4 +1,5 @@
 import type {Day} from './day'
+import {assessJourney,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
 import {food,type Food,type Item} from './supplies'
 import type {Site} from './sites'
@@ -19,6 +20,8 @@ export interface Choice {
   repeats?:number
   minutes?:number
   work?:Work
+  warning?:JourneyWarning
+  riskHome?:boolean
   height?:number
   effect?:()=>string
 }
@@ -47,7 +50,7 @@ export function activities(day:Day,hooks:Hooks){
     return {id:'sleep',name:'Sleeping',clip:day.away?'rest-bedroll':'rest-bed',minutes,work:'sleep',
       repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>day.away?'You wake by the river':'You wake in the cabin'}
   }
-  function choices(site:Site):Choice[]{
+  function choices(site:Site,view:'nearby'|'menu'='nearby'):Choice[]{
     const {kind}=site,{pack}=stores,fire=day.fire
     const axe=tool('axe','your axe')||labor()
     const hit=()=>hooks.harvest(site)
@@ -56,7 +59,12 @@ export function activities(day:Day,hooks:Hooks){
       case 'journey':{
         const minutes=Math.round(105/stores.slow)
         const destination=day.away?'Return to cabin woods':'Walk to High Water'
-        return [{id:'travel',name:destination+' · '+minutes+' min',work:'walk',minutes,reason:body.danger||undefined}]
+        const forecast=view==='menu'?assessJourney(day,minutes):undefined
+        const warning=forecast?.risks.length?forecast:undefined
+        const riskHome=!!warning&&day.away&&site.id==='return'
+        const name=riskHome?'Risk the walk home':warning?destination:destination+' · '+minutes+' min'
+        return [{id:'travel',name,work:'walk',minutes,warning,riskHome,
+          reason:!riskHome&&body.danger||undefined}]
       }
       case 'door':case 'exit':return [{id:kind,name:kind==='door'?'Enter cabin':'Step outside',effect:()=>{hooks.enter(kind==='door');return ''}}]
       case 'bench':return [{id:'rest',name:'Sit · 30 min',work:'rest',clip:'rest-bench',minutes:30,effect:()=>'You rested for a while'}]

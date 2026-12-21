@@ -16,7 +16,17 @@ Continue your journey or start in September. Take a drink, your fire steel, tind
 | **The connecting walk** | **The way home** |
 | ![Passage of time](journey.jpg) | ![Westbound sign at the edge of the new woods](arrival.jpg) |
 
-The connecting walk takes 105 game minutes with a light pack. A heavier pack slows you down. The clock, hunger, thirst, fatigue, temperature and fuel keep running. Stopping costs the time already spent and leaves you at the departure post. A dangerous condition can stop the walk automatically. Once you arrive, walk east toward the fork. The near cache starts empty. Leave something there to collect on your way home.
+The connecting walk takes 105 game minutes with a light pack. A heavier pack slows you down. The clock, hunger, thirst, fatigue, temperature and fuel keep running. Stopping costs the time already spent and leaves you at the departure post. On the outward trip, severe hunger, thirst or cold can stop the walk automatically. Once you arrive, walk east toward the fork. The near cache starts empty. Leave something there to collect on your way home.
+
+## A dangerous walk home
+
+Both signs check the length of the walk, your condition, your load and the weather along the way. A warning names the danger and suggests what to do. Reading it costs no game time. **Stay here** is the first choice on a warning. Press **1**, press **Enter** without selecting another option, or tap to stay.
+
+![Hunger warning at the west sign at noon on day nine](risk.jpg)
+
+At the western post in High Water, tap **Risk the walk home** or press **2** to keep going through hunger, thirst or cold. All three can worsen on the way. Exhaustion saps your strength. If exposure lasts long enough, you can lose health or die before reaching the bridge. Even after a successful trip, you still have to walk across the bridge to the cabin.
+
+You can stop at any point. The choice only applies to this attempt. If you stop or reload a save at the post, read the sign again.
 
 ## Reading the river
 
@@ -64,9 +74,9 @@ Build with `npm run build` and serve with `npm run preview`. From the repository
 | Command | Coverage |
 | --- | --- |
 | `node tests/identity.mjs` and `node tests/save.mjs` | Original harvest IDs, partial trees, logs, version 1 migration, invalid ownership and backups |
-| `node tests/catchment.mjs` | Local and distant storms, thaw, retreat of high water, unattended fires, exposure and time slicing |
+| `node tests/catchment.mjs` | Local and distant storms, thaw, retreat of high water, unattended fires, exposure, time slicing, travel forecasts, pack weight and consequences |
 | `node tests/crossing-walk.mjs` | Keyboard steering from home, both trails, blocked ford, hatchet transfer, two reloads and the return to the cabin |
-| `node tests/crossing-camp.mjs` | Interrupted travel, harvesting, rising water mid-wade, boiling, overnight rain, bedroll and new game |
+| `node tests/crossing-camp.mjs` | Travel warnings, safe defaults, risky returns, cancellation, injury, death, harvesting, rising water mid-wade, boiling and overnight shelter |
 | `node tests/crossing-gallery.mjs` | Rendered shots, mobile sign and cache interaction, repeated scene changes. Set `OUT` for a temporary directory. |
 
 The gallery uses Chromium touch emulation at 844 × 390, ordinary gameplay zoom and the real HUD. The trail departure uses the starting weather. Later scenes use controlled positions, weather and river levels to illustrate different states.
