@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,12 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## Putting food by
+
+Take venison from the chest, light the outdoor fire and **Add firewood**. Choose **Smoke venison**. Put the dried meat away in the larder under the window between the bed and hearth. **Winter stores** shows how many days of ready food you have at home and what to use first. The [guide to keeping food](docs/provisions) covers all five batches, seasonal forage and continuing an older journey.
+
+[![The winter stores journal](docs/provisions/winter-stores.jpg)](docs/provisions)
 
 ## Checking the trapline
 
@@ -120,6 +126,8 @@ node tests/hunt-motion.mjs
 node tests/hunting.mjs
 node tests/trapline.mjs
 node tests/trapping.mjs
+node tests/larder.mjs
+node tests/provisions.mjs
 node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs

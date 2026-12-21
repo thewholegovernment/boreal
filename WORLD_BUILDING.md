@@ -63,3 +63,7 @@ Add a stable ID, species, region, antler flag and an ordered list of world XZ po
 ## Hare runs and the cabin frame
 
 Each [run](src/survival/runs.ts) uses its snowshoe hare's range ID. Place the stance on open ground with the trap 0.62 m forward, close to the print trail. Check on foot at low and high water. Give the traveller a memorable landmark in the journal entry. A run has no permanent marker. Keep loose equipment passable. The hide frame has five small collision circles across its rails. Check the cabin entrance, mushrooms, hand contact and a clear view of the stretched skin from the regular camera after moving it.
+
+## The harvest year
+
+Berries and chanterelles in both regions have individual ripening and closing dates derived from their permanent placement serials. Keep serials stable. Empty berry bushes remain useful landmarks in winter. The year boundary clears only edible plant harvests. Each patch must still come into season. The cabin’s cool shelf sits under the rear window, within reach of the bed and hearth. [Winter stores](docs/provisions) counts food here and in the chest. Anything left across the river has to be brought home.

@@ -108,3 +108,7 @@ Keep the animal's silhouette against natural breaks in the forest. A head lift, 
 ## Checking the line
 
 Use the paired prints and a landmark as clues to a run. Tie a short, faded red cloth to the deployed gear. Keep it small enough to reward remembering the site. Show a catch only on returning. At the cabin, turn the frame so that the woodsman's hands and the changing skin read together. A light fur edge above the collar should distinguish the lined coat. [Review the field and satchel views](docs/trapping).
+
+## Food at home
+
+Leave the bed and the hearth readable on either side of the larder. Hang a few pairs of fish, keep the work surface low and echo the amber crocks and blue cloth in the [winter journal](docs/provisions). Save the little clock mark for food that needs attention. Keep the drying rack low over the fire so the player’s hands remain visible.

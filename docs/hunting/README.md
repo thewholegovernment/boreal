@@ -45,7 +45,7 @@ In winter a snowshoe hare can be harder to spot than its trail. Look below the f
 
 ![A snowshoe hare in its winter coat below the falls](hare-aim.jpg)
 
-Store hides and pelts in the chest or a field cache. Use the [frame beside the cabin](../trapping) to soften and smoke them, then sew a warm lining. A snare and the long gun draw from the same hare population. The twelve shots are finite. Dressed game currently keeps as long as the existing venison. Fish retain their separate spoilage clocks.
+Store hides and pelts in the chest or a field cache. Use the [frame beside the cabin](../trapping) to soften and smoke them, then sew a warm lining. A snare and the long gun draw from the same hare population. The twelve shots are finite. In mild weather fresh venison keeps for about 36 hours in a satchel and hare meat for 24. [Smoke the meat](../provisions) on the outdoor rack for a longer trip.
 
 ![Venison and a deer hide in the satchel](hide.jpg)
 

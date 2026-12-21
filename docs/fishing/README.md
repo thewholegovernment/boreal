@@ -60,7 +60,7 @@ Roast over the cabin hearth or any outdoor fire. Outdoors, **Smoke trout** puts 
 
 ![Smoking two trout at a High Water field camp](camp-smoke.jpg)
 
-The journal shows when the oldest portion will spoil. Eat, prepare or transfer that one first. Every fish keeps its own deadline in your pack, the cabin chest, both trail caches and each camp. Travel and sleep count. Closing the game pauses this world. Only trout has a spoilage clock in this release. The same storage life applies in every season.
+The journal shows when the oldest portion will spoil. Eat, prepare or transfer that one first. Every fish keeps its own age in the pack, cabin, trail caches and camps. Travel and sleep count. Closing the game pauses this world. The table gives ordinary storage times for fresh portions at mild temperatures. Cold and the [cabin larder](../provisions) slow spoilage. Cleaning a fish retains its remaining fraction of freshness.
 
 **Continue** upgrades older local saves and puts one rod in the cabin chest. Your existing pack, camps and harvested resources carry over. The original is backed up in this browser before the upgrade.
 

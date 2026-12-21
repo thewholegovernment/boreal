@@ -115,3 +115,8 @@ The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [ic
 ## The trapline
 
 [lineMotion.ts](src/survival/lineMotion.ts) adapts the studio's cord, brush, wooden case, hinged lid, berries and hare. [lineArt.ts](src/survival/lineArt.ts) pools the deployed gear and hands it to the actor during work. [hideArt.ts](src/survival/hideArt.ts) builds the lashed frame, drying skins and collar. [hideMotion.ts](src/survival/hideMotion.ts) supplies the working beam, scraper, smudge pot and sewing motions. The [journal](src/ui/trapbook.ts) uses original ink plates from [items.ts](src/ui/items.ts).
+
+## Winter provisions
+
+- `src/survival/larderArt.ts` builds the cabin shelves, ties, jars, basket and hanging provisions. Stock changes fill a shared mesh. `src/ui/items.ts` draws the matching journal study, berries, dried mushrooms and smoked hare.
+- `src/survival/smoker.ts` stages meat, fish and two shallow drying trays at outdoor fires. `src/survival/morsels.ts` supplies the portions held for eating. See [the gallery](docs/provisions).

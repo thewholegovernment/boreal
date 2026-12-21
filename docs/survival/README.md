@@ -6,6 +6,8 @@
 
 ## Preparing for the cold
 
+The [winter provisions guide](../provisions) shows how to smoke game, dry a harvest and use the larder under the cabin window. Select food in the chest and choose **Put by** to move it straight to the cool shelf.
+
 Look under **Materials** in the cabin chest for cord snares and a box trap. The first hare run is upstream on this bank, near a stump below the falls. The [trapline guide](../trapping) shows how to turn a hare pelt and a deer hide into a lining for winter.
 
 ## Hoofprints in the meadow
@@ -113,7 +115,7 @@ MOBILE=1 node tests/survival-gallery.mjs
 
 ## Limits and next tests
 
-- Only the designated deadwood can be felled. Gathered resources remain depleted. Test long journeys before choosing renewal rates. Meat comes from the starter chest.
-- Water tracks treatment. Only trout spoils so far. Disease is deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
+- Only the designated deadwood can be felled. Wood remains depleted. Berries and chanterelles return each growing season. The chest holds a little venison. You can hunt, trap and fish in either region.
+- Water tracks treatment. Food except hardtack spoils over time. Temperature and storage both matter. Disease is deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
 - Large wood loads use a representative carrying pose. Racks and shelves show a limited number of objects. Ground contact on steep or crowded terrain is approximate. Carrying a log between regions requires setting it down and cutting it into billets first.
 - Check first-time navigation from the river to the cabin, winter fuel demand and a complete evening on physical iOS and Android phones before expanding the simulation.

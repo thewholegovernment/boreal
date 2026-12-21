@@ -36,7 +36,7 @@ Each run takes one trap. Snares are light and quick to set. The box usually take
 
 ![Setting the wooden box on the lookout ridge](set-box.jpg)
 
-**Dress hare** takes twelve game minutes. Finish within **24 game hours of the catch**. A spoiled catch yields nothing. Reset the trap or pack it up and try another site. You can roast a hare at a fire. Both trapping and shooting draw from the same population. Allow at least two days for another hare on a harvested run.
+**Dress hare** takes twelve game minutes. Finish within **24 game hours of the catch**. A spoiled catch yields nothing. Reset the trap or pack it up and try another site. Roast the meat today or [smoke it for winter](../provisions). A box trap takes fresh berries first, then dried berries if you have no fresh ones. Both trapping and shooting draw from the same population. Allow at least two days for another hare on a harvested run.
 
 ![Returning to the snare with a catch](snared.jpg)
 
