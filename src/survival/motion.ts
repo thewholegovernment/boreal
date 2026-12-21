@@ -16,10 +16,12 @@ import {pose,type Clip,type Pose,type Request} from '../animation/types'
 import type {Survival} from './sim'
 import * as angling from './angling'
 import * as hunt from './huntMotion'
+import * as line from './lineMotion'
+import * as hides from './hideMotion'
 
 export type Carry='log'|'firewood'|'axe'|'rod'|keyof typeof hunt.loads
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
-const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling,hunt]
+const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling,hunt,line,hides]
 const clips=[stand,...families.flatMap(f=>f.actions)]
 // Stay on the support through the accelerated interval. Use the same
 // authored transfers as the library for the approach and recovery.
@@ -273,6 +275,13 @@ export function motions(player:Rig){
       const id=director.clip.id
       liveProps(p,t,id)
       if(director.clip.category==='Flintlock')hunt.aim(p,id,t,pitch)
+      if(id.startsWith('line-')){
+        const {position,rotation}=player.root
+        const x=Math.cos(rotation.y),z=Math.sin(rotation.y)
+        const cx=position.x+.62*z,cz=position.z+.62*x
+        const roll=Math.atan2(ground(cx+.31*x,cz-.31*z)-ground(cx-.31*x,cz+.31*z),.62)
+        line.contact(p,id,t,ground(cx,cz)-position.y,e.winter,roll)
+      }
       if(id==='track-prints'||id==='dress-deer'||id==='dress-hare'){
         const {position,rotation}=player.root
         const x=Math.cos(rotation.y),z=Math.sin(rotation.y)

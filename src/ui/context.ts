@@ -7,15 +7,19 @@ import type {Site} from '../survival/sites'
 import type {Play} from '../survival/play'
 import type {Day} from '../survival/day'
 import {gameName,signName,freshness} from '../survival/hunt'
+import {atRun} from '../survival/furwork'
+import {keeps,cureHours} from '../survival/trapline'
 import {huntControl} from './hunting'
 import {pool} from '../survival/fishing'
 import {message,$,mobile} from '../input'
 import './context.css'
 
-const glyph:Record<Site['kind'],string>={tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
+const glyph:Record<Site['kind'],string>={run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
-const verbs:Record<string,string>={aim:'aim',reload:'shot',dress:'knife',roastHareMeat:'hare',fish:'rod',clean:'fish',roast:'fish',smoke:'smoke',dry:'smoke',drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
+const verbs:Record<string,string>={
+  setSnare:'snare',setBox:'boxTrap',baitTrap:'berry',checkTrap:'tracks',takeCatch:'hare',packTrap:'satchel',
+  prepareHide:'leather',preparePelt:'fur',finishHide:'smoke',sewLining:'lining',aim:'aim',reload:'shot',dress:'knife',roastHareMeat:'hare',fish:'rod',clean:'fish',roast:'fish',smoke:'smoke',dry:'smoke',drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
 const casting={idle:'To the bank',cast:'Casting',wait:'Watch the float',bite:'Set hook',haul:'Pulling in',land:'Landing trout'}
 const hazards:Record<Hazard,[string,string]>={
   warmth:['Cold','Warm up'],thirst:['Thirst','Drink water'],hunger:['Hunger','Eat'],fatigue:['Exhaustion','Rest']
@@ -38,6 +42,10 @@ function trailWarning(day:Day,{risks,lethal,injury}:JourneyWarning){
 }
 
 function subject(site:Site,day:Day){
+  if(site.run){
+    const trap=atRun(day,site.run)
+    return trap?trap.kind==='boxTrap'?'Box trap':'Cord snare':'Hare run'
+  }
   if(site.quarry)return site.print?signName(site.quarry):gameName(site.quarry)
   if(site.bank)return site.bank.name
   if(site.drop)return site.drop.item==='log'?'Log':site.drop.item==='wood'?'Firewood':'Kindling'
@@ -50,6 +58,15 @@ function subject(site:Site,day:Day){
   return subjects[site.kind]
 }
 function detail(site:Site,day:Day){
+  if(site.run){
+    const trap=atRun(day,site.run)
+    return !trap?site.run.name:trap.status==='caught'?'Hare caught':trap.status==='spent'?'Spoiled':
+      trap.status==='sprung'?'Sprung':trap.bait?'Baited':'Set'
+  }
+  if(site.kind==='hideFrame'){
+    const r=day.line.rack
+    return r?(r.kind==='hide'?'Deer':'Hare')+(r.dry===1?' · Dry':' · '+Math.floor(r.dry*100)+'%'):'Empty'
+  }
   if(site.print)return freshness(site.print)+(site.print.dash?' · Fleeing':'')
   if(site.quarry){
     const a=day.wildlife[site.quarry.range.id]
@@ -107,7 +124,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     }
     scan()
     if(!sites.length)return
-    if(sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
+    if(sites[0]?.run||sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
     else if(options[0])play.start(options[0],sites[0])
   }
   function scan(){
@@ -150,11 +167,14 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     const aiming=active?.id==='aim',h=play.hunt
     const ready=aiming&&h.stage==='aim'
     const aimVerb=ready?(h.clear?'Fire':'Lower'):h.stage==='shot'?'Firing':h.stage==='lower'?'Lowering':'Raising gun'
-    const title=aiming?aimVerb:angling?casting[stage]:active?(sleep?'Sleeping':active.name.split(' · ')[0]):site?.bank?'Fish':site?.quarry?task.name.split(' · ')[0]:several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
+    const worksite=site?.run||site?.kind==='hideFrame'
+    const workLabel=site?.run?(task.reason?'Inspect':task.name.split(' · ')[0]):day.line.rack?.dry===1?'Finish skin':'Work hides'
+    const title=aiming?aimVerb:angling?casting[stage]:active?(sleep?'Sleeping':active.name.split(' · ')[0]):worksite?workLabel:site?.bank?'Fish':site?.quarry?task.name.split(' · ')[0]:several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
     const reason=several||site?.bank||site?.kind==='journey'?undefined:task.reason
     const aimState=ready?(h.clear?(h.steady?'Steady':'Unsteady'):'No clear shot'):site?.quarry?gameName(site.quarry):''
     const sub=aiming?aimState:strike?'A bite!':active?'Stop':site?.quarry?subject(site,day):site?.bank?detail(site,day):reason||(site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):'')
-    const mark=aiming?'aim':strike?'fish':active?'stop':site?.quarry&&!site.print?site.quarry.range.species:site?glyph[site.kind]:'hand'
+    const trap=site?.run&&atRun(day,site.run)
+    const mark=aiming?'aim':strike?'fish':active?'stop':trap?trap.kind:site?.quarry&&!site.print?site.quarry.range.species:site?glyph[site.kind]:'hand'
     const key=title+sub+mark
     if(key!==last){
       last=key
@@ -195,7 +215,20 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         panel.append(b)
       }
       const travel=list[0]
-      if(site.kind==='animal'&&travel.id==='aim'&&!travel.reason){
+      if(site.run||site.kind==='hideFrame'){
+        const note=document.createElement('p')
+        const set=site.run&&atRun(day,site.run),r=day.line.rack
+        if(site.run){
+          note.textContent=!set?'Allow a few quiet hours. Bait a box with berries to draw a hare sooner.':
+            set.status==='caught'?'Dress within '+Math.max(1,Math.ceil((set.caught+keeps-day.body.minutes)/60))+' h. Leave room for meat and a pelt.':
+            set.status==='spent'?'The catch spoiled. Clear the trap to use it again.':
+            set.status==='sprung'?(set.noted==='taken'?'Give the run two days to recover.':'Tripped and empty.'):
+            'Leave the run quiet. Visit each day to check your catch.'
+        }else note.textContent=!r?'Scrape and stretch one skin at a time. Smoke it with firewood once dry.':
+          r.dry===1?'Ready to soften and smoke. Bring one piece of firewood.':
+          'Allow about '+cureHours(r.kind)+' hours in fair weather. Wet or freezing days take longer.'
+        panel.append(note)
+      }else if(site.kind==='animal'&&travel.id==='aim'&&!travel.reason){
         const note=document.createElement('p')
         note.textContent=mobile?'Wait for Steady, then tap Fire. Tap Lower to let it pass.':'Wait for Steady, then press E to fire. Press Q to lower the gun.'
         panel.append(note)
@@ -216,7 +249,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         panel.append(note)
       }
       for(const task of list){
-        pick(task.id,task.name,verbs[task.id]||(task.id==='watch'?site.quarry!.range.species:glyph[site.kind]),()=>{
+        pick(task.id,task.name,verbs[task.id]||(task.id==='watch'?site.quarry!.range.species:site.run?atRun(day,site.run)?.kind||'snare':glyph[site.kind]),()=>{
           close();play.start(task,site)
         },task.reason)
       }

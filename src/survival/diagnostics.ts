@@ -7,6 +7,7 @@ import {Survival,extinguish,ignite,refuel} from './sim'
 import {isFish,items,type Item} from './supplies'
 import {routes,gameName} from './hunt'
 import {banks} from './fishingBanks'
+import {runs,hideStand} from './runs'
 import type {Day} from './day'
 import type {Play} from './play'
 import type {Journal} from './save'
@@ -31,7 +32,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
           <option value="3">Burning</option><option value="4">Full</option>
         </select><button id="applyFire">Set</button>
       </div>
-      <button id="restoreWild">Restore all harvested resources</button>
+      <button id="restoreWild">Restore resources &amp; return traps</button>
       <small id="testResult" role="status"></small>
     </div>
     ${stats.map(k=>
@@ -54,6 +55,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Chopping block':()=>play.relocate(false,{x:-.28,z:-.31},Math.PI),
     'Woodpile':()=>play.relocate(false,{x:.4,z:-5.09},-Math.PI/2),
     'Standing timber':()=>play.relocate(false,{x:4,z:-2.75},Math.PI),
+    'Hide frame':()=>play.relocate(false,hideStand,hideStand.yaw),
     'Hearth':()=>indoor('fire'),
     'Bed':()=>indoor('bed'),
     'Chest':()=>indoor('chest'),
@@ -69,6 +71,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Shelter':()=>play.relocate(false,{x:11.15,z:-12.78},0,'crossing'),
     'Landing':()=>play.relocate(false,{x:8,z:7},Math.PI,'crossing')
   }
+  for(const run of runs)destinations['Run · '+run.name]=()=>play.relocate(false,run,run.yaw,run.region)
   for(const bank of banks)destinations['Fish · '+bank.name]=()=>play.relocate(false,bank,bank.yaw,bank.region)
   for(const r of routes){
     const label='Track · '+gameName(r)+' · '+r.range.id
@@ -117,7 +120,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('applyScenario').onclick=()=>{
     if(stores.pack.log)return result('Set the log on the block first.')
     const scenario=field('scenario').value
-    Object.assign(body,new Survival(),{minutes:body.minutes,insulation:body.insulation})
+    Object.assign(body,new Survival(),{minutes:body.minutes,insulation:stores.insulation})
     play.relocate(false)
     scenarios[scenario]()
     if(!day.inside)body.indoorTemp=env.temperature+3
@@ -138,8 +141,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     if(key==='log'&&day.inside)return result('Spawn logs outdoors.')
     if(stores.unique(key)&&stores.pack[key])return result('Already in the pack.')
     if(!stores.room(key))return result('No room in the pack.')
-    const stored=stores.unique(key)&&day.storage.find(stock=>stock[key]>0)
+    const trap=key==='snare'||key==='boxTrap'
+    const stored=(trap||stores.unique(key))&&day.storage.find(stock=>stock[key]>0)
     if(!stored&&(key==='bedroll'||key==='canvas'))return result('Pack up your camp to recover this gear.')
+    if(!stored&&trap)return result('No spare traps. Pack up a set or check the satchel.')
     if(!stored&&key==='gun')return result('No gun in storage.')
     if(!stored&&key==='rod')return result('No rod found in storage.')
     play.cancel(true)
@@ -159,10 +164,12 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
+    for(const set of day.line.sets)stores.chest[set.kind]++
+    day.line.sets.length=0
     day.fishing={};day.wildlife={};play.hunt.reset()
     play.wild.restore()
     if(day.away)play.crossing().wild.restore()
-    result('Restored trees, forage, trout and game.')
+    result('Resources restored · Placed traps returned to the cabin chest.')
   }
   $('inspectSave').onclick=()=>{
     const box=$('testSave')

@@ -9,11 +9,12 @@ const {outputFiles}=await build({
     export {Day} from './src/survival/day'
     export {emptyStock} from './src/survival/supplies'
     export {route,alarm,advanceAnimal} from './src/survival/wildlife'
+    export {ranges} from './src/survival/ranges'
     export {journal} from './src/survival/save'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
 globalThis.location={search:'?test&survival'}
-const {Day,emptyStock,journal,route,alarm,advanceAnimal}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {Day,emptyStock,journal,route,alarm,advanceAnimal,ranges}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const records=new Map()
 const key='boreal.survival.test'
 globalThis.localStorage={
@@ -142,9 +143,21 @@ function addGunToExpected(stores,caches=[]){
   stores.equipped.gun=false
   stores.durability.gun=100
 }
-function expectedV5(page){
-  addGunToExpected(page.stores,[page.reach.fork,page.reach.landing,...page.camps.map(c=>c.stock)])
-  return {...page,version:5,wildlife:{}}
+function addTrapsToExpected(stores,caches=[]){
+  for(const stock of [stores.pack,stores.chest,...caches])
+    Object.assign(stock,{snare:0,boxTrap:0,leather:0,fur:0,lining:0})
+  stores.chest.snare=2
+  stores.chest.boxTrap=1
+  stores.equipped.lining=false
+}
+function expectedV6(page){
+  const caches=[page.reach.fork,page.reach.landing,...page.camps.map(c=>c.stock)]
+  if(page.version<5){
+    addGunToExpected(page.stores,caches)
+    page.wildlife={}
+  }
+  addTrapsToExpected(page.stores,caches)
+  return {...page,version:6,line:{sets:[],rack:null}}
 }
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
@@ -152,11 +165,12 @@ const migrated=boot()
 assert.ok(migrated.j.resume(),migrated.j.error)
 assert.equal(records.get(key+'.v1'),original)
 const updated=JSON.parse(records.get(key))
-assert.equal(updated.version,5)
+assert.equal(updated.version,6)
 assert.equal(updated.position.region,'home')
 const cabinStores=addKitToExpected(JSON.parse(original).stores)
 addRodToExpected(cabinStores)
 addGunToExpected(cabinStores)
+addTrapsToExpected(cabinStores)
 assert.deepEqual(updated.stores,cabinStores)
 assert.deepEqual(updated.body,JSON.parse(original).body)
 migrated.d.region='crossing'
@@ -188,7 +202,7 @@ const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
 const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV5({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV6({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -279,7 +293,7 @@ assert(upgraded.j.resume(),upgraded.j.error)
 assert.equal(records.get(key+'.v3'),campSave)
 const old=JSON.parse(campSave)
 const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV5({...old,fishing:{},freshness}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV6({...old,fishing:{},freshness}))
 const river=upgraded.d,p=river.stores
 p.transfer('rod',1,false)
 p.equip('rod')
@@ -364,7 +378,7 @@ assert.equal(woods.j.description,'Day 1 · 10:09 · High Water')
 assert.equal(records.get(key),fishingSave)
 assert(woods.j.resume(),woods.j.error)
 assert.equal(records.get(key+'.v4'),fishingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV5(JSON.parse(fishingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV6(JSON.parse(fishingSave)))
 const kit=woods.d.stores
 assert.equal(kit.remaining(kit.pack,'trout',woods.d.body.minutes),696)
 assert.equal(kit.remaining(woods.d.camps[0].stock,'trout',woods.d.body.minutes),696)
@@ -441,6 +455,127 @@ rejectsEdits(withHunt,[
   p=>p.wildlife.meadow.tracks[0].x=null,
   p=>p.wildlife.meadow.tracks[0].age=-1
 ])
+
+// Snapshot from 49fbfa2. Preserve the loaded gun, a fleeing deer, a
+// pitched camp with a deer hide and the ages of the stored trout.
+const huntingSave=readFileSync(new URL('fixtures/hunt-v5.json',import.meta.url),'utf8')
+rejectsEdits(huntingSave,[
+  p=>p.line={sets:[],rack:null},
+  p=>p.stores.chest.snare=1,
+  p=>p.stores.pack.boxTrap=1,
+  p=>p.stores.equipped.lining=false,
+  p=>p.reach.fork.leather=1,
+  p=>p.camps[0].stock.fur=1
+])
+records.set(key,huntingSave)
+const trapper=boot()
+assert(trapper.j.resume(),trapper.j.error)
+assert.equal(records.get(key+'.v5'),huntingSave)
+assert.deepEqual(JSON.parse(records.get(key)),expectedV6(JSON.parse(huntingSave)))
+const supplies=trapper.d.stores
+assert.equal(supplies.takeTrapKit(),'Took 2 snares and a box trap')
+supplies.transfer('snare',1,true,trapper.d.camps[0].stock,true)
+supplies.transfer('boxTrap',1,true,trapper.d.reach.fork)
+supplies.pack.lining=2
+supplies.equip('lining')
+supplies.transfer('lining',1,true,trapper.d.reach.landing)
+supplies.pack.leather=1
+supplies.chest.fur=2
+assert(trapper.j.save(),trapper.j.error)
+const stocked=records.get(key)
+const resumed=boot()
+assert(resumed.j.resume(),resumed.j.error)
+assert.deepEqual(resumed.d.stores,supplies)
+assert.deepEqual(resumed.d.storage,trapper.d.storage)
+assert(resumed.d.stores.equipped.lining)
+assert.equal(resumed.d.camps[0].stock.snare,1)
+assert.equal(resumed.d.reach.fork.boxTrap,1)
+assert(resumed.j.save())
+assert.equal(records.get(key),stocked)
+assert.equal(records.get(key+'.v5'),huntingSave)
+rejectsEdits(stocked,[
+  p=>p.stores.chest.snare=1,
+  p=>p.stores.pack.snare=0,
+  p=>p.camps[0].stock.boxTrap=1,
+  p=>p.reach.fork.boxTrap=0,
+  p=>p.stores.pack.lining=0,
+  p=>p.reach.landing.lining=-1,
+  p=>p.stores.chest.fur=.5,
+  p=>p.stores.pack.leather=-1,
+  p=>p.line=null,
+  p=>p.line={},
+  p=>p.line.sets=[{}],
+  p=>p.line.rack={},
+  p=>delete p.line.rack
+])
+// Every trap must be either in a stock or out on its run. The fallen
+// hare belongs to the snare until retrieved and cannot be dressed twice.
+records.set(key,stocked)
+const trip=resumed.d
+const now=trip.body.minutes
+trip.stores.pack.snare--
+trip.camps[0].stock.snare--
+trip.reach.fork.boxTrap--
+trip.camps[0].stock.hide--
+trip.line.rack={kind:'hide',dry:.46,started:now-30}
+for(const run of ['falls','fen','ledge']){
+  const i=ranges.findIndex(r=>r.id===run)
+  trip.wildlife[run]=route(ranges[i],i).birth(now)
+  trip.line.sets.push({run,kind:run==='ledge'?'boxTrap':'snare',status:'armed',
+    checked:0,bait:false,noted:'set',effort:0,caught:-1})
+}
+Object.assign(trip.wildlife.falls,{down:now,cleared:true})
+Object.assign(trip.line.sets[0],{status:'caught',caught:now,effort:336.15})
+assert(resumed.j.save(),resumed.j.error)
+const trapline=records.get(key)
+const homecoming=boot()
+assert(homecoming.j.resume(),homecoming.j.error)
+assert.deepEqual(homecoming.d.line,trip.line)
+assert.notStrictEqual(homecoming.d.line,trip.line)
+assert.deepEqual(homecoming.d.wildlife,trip.wildlife)
+assert.equal(homecoming.d.stores.chest.snare,0)
+assert.equal(homecoming.d.stores.pack.boxTrap,0)
+homecoming.d.stores.pack.snare++
+assert(!homecoming.j.save(),'Placing a second copy in the pack must fail')
+assert.equal(records.get(key),trapline)
+rejectsEdits(trapline,[
+  p=>p.camps[0].stock.snare++,
+  p=>p.line.sets.pop(),
+  p=>p.line.sets[0].kind='boxTrap',
+  p=>p.line.sets[0].checked=now+1,
+  p=>p.line.sets[0].status='spent',
+  p=>p.line.sets[0].bait=true,
+  p=>p.line.sets[1].run='falls',
+  p=>p.line.sets[1].run='meadow',
+  p=>p.line.sets[1].effort=-1,
+  p=>p.line.sets[1].status='broken',
+  p=>p.line.sets[2].run='unknown',
+  p=>delete p.wildlife.falls,
+  p=>p.wildlife.falls.cleared=false,
+  p=>p.wildlife.falls.down=now-1,
+  p=>p.line.rack.kind='trout',
+  p=>p.line.rack.dry=1.1,
+  p=>p.line.rack.started=now+1
+])
+records.set(key,trapline)
+assert(homecoming.j.resume())
+homecoming.d.body.rate=0
+assert.equal(homecoming.d.advance(0,'rest',1439),1439)
+assert.equal(homecoming.d.line.sets[0].status,'caught')
+assert(homecoming.j.save(),homecoming.j.error)
+assert(homecoming.j.resume())
+assert.equal(homecoming.d.advance(0,'rest',1),1)
+assert.equal(homecoming.d.line.sets[0].status,'spent')
+assert(homecoming.j.save(),homecoming.j.error)
+const spent=records.get(key)
+assert(homecoming.j.resume())
+assert.equal(homecoming.d.line.sets[0].status,'spent')
+assert(homecoming.d.line.rack.dry>.46)
+assert.equal(homecoming.d.wildlife.falls.down,now)
+assert(homecoming.j.begin())
+assert.equal(records.get(key+'.previous'),spent)
+assert.deepEqual(homecoming.d.line,{sets:[],rack:null})
+assert.deepEqual([homecoming.d.stores.chest.snare,homecoming.d.stores.chest.boxTrap],[2,1])
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
@@ -459,4 +594,4 @@ const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('v1–4 migrations, gear, camps, drops, fires, fishing, spoilage, hunting, backups and invalid storage passed')
+console.log('v1–5 migrations, gear, camps, drops, fires, fishing, spoilage, hunting, trapping, backups and invalid storage passed')

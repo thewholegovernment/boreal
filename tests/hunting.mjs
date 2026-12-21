@@ -1,5 +1,6 @@
 // Play the entire hunt on the stepped clock. Use the journal for gear,
 // keyboard and touch actions for stalking, and the real animation cues.
+import {walkRoute} from './walk-route.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
@@ -64,32 +65,7 @@ const resume=async()=>{
   await page.evaluate(()=>window.boreal.ui.close())
   return state()
 }
-// Walk the south path using the actual camera-relative keyboard inputs.
-const walk=points=>page.evaluate(points=>{
-  const {player,step}=window.boreal
-  const held=new Set()
-  function press(code,on){
-    if(held.has(code)===on)return
-    if(on)held.add(code)
-    else held.delete(code)
-    window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
-  }
-  for(const [x,z] of points){
-    for(let n=0;n<300;n++){
-      const dx=x-player.x,dz=z-player.z
-      if(Math.hypot(dx,dz)<.08)break
-      const a=Math.round((Math.atan2(dx,dz)-24*Math.PI/180)*4/Math.PI)*Math.PI/4
-      press('KeyA',Math.sin(a)<-.35)
-      press('KeyD',Math.sin(a)>.35)
-      press('KeyW',Math.cos(a)<-.35)
-      press('KeyS',Math.cos(a)>.35)
-      step(1/30)
-    }
-    if(Math.hypot(x-player.x,z-player.z)>.12)throw Error('Blocked on the south path at '+player.toArray())
-  }
-  for(const code of held)press(code,false)
-  for(let i=0;i<12;i++)step(1/30)
-},points)
+const walk=points=>walkRoute(page,points)
 const approach=async(x,z,id='meadow')=>{
   await page.evaluate(({x,z,id})=>{
     const {day,play,ui}=window.boreal,target=day.wildlife[id]

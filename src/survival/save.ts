@@ -4,6 +4,7 @@ import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
 import {emptyStock,fishDates,fishKeys,fishLife,type Item,type Stock} from './supplies'
 import {validWildlife} from './wildlife'
+import {validLine} from './trapline'
 import type {Play} from './play'
 
 const key='boreal.survival'+(new URLSearchParams(globalThis.location?.search).has('test')?'.test':'')
@@ -15,8 +16,8 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:5,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
-    camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,
+    version:6,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(fishDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
       wind,rain,snowfall,cloud,fog,thunder,ice,snow,wetness}
@@ -68,6 +69,8 @@ function matches(model:unknown,value:unknown):boolean{
   if(model===schema.wildlife)return validWildlife(value)
   if(model===schema.freshness)return Array.isArray(value)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
+  // The rack can be empty. Validate the line against the clock and animals below.
+  if(model===schema.line)return true
   if(model===schema.fishing)return Object.entries(value).every(([id,pool])=>
     /^[a-z]+(?:-[a-z]+)*$/.test(id)&&id!=='constructor'&&pool&&Object.keys(pool).length===2&&
     count(pool.attempts)&&Array.isArray(pool.returns)&&pool.returns.length<=6&&
@@ -119,6 +122,15 @@ function decode(raw:string):Page{
     introduce(durability,{gun:100})
     introduce(page.stores,{loaded:false})
     introduce(page,{wildlife:{}})
+    page.version=5
+  }
+  if(page?.version===5){
+    const {pack,chest,equipped}=page.stores
+    for(const stock of cabinOnly?[pack,chest]:stocksOf(page)){
+      introduce(stock,{snare:stock===chest?2:0,boxTrap:stock===chest?1:0,leather:0,fur:0,lining:0})
+    }
+    introduce(equipped,{lining:false})
+    introduce(page,{line:{sets:[],rack:null}})
     page.version=schema.version
   }
   validate(page)
@@ -142,6 +154,9 @@ function validate(page:Page){
   }
   const stocks=stocksOf(page)
   const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  if(!validLine(page.line,b.minutes,page.wildlife))throw Error('Invalid trapline or hide frame')
+  const traps=(kind:'snare'|'boxTrap')=>total(kind)+page.line.sets.filter(t=>t.kind===kind).length
+  if(traps('snare')!==2||traps('boxTrap')!==1)throw Error('Inconsistent trap ownership')
   if(total('gun')!==1)throw Error('Inconsistent long gun ownership')
   if(total('rod')!==1||!validDates(page,stocks))throw Error('Inconsistent fishing supplies')
   if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
@@ -152,7 +167,7 @@ function validate(page:Page){
       throw Error('Invalid timber record')
   }
   for(const id of Object.keys(stores.equipped) as Item[]){
-    if(total(id)>1||stores.equipped[id]&&!stores.pack[id])
+    if((id!=='lining'&&total(id)>1)||stores.equipped[id]&&!stores.pack[id])
       throw Error('Inconsistent tool ownership')
   }
   if(!count(e.day)||e.day<1||e.day>365||!count(e.year)||e.hour<0||e.hour>=24||
@@ -211,6 +226,7 @@ export function journal(day:Day, play:Play){
     day.drops.splice(0,day.drops.length,...page.drops)
     day.fishing=page.fishing
     day.wildlife=page.wildlife
+    day.line=page.line
     stocksOf(page).forEach((stock,i)=>Object.assign(fishDates(stock),page.freshness[i]))
     day.spoiled=stores.expire(day.storage,body.minutes)
     day.nearCamp=undefined

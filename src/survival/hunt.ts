@@ -8,6 +8,7 @@ import {ranges} from './ranges'
 
 const {atan2,min,max,abs,PI}=Math
 export const routes=ranges.map(route)
+export const recoveryMinutes=(r:Route)=>(r.deer?4:2)*1440
 export const gameName=(r:Route)=>r.deer?r.range.buck?'Whitetail buck':'Whitetail doe':'Snowshoe hare'
 export const signName=(r:Route)=>r.deer?'Deer tracks':'Hare tracks'
 export const freshness=(t:Track)=>t.age<22?'Fresh':t.age<72?'Recent':'Faint'
@@ -215,7 +216,7 @@ export function hunting(day:Day,p:Position,h:Hooks){
       const a=state(r),now=body.minutes,d=distance(p,a)
       if(a.down>=0){
         if(a.tracks.length)advanceAnimal(r,a,now,day.air,dt,p,0,true,h.open)
-        if(d>19&&now-a.down>=(r.deer?4:2)*1440){
+        if(d>19&&now-a.down>=recoveryMinutes(r)){
           const fresh=r.birth(now)
           if(distance(p,fresh)>19&&h.open(fresh.x,fresh.z))day.wildlife[r.range.id]=fresh
         }

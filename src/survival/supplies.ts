@@ -12,7 +12,8 @@ export type Food=keyof typeof food
 export function supplies(){
   return {axe:1,hatchet:1,knife:1,steel:1,canteen:1,pot:1,coat:1,satchel:1,bedroll:0,canvas:0,rod:0,
     wood:2,branches:2,tinder:2,log:0,berries:0,mushrooms:0,bread:2,dried:2,raw:0,cooked:0,
-    trout:0,dressed:0,roastTrout:0,smoked:0,gun:0,shot:0,hide:0,pelt:0,hare:0,roastHare:0}
+    trout:0,dressed:0,roastTrout:0,smoked:0,gun:0,shot:0,hide:0,pelt:0,hare:0,roastHare:0,
+    snare:0,boxTrap:0,leather:0,fur:0,lining:0}
 }
 export type Stock=ReturnType<typeof supplies>
 export type Item=keyof Stock
@@ -38,6 +39,8 @@ export const items:Record<Item,Definition>={
     description:'An iron pot with a swinging bail. Set it over a good fire to boil water.'},
   coat:{name:'Wool coat',category:'Clothing',weight:1.95,
     description:'Heavy wool keeps out the cold. Dry it by a fire after a long spell of rain.'},
+  lining:{name:'Fur lining',category:'Clothing',weight:.84,
+    description:'Hare fur sewn to soft buckskin. Wear under your wool coat for extra warmth.'},
   satchel:{name:'Leather satchel',category:'Clothing',weight:.63,
     description:'A stout shoulder strap and deep pouch. Wear it to carry nine more kilograms.'},
   bedroll:{name:'Wool bedroll',category:'Tools',weight:1.6,
@@ -50,6 +53,10 @@ export const items:Record<Item,Definition>={
     description:'A long iron barrel in a maple stock. Carries a single shot.'},
   shot:{name:'Powder & ball',category:'Tools',weight:.04,
     description:'One charge of powder and a lead ball for the long gun.'},
+  snare:{name:'Cord snare',category:'Materials',weight:.12,
+    description:'A light coil of cord. Look for a hare run below the falls and set the snare there.'},
+  boxTrap:{name:'Box trap',category:'Materials',weight:1.7,
+    description:'A small wooden trap. Set it on a hare run and return to check it.'},
   wood:{name:'Split firewood',category:'Materials',weight:1.25,
     description:'Add a piece to the flames or bank it in the woodpile for a colder day.'},
   branches:{name:'Kindling',category:'Materials',weight:.22,
@@ -59,9 +66,13 @@ export const items:Record<Item,Definition>={
   log:{name:'Spruce log',category:'Materials',weight:9,
     description:'Split at the block, or set down and cut with a hatchet. Yields seven billets, kindling and tinder.'},
   hide:{name:'Deer hide',category:'Materials',weight:1.9,
-    description:'A heavy hide rolled for carrying. Put it by in the cabin chest.'},
+    description:'Take it to the hide frame beside the cabin to make buckskin.'},
   pelt:{name:'Hare pelt',category:'Materials',weight:.22,
-    description:'Soft, close fur on a light skin. A small bundle to keep at home.'},
+    description:'Work the skin on the hide frame beside the cabin to dress the fur.'},
+  leather:{name:'Buckskin',category:'Materials',weight:.72,
+    description:'Soft, pliable deer leather. Sew it to dressed hare fur for a warm lining.'},
+  fur:{name:'Dressed fur',category:'Materials',weight:.18,
+    description:'A supple hare skin with the fur intact. Pair it with buckskin for a lining.'},
   berries:{name:food.berries.name,category:'Food',weight:.12,
     description:'A handful of forest berries. A little nourishment and a welcome drink.'},
   mushrooms:{name:food.mushrooms.name,category:'Food',weight:.11,
@@ -131,14 +142,16 @@ function spoil(stock:Stock,now:number){
 
 export class Stores {
   pack=supplies()
-  chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2,bedroll:1,canvas:1,rod:1,gun:1,shot:12}
+  chest:Stock={...emptyStock(),raw:3,dried:2,bread:2,wood:3,tinder:2,branches:2,bedroll:1,canvas:1,
+    rod:1,gun:1,shot:12,snare:2,boxTrap:1}
   pile=3
   round=false
   records:Record<string,number>={}
   water=2 // The canteen retains its contents in the chest.
   loaded=false // A loaded charge travels with the gun, outside the shot stack.
   equipped:Partial<Record<Item,boolean>>={
-    axe:false,hatchet:false,knife:false,steel:false,canteen:false,pot:false,coat:true,satchel:true,rod:false,gun:false
+    axe:false,hatchet:false,knife:false,steel:false,canteen:false,pot:false,coat:true,satchel:true,
+    rod:false,gun:false,lining:false
   }
   // Gear is individual. Its condition follows it between chest and pack.
   durability:Partial<Record<Item,number>>={
@@ -159,6 +172,7 @@ export class Stores {
     return mass(kg)
   }
   get capacity(){return this.equipped.satchel&&this.pack.satchel?withBag:withoutBag}
+  get insulation(){return (this.equipped.coat?.65:.17)+(this.equipped.lining?.21:0)}
   get slow(){
     const load=this.weight/this.capacity
     return Math.max(.6,1-Math.max(0,load-.55)*.56)
@@ -173,8 +187,8 @@ export class Stores {
     if(item==='satchel')return this.weight+this.amount(item)<=withBag
     return this.fits(this.amount(item)*n)
   }
-  canEquip(item:Item){return item==='coat'||item==='satchel'||hands.includes(item)}
-  unique(item:Item){return this.canEquip(item)||item==='bedroll'||item==='canvas'}
+  canEquip(item:Item){return item==='coat'||item==='satchel'||item==='lining'||hands.includes(item)}
+  unique(item:Item){return item==='bedroll'||item==='canvas'||(this.canEquip(item)&&item!=='lining')}
   equip(item:Item){
     if(!this.pack[item]||!this.canEquip(item))return 'Cannot equip this item'
     const wear=!this.equipped[item]
@@ -201,6 +215,14 @@ export class Stores {
     this.transfer('gun',1,false)
     this.transfer('shot',shots,false)
     return 'Took long gun and '+shots+(shots===1?' shot':' shots')
+  }
+  takeTrapKit(){
+    const {snare,boxTrap}=this.chest
+    if(!snare&&!boxTrap)return 'No traps in the chest'
+    if(!this.fits(this.amount('snare')*snare+this.amount('boxTrap')*boxTrap))return 'Make room in your satchel'
+    if(snare)this.transfer('snare',snare,false)
+    if(boxTrap)this.transfer('boxTrap',boxTrap,false)
+    return 'Took '+[snare&&snare+(snare===1?' snare':' snares'),boxTrap&&'a box trap'].filter(Boolean).join(' and ')
   }
   addFish(item:Fish,n:number,now:number){
     if(!Number.isFinite(now)||now<0||!this.room(item,n))return false
@@ -242,9 +264,11 @@ export class Stores {
       dest.push(...source.splice(0,n))
       dest.sort((a,b)=>a-b)
     }
-    if(this.canEquip(item))this.equipped[item]=!toChest&&item==='satchel'
     from[item]-=n
     to[item]+=n
+    // A worn lining stays on when only spare copies move.
+    if(this.canEquip(item)&&!this.pack[item])this.equipped[item]=false
+    if(!toChest&&item==='satchel')this.equipped.satchel=true
     return (toChest?'Stored ':'Took ')+items[item].name.toLowerCase()+(n>1?' × '+n:'')
   }
 }

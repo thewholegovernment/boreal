@@ -4,6 +4,7 @@ import type {Play} from '../survival/play'
 import type {Journal} from '../survival/save'
 import {food,items,isFish,fishLife,type Item,type Food,type Category} from '../survival/supplies'
 import {illustration} from './items'
+import {lineNotes} from './trapbook'
 import {portrait} from './portrait'
 import {icon} from './icons'
 import './book.css'
@@ -105,6 +106,8 @@ function condition(day:Day){
 export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,close:()=>void,open:(screen:Leaf)=>void){
   const {stores:s}=day
   const storage=screen==='chest'
+  const fieldNotes=!!(s.pack.snare||s.pack.boxTrap||s.pack.hide||s.pack.pelt||s.pack.fur||s.pack.leather||
+    day.line.sets.length||day.line.rack)
   const stacks={pack:s.pack,chest:play.container}
   const cache=storage&&day.camps.some(c=>c.stock===play.container)
   const chest=cache?'Camp':play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
@@ -119,6 +122,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   let source:'pack'|'chest'=storage?'chest':'pack'
   let selected:Item|undefined=screen==='satchel'&&!day.inside&&s.pack.log?'log':undefined
 
+  let pageScroll=0
   function detail(item:Item){
     const def=items[item],n=stacks[source][item],on=s.equipped[item],equippable=s.canEquip(item)
     const portions=n===1?'1 item':n+' items'
@@ -139,6 +143,10 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       const label=(s.loaded?'Loaded':'Empty')+' · '+shots+' spare '+(shots===1?'shot':'shots')
       caption='<div class="bk-load">'+icon('shot')+label+'</div>'
     }
+    if((item==='coat'||item==='lining')&&!storage){
+      if(n>1)facts[0]=on?'Wearing 1 of '+n:portions
+      caption='<div class="bk-load">'+icon('warmth')+'Insulation · '+pct(s.insulation*100)+'</div>'
+    }
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
@@ -154,6 +162,12 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
         if(kit&&source==='chest'&&play.container===s.chest&&s.chest.bedroll&&s.chest.canvas){
           actions+=action('kit','Take both')
           description='The wool bedroll and canvas fly together weigh '+kg(s.amount('bedroll')+s.amount('canvas'))+'.'
+        }
+        if((item==='snare'||item==='boxTrap')&&source==='chest'&&play.container===s.chest&&s.chest.boxTrap&&s.chest.snare){
+          const count=s.chest.snare
+          const mass=s.amount('boxTrap')+s.amount('snare')*count
+          actions+=action('trapKit','Take kit')
+          description='A box trap and '+(count===1?'one cord snare':'two cord snares')+' weigh '+kg(mass)+' together. Look for hare runs below the falls.'
         }
         if(item==='gun'&&source==='chest'&&play.container===s.chest&&s.chest.shot){
           const shots=Math.min(12,s.chest.shot)
@@ -190,7 +204,11 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const scroll=keepScroll&&index?index.scrollTop:0
     const visible=keys.filter(k=>stacks[source][k]>0&&(filter==='All'||items[k].category===filter))
     if(!selected)selected=visible[0]
-    const satchel=day.inside?heading('Satchel'):
+    const satchel=fieldNotes?
+      '<div class="bk-titles bk-tools"><span>'+icon('satchel')+'Satchel</span>'+
+      '<button data-do="trapline">'+icon('snare')+'Trapline</button>'+
+      (day.inside?'':'<button data-do="camp" aria-label="Make camp">'+icon('tent')+'Camp</button>')+'</div>':
+      day.inside?heading('Satchel'):
       '<div class="bk-trail">'+heading('Satchel')+'<button class="bk-link" data-do="camp">'+icon('tent')+'Make camp'+icon('right')+'</button></div>'
     const sources=storage?'<div class="bk-titles">'+(['chest','pack'] as const).map(k=>
       '<button data-source="'+k+'" aria-pressed="'+(k===source)+'">'+icon(k==='pack'?'satchel':cache?'tent':'chest')+(k==='chest'?chest:'Satchel')+'</button>').join('')+'</div>':satchel
@@ -199,7 +217,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const catalog=visible.map(item=>{
       const n=stacks[source][item],name=items[item].name
       return '<button data-item="'+item+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(item===selected)+'">'+
-        illustration(item)+(s.equipped[item]?'<i aria-label="Equipped">'+icon('check')+'</i>':'')+
+        illustration(item)+(source==='pack'&&s.equipped[item]?'<i aria-label="Equipped">'+icon('check')+'</i>':'')+
         (n>1?'<strong>×'+n+'</strong>':'')+'</button>'
     }).join('')
     const weight='<span class="bk-weight">'+s.weight.toFixed(1)+' / '+s.capacity+' kg</span>'
@@ -224,6 +242,18 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const d=btn.dataset
     if(d.open)return open(d.open as Leaf)
     if(d.do==='close')return close()
+    if(d.do==='trapline'){
+      pageScroll=spread.querySelector('.bk-entries')!.scrollTop
+      spread.innerHTML=lineNotes(day,divider)
+      if(!ev.detail)spread.querySelector<HTMLButtonElement>('[data-do=pack]')!.focus()
+      return
+    }
+    if(d.do==='pack'){
+      render()
+      spread.querySelector('.bk-entries')!.scrollTop=pageScroll
+      if(!ev.detail)spread.querySelector<HTMLButtonElement>('[data-do=trapline]')!.focus()
+      return
+    }
     if(d.do==='camp'||d.do==='pitch'){
       if(s.pack.log)return render('Set down the log first')
       close()
@@ -278,9 +308,9 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       return
     }
     if(!d.do)return
-    const notice=d.do==='kit'?s.takeCampKit():d.do==='huntingKit'?s.takeHuntingKit():d.do==='equip'?s.equip(item):
+    const notice=d.do==='trapKit'?s.takeTrapKit():d.do==='kit'?s.takeCampKit():d.do==='huntingKit'?s.takeHuntingKit():d.do==='equip'?s.equip(item):
       s.transfer(item,d.do==='all'?stacks[source][item]:1,source==='pack',play.container,cache)
-    if(item==='coat')day.body.insulation=s.equipped.coat?.65:.17
+    if(item==='coat'||item==='lining')day.body.insulation=s.insulation
     render(saves.save()?notice:saves.error)
   }
   render()

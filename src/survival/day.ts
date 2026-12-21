@@ -1,3 +1,5 @@
+import {tendLine,type Line} from './trapline'
+import type {Position} from './sites'
 import type {Wildlife} from './wildlife'
 import {newReach,upland,type Region} from '../crossing/basin'
 import {Stores} from './supplies'
@@ -14,6 +16,8 @@ export class Day {
   readonly reach=newReach()
   readonly upstream=new Environment()
   wildlife:Wildlife={}
+  line:Line={sets:[],rack:null}
+  observer?:Position
   fishing:Record<string,{attempts:number,returns:number[]}>={}
   spoiled=0
   camps:Camp[]=[]
@@ -51,6 +55,8 @@ export class Day {
   advance(seconds:number,work:Work,minutes?:number,rescue?:Context['rescue'],travelling=false){
     const start=this.body.minutes
     const elapsed=this.body.step(this.env,seconds,{
+      onMinute:this.line.rack||this.line.sets.length?
+        now=>tendLine(this,now,travelling||this.inside?undefined:this.observer):undefined,
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading

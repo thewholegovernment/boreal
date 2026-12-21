@@ -1,3 +1,4 @@
+import {lineChoices,frameChoices} from './furwork'
 import {reloadGun} from './hunt'
 import type {Day} from './day'
 import {assessJourney,type JourneyWarning} from './journey'
@@ -9,7 +10,7 @@ import {campChoices,fieldCut,takeLoad} from './fieldwork'
 import type {Site} from './sites'
 
 export const subjects={
-  tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  run:'Hare run',hideFrame:'Hide frame',tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
@@ -66,6 +67,8 @@ export function activities(day:Day,hooks:Hooks){
     const cache:Choice={id:'chest',name:'Open camp cache',effect:()=>{hooks.open('chest');return ''}}
     if(pack.log&&kind!=='block')return []
     switch(kind){
+      case 'run':return lineChoices(day,site.run!)
+      case 'hideFrame':return frameChoices(day)
       case 'tracks':case 'carcass':case 'animal':return hooks.wild?.(site)??[]
       case 'fish':return [castChoice(day,site),...pack.trout?[cleanTrout(day)]:[]]
       case 'bundle':return takeLoad(day,site.drop!)

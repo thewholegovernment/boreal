@@ -5,6 +5,7 @@ import {clamp,mix,smooth} from '../climate'
 
 export type Work='idle'|'walk'|'run'|'heavy'|'labor'|'warm'|'rest'|'sleep'
 export interface Context {
+  onMinute?:(now:number)=>void
   camps?:readonly Camp[]
   nearCamp?:Camp
   inBedroll?:boolean
@@ -162,7 +163,9 @@ export class Survival {
           burn(c.basin.fire,m,.16*c.local.wind+.22*c.local.rain+.11*c.local.snowfall)
         }
       }
+      const previous=Math.floor(this.minutes)
       this.minutes+=m
+      if(c.onMinute&&Math.floor(this.minutes)>previous)c.onMinute(previous+1)
       elapsed+=m
       if(m>0){
         burn(this.hearth,m,0)

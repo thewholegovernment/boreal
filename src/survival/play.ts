@@ -20,6 +20,10 @@ import {fishingSession,fishingSites,floatHeight} from './fishing'
 import {rises} from './rises'
 import {signs} from './signs'
 import {hunting} from './hunt'
+import {lineArt} from './lineArt'
+import {hideArt,makeLining} from './hideArt'
+import {waypoints,frame,atRun} from './furwork'
+import {hideStand} from './runs'
 import {smoker} from './smoker'
 import {campView} from './campView'
 import type {Stock} from './supplies'
@@ -41,7 +45,13 @@ export type Play=ReturnType<typeof gameplay>
 export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:()=>void){
   const root=w.player.root,pos=root.position
   const {body,env,stores}=day
+  day.observer=pos
   const motion=motions(w.player)
+  const lining=makeLining(w.player.body)
+  const hide=hideArt(),sets=lineArt()
+  hide.root.position.set(hideStand.x,floor(hideStand.x,hideStand.z),hideStand.z)
+  hide.root.rotation.y=hideStand.yaw
+  scene.add(hide.root)
   const room=interior()
   const land=navigation(w.circles,w.stones,w.lodge.obstacles)
   const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records)
@@ -55,14 +65,16 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   function fixed(){
     if(day.inside)return room.sites
     if(!day.away)return outdoors
-    return riverSites??=[...crossing().sites,...riverBanks]
+    return riverSites??=[...crossing().sites,...riverBanks,...waypoints.filter(s=>s.run!.region==='crossing')]
   }
   let sites:Site[]=[]
   const sitesHere=()=>sites
   let cache:Stock|undefined,bed:Site|undefined
   let lastFord=''
-  const outdoors=[...yard,...wild.sites,...homeBanks]
-  const nav=navigation([...w.circles,...wild.circles,{x:23,z:-2.1,r:.13}],w.stones,w.lodge.obstacles)
+  const outdoors=[...yard,...wild.sites,...homeBanks,frame,...waypoints.filter(s=>s.run!.region==='home')]
+  // Keep original resource placement independent of this new structure.
+  const posts=[-.54,-.27,0,.27,.54].map(x=>({...offset(hideStand,x,.602),r:.135}))
+  const nav=navigation([...w.circles,...wild.circles,...posts,{x:23,z:-2.1,r:.13}],w.stones,w.lodge.obstacles)
   const field=campView()
   let preview:Camp|undefined,revision=0
   const clear=(x:number,z:number)=>campOpen(day.camps,day.region,x,z)
@@ -153,7 +165,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       else hunt.toggle()
     }
   }
-  let coat=stores.equipped.coat
+  let insulation=stores.insulation
   const tools=activities(day,{
     wild:hunt.choices,
     harvest:site=>{(day.away?crossing().wild:wild).hit(site,root.rotation.y);w.invalidate()},
@@ -169,6 +181,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   function relocate(inside:boolean,point:Position=inside?room.spawn:door,yaw=inside?pi:0,region:Region='home'){
     cancel(true)
     motion.reset()
+    lining.visible=!!stores.equipped.lining
     day.inside=inside
     day.region=region
     hunt.reset();animals.reset()
@@ -197,13 +210,14 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       // With tackle in hand, let the river win over driftwood at the
       // water's edge. Other actions remain available in the same menu.
       const angling=s.bank&&stores.pack.rod
-      const priority=s.kind==='carcass'?6:s.kind==='animal'?14:s.print&&hunt.stalking?2:angling?(stores.equipped.rod||s.id==='fish-bridge'?4.6:1.35):0
+      const priority=s.run?3.8:s.kind==='carcass'?6:s.kind==='animal'?14:s.print&&hunt.stalking?2:angling?(stores.equipped.rod||s.id==='fish-bridge'?4.6:1.35):0
       return Math.hypot(dx,dz)-(tending?.75:priority)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
     }
     for(const s of sitesHere()){
       if(s.disabled||stores.pack.log&&s.kind!=='block')continue
+      if(s.run&&!stores.pack.snare&&!stores.pack.boxTrap&&!atRun(day,s.run))continue
       const bridge=s.id==='fish-bridge'&&stores.pack.rod&&pos.x<12.1
-      const r=s.kind==='fish'?(bridge?4.1:3.25):s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
+      const r=s.run?2.48:s.kind==='hideFrame'?2.05:s.kind==='fish'?(bridge?4.1:3.25):s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
       if(Math.abs(s.x-pos.x)<r&&Math.hypot(s.x-pos.x,s.z-pos.z)<r)sites.push(s)
     }
     if(stores.pack.log&&!sites.length)sites.push({kind:'haul',id:'carried',x:pos.x,z:pos.z})
@@ -349,10 +363,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       if(ford&&ford!==lastFord)message('Ford · '+ford)
       lastFord=ford
     }else wild.advance(dt)
-    if(coat!==stores.equipped.coat){
-      coat=stores.equipped.coat
-      body.insulation=coat?.65:.17
-    }
+    if(insulation!==stores.insulation)body.insulation=insulation=stores.insulation
+    lining.visible=!!stores.equipped.lining
     w.player.bag.visible=!!stores.equipped.satchel
     conditions()
     const speed=Math.hypot(vx,vz),haul=stores.pack.log>0
@@ -404,6 +416,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(!day.inside){
       const exterior=day.away?crossing().scene:scene
       field.draw(day,exterior,center,t,surface(),preview,held?.drop)
+      sets.draw(day,exterior,surface(),held,held?.run?request?.clip:undefined)
+      if(!day.away){
+        const rack=day.line.rack
+        hide.update(rack?.kind,rack?.dry??0,held===frame?request?.clip:undefined,motion.progress,day.air)
+      }
       animals.draw(day,exterior,center,t,surface(),hunt.stalking,request?.id==='dress'?held:undefined)
       ripples(day,exterior,center,t,request?.id==='fish'?held:undefined)
       if(held&&(request?.id==='smoke'||request?.id==='dry')){

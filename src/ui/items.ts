@@ -423,9 +423,113 @@ function haunch(roast:boolean){
       pen('M15 47Q23 46 30 40M19 58L27 57 38 63M24 67L34 68M49 59L56 53','ec967c',1.7)))
 }
 
+// Trail gear. Broad turns of cord and the dark gaps between the slats
+// keep the two sets distinct even in the smallest satchel cells.
+const snare=
+  shape('M10 90L40 22 41 9 46 7 47 23 64 8 68 12 49 33 17 88 8 95Z','aa6534')+
+  wash('M12 89L42 24 43 12 45 23 31 57Z',gold)+
+  pen('M23 72L31 56M43 18L44 30M52 24L64 12',light,1.8)+
+  pen('M14 88L25 71M35 51L41 37M52 28L57 21',bark)+
+  pen('M43 32C66 6 93 34 90 58C88 93 37 98 31 70C26 48 55 33 74 45',ink,6.4)+
+  pen('M43 32C66 6 93 34 90 58C88 93 37 98 31 70C26 48 55 33 74 45',light,3.2)+
+  row(4,i=>group('rotate('+(-9+i*3)+' 53 56) translate('+(-3*i)+' '+(-1.6*i)+')',
+    pen('M32 52C34 28 70 20 79 47S37 91 32 52Z',ink,7)+
+    pen('M32 52C34 28 70 20 79 47S37 91 32 52Z','d3954a',4.35)+
+    pen('M33 48Q39 28 59 32M69 68Q82 61 78 47',light,1.7)))+
+  pen('M25 42C31 11 63 30 57 51Q53 67 33 61M70 47L83 42 83 55 72 59',ink,5.6)+
+  pen('M25 42C31 11 63 30 57 51Q53 67 33 61M70 47L83 42 83 55 72 59',light,2.6)+
+  row(3,i=>shape('M'+(21+i*3)+' '+(57-i*2)+'l3 -2 10 16 -4 2Z',i===1?gold:light,1.35))+
+  pen('M51 24L55 34M47 24L50 31M41 44L43 49M80 73L85 76M61 85L61 89',bark,1.6)
+const boxTrap=group('rotate(-5 50 50)',
+  shape('M8 29L40 15 92 36 91 72 58 87 7 65Z','392a1c')+
+  row(7,i=>group('translate('+7*i+' '+(i*2.87)+')',
+    shape('M10 34L14 36 13 66 9 64Z','c18148',1.2)+pen('M11 36L10 59',light)))+
+  row(4,i=>group('translate('+7*i+' '+(-i*3.22)+')',
+    shape('M62 50L66 48 65 83 61 84Z','965635',1.4)+pen('M63 52L62 79','d58d41',1.5)))+
+  shape('M6 58L58 79 92 64 93 72 58 88 6 66Z','99512c')+
+  pen('M9 61L55 80M62 80L89 68',gold,1.7)+
+  row(3,i=>group(['translate(7 30)','translate(54 49)','translate(86 35)'][i],
+    shape('M0 1H7L6 37H0Z',i===2?bark:russet,1.5)+
+    shape('M0 28L7 29 7 34H0Z',iron,1.4)+rivet(3.5,31)))+
+  shape('M6 27L41 12 94 33 58 49Z',bark)+
+  row(7,i=>group('translate('+7.2*i+' '+i*2.8+')',
+    shape('M8 27L40 13 44 14 13 29Z','d09a5e',1.15)+pen('M15 25L34 17',light)))+
+  shape('M5 26L58 46 95 31 95 39 59 55 5 33Z','bb7442')+
+  pen('M7 28L58 48 93 33M9 31L31 39',light,1.55)+
+  shape('M14 30L20 32 20 43 14 40ZM43 41L49 43V54L43 51Z',iron,1.4)+rivet(17,37)+rivet(46,48)+
+  pen('M13 25L17 17 45 28 42 36',ink,6.4)+pen('M13 25L17 17 45 28 42 36','a96632',3.2)+
+  row(4,i=>pen('M'+(25+i*3)+' '+(18+i*1.16)+'l-2 6',light,2.1)))
+const leather=group('rotate(-24 50 50)',
+  shape('M8 46Q4 35 17 29L81 30Q92 35 89 56L95 77Q86 71 78 74L73 80 66 77 55 79Q38 72 28 79L17 75 5 81 9 62Z','b9723e')+
+  wash('M9 62L80 49 86 58 93 74Q84 69 78 73L72 76 61 74 54 77 38 72 18 71 7 78Z','eab362')+
+  shape('M16 60L82 42 86 56 83 62 87 68 74 65 65 69 56 65 43 68 34 65 22 70 15 67 8 69Z','8a4526',1.25)+
+  shape('M20 22L74 20Q94 18 94 39C94 62 80 57 67 60Q53 63 42 59L18 62Z','cd7c3b')+
+  wash('M22 24L75 22Q90 21 92 33L67 36 59 32 56 38 34 36 24 39Z','f0b964')+
+  wash('M25 53Q63 54 90 43Q91 56 74 56L49 59Z','af5d2a')+
+  shape('M36 41Q35 67 17 61C-2 54 2 22 21 22Q36 21 36 41Z','a8522d')+
+  pen('M11 54C-5 26 26 15 31 37C35 58 13 63 12 43C12 30 27 30 24 44Q22 50 19 44',ink,6.1)+
+  pen('M11 54C-5 26 26 15 31 37C35 58 13 63 12 43C12 30 27 30 24 44Q22 50 19 44',light,3.6)+
+  pen('M30 26L59 24M37 33L45 32M63 25Q86 22 89 31M44 69L51 71M70 71L75 69M16 70L11 73',light,1.8)+
+  pen('M50 22Q65 44 48 61M55 22Q69 39 54 61M57 45L75 60M57 45L39 64',ink,4.9)+
+  pen('M50 22Q65 44 48 61M55 22Q69 39 54 61M57 45L75 60M57 45L39 64','a76134',2.8)+
+  oval(59,45,5,4,gold,1.4)+pen('M56 47L61 42',bark,1.55))
+const fur=group('rotate(17 50 50)',
+  shape('M17 30L74 26 77 40 87 50 86 61 95 71 89 71 94 76 80 75 72 81 68 78 54 83 53 79 37 84 29 80 17 84 18 78 6 79 14 67 9 69 13 54Z','a5835c')+
+  wash('M19 38L74 33 78 55 90 69 82 67 87 73 76 72 72 78 69 73 57 80 60 73 41 78 44 75 29 79 17 76 9 78 20 61 14 64Z','f3e6cc')+
+  wash('M18 48L78 44 80 61 71 56 67 68 61 64 54 74 51 67 45 71 43 65 29 73 30 65 21 69 24 60 16 63Z','bfaa8a')+
+  shape('M23 17L78 16 88 23 87 29 92 34 90 37 93 41 90 54 83 57 76 56 63 60 61 57 54 61 45 58 37 61 15 54Z','e8dcc1')+
+  wash('M24 18L76 18 87 24 85 32 88 37 79 31 78 38 71 29 62 32 52 27 49 31 40 26 39 30 27 27Z','fff7e2')+
+  wash('M25 40L43 31 45 39 56 34 55 41 63 34 67 41 72 37 78 43 82 39 88 47 78 50 66 48 68 51 60 49 51 56 43 54 32 56Z','ad9374')+
+  shape('M18 15L30 19 29 22 36 27 35 34 39 44 35 43 32 53 27 58 21 56 14 58 13 56 7 50 6 42 9 35 6 34 10 28 11 21Z','f9efd9')+
+  oval(21,38,11.8,15,'dfb783',1.5)+pen('M14 33C21 13 37 39 24 48Q15 54 14 39Q14 27 22 35L21 40',bark,2.7)+
+  pen('M40 30L46 25M38 44L46 38M52 32L60 25M69 34L78 27M75 40L82 34M49 68L39 74M66 63L61 70M24 65L16 73M76 62L80 66',light,2.4)+
+  pen('M42 47L48 42M51 38L56 34M62 42L66 38M71 44L75 40M48 50L52 46M77 49L82 46M19 63L14 69M57 70L55 75M40 67L32 71M74 66L75 70',bark)+
+  shape('M45 16L52 15Q66 37 55 60L46 59Q59 38 45 16Z',bark,1.55)+
+  pen('M49 17Q61 39 50 58',gold,1.6))
+const lining=
+  shape('M17 15L36 8 62 9 82 18Q70 42 87 48L88 79 62 91 49 83 39 91 11 80 14 46Q27 42 17 15Z','8e4928')+
+  shape('M28 15L37 11 60 12 73 17 58 44 46 48Z','665542',1.5)+
+  wash('M29 16L40 13 48 18 52 14 60 18 70 16 59 32 58 26 53 36 49 31 44 34 40 26 38 30Z','d5be99')+
+  shape('M21 17L31 13 47 46 49 81 39 87 16 76 18 53Q36 47 21 17ZM68 14L78 19Q64 44 82 54L82 76 60 86 53 80 54 47Z','d58a43',1.5)+
+  wash('M24 17L30 15 41 42 32 43ZM28 50L44 48 42 77 22 71 18 54ZM57 48L68 43 73 54 78 56 78 72 59 79Z','efb46b')+
+  pen('M18 51L20 74 40 84M80 50L79 74 60 83M29 54L25 55M31 58L25 59M63 71L65 64M67 69L69 64',bark)+
+  shape('M25 13L36 6 42 22 43 20 50 38 55 26 57 27 63 7 76 16 67 22 68 24 63 26 64 30 55 45 57 49 54 56 56 63 54 70 55 80 50 85 44 82 45 71 43 68 46 56 44 50 45 45 35 32 36 28 30 25 32 23Z','faedd0')+
+  wash('M29 15L36 9 38 18 35 16 38 25ZM71 16L65 11 61 25 64 19ZM47 47L49 40 51 50 49 65 47 72Z','bfa382')+
+  pen('M35 13L37 18M38 23L40 29M63 14L61 22M60 25L56 33M40 35L43 40M52 53L50 60M52 68L49 77','927056',1.35)+
+  pen('M40 49H60M40 66H60',ink,4.6)+pen('M40 49H60M40 66H60',bark,2.5)+
+  rivet(41,49)+rivet(41,66)+rivet(60,49)+rivet(60,66)
+
 const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,rod,trout,dressed,roastTrout,smoked,
+  snare,boxTrap,leather,fur,lining,
   gun,shot,hide,pelt,hare:haunch(false),roastHare:haunch(true),
   coat,satchel,bedroll,canvas,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
 export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'
+}
+
+// An ink landscape for the work page. The front poles and loops belong to
+// the same frame as the stretching study, with the hide between the rails.
+export function frameStudy(kind?:'hide'|'pelt'){
+  const fir=(x:number,y:number,size:number)=>group('translate('+x+' '+y+') scale('+size+')',
+    wash('M0 -61L-6 -44L-3 -45L-11 -32L-5 -34L-16 -19L-9 -21L-20 -7L-3 -10L-2 0H2L2 -11L19 -8L9 -22L15 -20L6 -36L11 -33L3 -47L7 -45Z','49543b')+
+    pen('M-1 -50V-14M-4 -39L1 -42M1 -33L9 -24M-2 -25L-12 -14M2 -19L8 -15',light,1.45))
+  const strut=(x:number)=>group('translate('+x+' 0)',
+    shape('M-14 99L7 90L12 92L-8 102L-14 101Z',russet,1.3)+
+    shape('M-2 94L-3 7L1 6L3 95Z',bark,1.35)+pen('M-1 10V86',gold,1.1)+
+    pen('M-9 98L0 82L8 91',ink,4.5)+pen('M-9 98L0 82L8 91','c58a49',2.1))
+  const bar=(y:number)=>group('translate(0 '+y+')',
+    shape('M68 0L141 -1L142 3L68 4Z','aa6435',1.45)+pen('M77 1L139 0',gold,1.2)+
+    row(2,i=>group('translate('+(i?136:74)+' 0)',
+      shape('M-5 -3L4 -4L5 5L-5 6Z',gold,1.3)+pen('M-3 -2L3 0M-3 1L3 3M-3 4L3 -2',bark))))
+  const cords=kind==='pelt'?'M74 28L96 34 94 16M136 28L115 34 117 16M74 60L96 58 94 75M136 60L115 58 117 75':
+    'M74 30L88 30 88 16M136 30L122 30 122 16M74 59L88 58 88 76M136 59L122 58 122 76M105 16V25M105 66V76'
+  const skin=kind?pen(cords,bark,1.5)+group(kind==='hide'?'translate(79 18) scale(.52) rotate(17 50 50)':
+    'translate(85 24) scale(.4) rotate(-22 50 50)',kind==='hide'?hide:pelt):''
+  const trees=fir(35,88,.92)+fir(23,93,.62)+fir(177,91,1.18)+fir(156,88,.77)+fir(194,91,.66)
+  return '<svg class="bk-frame" aria-hidden="true" viewBox="0 0 210 110" stroke-linejoin="round">'+
+    '<g opacity=".45">'+wash('M2 92L15 84L53 77L88 82 125 79 167 85 191 84 204 94 164 89 117 92 72 88Z','85805b')+
+    pen('M12 65L43 40 69 53 111 26 135 41 148 35 199 75M35 55L46 45 63 57M45 45L36 60M131 48L151 39 183 73M14 91L29 87 52 87M171 93L194 94','986f45',1.4)+trees+
+    '</g>'+pen('M55 97L38 95 45 96M48 101L76 98M132 100L176 96 166 95M90 96L122 94M100 102L128 101M140 97L166 93','956139',1.5)+
+    pen('M47 93L40 85M48 94L49 81M50 93L55 87M166 92L174 85M164 93L165 83M163 94L159 87','52613c',2)+
+    strut(74)+strut(136)+bar(13)+bar(74)+skin+'</svg>'
 }

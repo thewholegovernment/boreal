@@ -33,6 +33,7 @@ jobs:
           node tests/angling.mjs
           node tests/hunt-motion.mjs
           node tests/wildlife.mjs
+          node tests/trapline.mjs
       - name: Verify animation poses, handoffs and catalog
         run: |
           node tests/director.mjs
@@ -84,3 +85,4 @@ jobs:
           node tests/camping.mjs
           node tests/fishing.mjs
           node tests/hunting.mjs
+          node tests/trapping.mjs
