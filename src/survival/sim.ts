@@ -1,4 +1,4 @@
-import {runoff,upland,type Reach} from '../crossing/basin'
+import {exposure,trailAir,trailWind,runoff,upland,type Reach} from '../crossing/basin'
 import type {Environment} from '../environment'
 import type {Camp} from './camp'
 import {clamp,mix,smooth} from '../climate'
@@ -12,6 +12,8 @@ export interface Context {
   windbreak?:number
   basin?:Reach
   local?:Environment
+  trail?:Environment
+  aspect?:number
   away?:boolean
   sheltered?:boolean
   wading?:number
@@ -67,7 +69,7 @@ export function canvasExposure(yaw:number,env:Environment){
   return .55+.3*Math.cos(yaw+env.bearing*Math.PI/180)
 }
 
-const openFire=(e:Environment)=>.52*e.wind+1.6*e.rain+.55*e.snowfall
+const openFire=(e:Environment,aspect=0)=>.52*trailWind(e.wind,aspect)+1.6*e.rain+.55*e.snowfall
 function burn(f:Fire,m:number,exposure:number){
   if(f.fuel>0){
     const target=(.36+.64*smooth(0,320,f.fuel))*smooth(0,14,f.fuel)/(1+exposure)
@@ -157,6 +159,7 @@ export class Survival {
       env.advance((seconds||(fast?1:0))/n)
       if(c.local&&c.basin){
         upland(env,c.local)
+        if(c.trail)trailAir(c.local,c.trail,c.aspect??0)
         if(m){
           runoff(c.basin,c.local,m)
           // The projecting roof shields the lee of the fireplace.
@@ -179,7 +182,7 @@ export class Survival {
         if(c.camps?.length)for(const site of c.camps){
           if(!site.ring||(!site.fire.fuel&&!site.fire.embers))continue
           const air=site.region==='crossing'&&c.local?c.local:env
-          burn(site.fire,m,openFire(air))
+          burn(site.fire,m,openFire(air,site.region==='crossing'?exposure(site.x,site.z):0))
         }
         this.exposure(env,c,m)
       }
@@ -192,7 +195,7 @@ export class Survival {
   }
 
   private exposure(home:Environment,c:Context,m:number){
-    const env=c.away&&c.local?c.local:home
+    const env=c.away&&c.local?c.trail??c.local:home
     const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
     const work=effort[c.work]*(1+.42*clamp(c.load))
     const fire=this.activeFire(c)

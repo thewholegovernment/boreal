@@ -3,7 +3,7 @@ import {tendFood} from './larder'
 import {tendLine,type Line} from './trapline'
 import type {Position} from './sites'
 import type {Wildlife} from './wildlife'
-import {newReach,upland,type Region} from '../crossing/basin'
+import {newReach,upland,exposure,trailAir,type Region} from '../crossing/basin'
 import {Stores} from './supplies'
 import type {Camp,Drop} from './camp'
 import {Survival,type Context,type Work} from './sim'
@@ -17,6 +17,7 @@ export class Day {
   region:Region='home'
   readonly reach=newReach()
   readonly upstream=new Environment()
+  private readonly nearbyAir=new Environment()
   wildlife:Wildlife={}
   woodland=newWoodland()
   woodRevision=0
@@ -33,8 +34,16 @@ export class Day {
   sheltered=false
   wading=0
   get away(){return this.region==='crossing'}
-  get air(){return this.away?this.upstream:this.env}
-  get storage(){return [this.stores.chest,this.reach.fork,this.reach.landing,...this.camps.map(c=>c.stock),this.stores.larder]}
+  get aspect(){return this.away&&this.observer?exposure(this.observer.x,this.observer.z):0}
+  get air(){return this.away?(this.observer?this.nearbyAir:this.upstream):this.env}
+  sampleAir(){
+    upland(this.env,this.upstream)
+    trailAir(this.upstream,this.nearbyAir,this.aspect)
+  }
+  get storage(){
+    return [this.stores.chest,this.reach.fork,this.reach.landing,...this.camps.map(c=>c.stock),
+      this.reach.winterPost,this.stores.larder]
+  }
   get water(){return this.stores.water}
   set water(n:number){this.stores.water=n}
   boiled=true
@@ -44,7 +53,7 @@ export class Day {
     this.env.speed=.45
     this.env.seek(247)
     this.env.setHour(8)
-    upland(this.env,this.upstream)
+    this.sampleAir()
     this.body.indoorTemp=this.env.temperature
   }
   private get fieldCamp(){
@@ -65,6 +74,7 @@ export class Day {
         tendFood(this,now)
         if(now%60===0)tendWoodland(this,now,travelling)
       },
+      trail:this.away&&this.observer?this.nearbyAir:undefined,aspect:travelling?0:this.aspect,
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading

@@ -1,10 +1,11 @@
+import {riverChart} from './chart'
 import {icon} from './icons'
 import {field,$,mobile} from '../input'
 import type {Day} from '../survival/day'
 import type {Journal} from '../survival/save'
 import './menus.css'
 
-export type Menu='title'|'new'|'pause'|'settings'|'guide'|'sleep'|'death'
+export type Menu='title'|'new'|'pause'|'chart'|'settings'|'guide'|'sleep'|'death'
 export type Screen=Menu|'satchel'|'status'|'chest'|'action'|'camp'
 export const clock=(h:number)=>{
   const m=Math.round(h*60)%1440
@@ -28,6 +29,7 @@ type Handlers={
 }
 
 export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers){
+  if(screen==='chart')return riverChart(el,day.reach.level,h.back)
   const pane=document.createElement('section')
   pane.className='wood-menu menu-'+screen
   el.append(pane)
@@ -71,8 +73,10 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     title('Day '+day.days+'  ·  '+clock(day.env.hour),'Boreal')
     choice('Resume',h.close,true)
     choice('Save game',()=>h.submit('save'))
-    info();settings()
-    choice('Developer',()=>h.submit('developer'))
+    choice('River sketch',()=>h.open('chart'))
+    info()
+    settings().classList.add('tool-choice')
+    choice('Developer',()=>h.submit('developer')).classList.add('tool-choice')
     choice('Save & return to title',()=>h.submit('leave'))
   }else if(screen==='death'){
     title('Your journey has ended',day.body.cause)
@@ -96,7 +100,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Firewood','Gather sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, then split each log on the spot or carry it to the block. Felled trees stay down.'],
       ['Windfalls','Try the woods beyond the bend west of home. Look for fallen spruce with a pale, jagged end. Trim it with your hatchet for one log. Wind and heavy snow bring down more wood over time. Four billets and kindling cover a night at the hearth.'],
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
-      ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. At the fork, follow the rising trail for the bridge or the low trail for the ford.'],
+      ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']
     ]
     for(const [label,body] of tips){

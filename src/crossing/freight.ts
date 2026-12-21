@@ -6,8 +6,8 @@ const bark=0x583929, iron=0x383338, wood=0xa76a3f, heart=0xc89254, cord=0xd2a769
 type V=[number,number,number]
 
 // Raised on two split sleepers with an overhanging peaked lid. Repeated
-// bronze catches and the factor's mountain brand identify the two trail stores.
-export function chest(){
+// bronze catches and the factor's mountain brand identify the trail stores.
+export function chest(covered=false){
   const g=new T.Group(),m=new Joinery()
   for(const side of signs){
     const x=side*.46
@@ -43,7 +43,7 @@ export function chest(){
   m.beam(mark(.048,0),mark(.14,-.092),.063,.023,bark)
   m.beam(mark(.14,-.092),mark(.201,0),.063,.023,bark)
   m.beam(mark(.201,0),mark(.321,.199),.063,.023,bark)
-  m.add(g)
+  m.add(g,false,covered?'warm':'open')
   return g
 }
 

@@ -7,10 +7,13 @@ import {cutaway} from '../air'
 import {rng} from '../land'
 import {forest,type Tree} from '../trees'
 import {rocks,type Rock} from '../rocks'
-import {bank,ground,reserved,roads,trail} from './land'
+import {oldBank as bank,ground as surface,oldReserved as reserved,oldTrail as trail} from './land'
+import {portage as roads} from './roads'
+import {valley} from './stands'
 import {crossingEarth} from './earth'
 import {riverBrush} from './brush'
 
+const ground=(x:number,z:number)=>surface(x,z,true)
 const {abs,cos,sin,min,hypot}=Math
 
 // From this oblique angle, a tall spruce several metres south of a path can
@@ -110,8 +113,9 @@ export function crossingForest(scene:T.Scene){
   grove(trees,circles)
   // Sloping shelves at the edges of the trail, above the flood line.
   openViews(trees,ground,[[-18.6,8.1,3.7],[-12.1,5,2.6],[-15,-10,2.8],[13.8,-6,2.9],[13,6,3.3]])
+  valley(trees,stones,circles)
   const earth=crossingEarth(scene,trees,stones)
-  const wind=forest(scene,trees,ground)
+  const wind=forest(scene,trees,surface)
   const ledges=new T.Group()
   const stone=rocks(ledges,stones)
   scene.add(ledges)

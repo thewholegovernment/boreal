@@ -47,7 +47,8 @@ export function castChoice(day:Day,site:Site):Choice{
   const {stores,body}=day
   const {closed}=pool(day,site)
   const rod=stores.chest.rod?'Take the rod from the cabin chest':
-    day.reach.landing.rod?'Retrieve the rod at the landing':day.reach.fork.rod?'Retrieve the rod at the fork':'Bring your fishing rod'
+    day.reach.landing.rod?'Retrieve the rod at the landing':day.reach.fork.rod?'Retrieve the rod at the fork':
+    day.reach.winterPost.rod?'Retrieve the rod at the wintering post':'Bring your fishing rod'
   return {id:'fish',name:'Cast a line',reason:closed||(!stores.pack.rod?rod:!stores.room('trout')?
     'Make room for a trout':body.danger||undefined),effect(){
     const record=day.fishing[site.id]

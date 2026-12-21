@@ -21,7 +21,7 @@ const pct=(n:number)=>Math.round(n)+'%'
 
 // A small tile of flecks and loose fibres. Generate it once, outside the frame loop.
 let texture=''
-function fibres(){
+export function fibres(){
   if(texture)return texture
   const paper=document.createElement('canvas')
   paper.width=paper.height=256
@@ -81,6 +81,7 @@ function condition(day:Day){
     stores.slow<.92?'A heavy load slows you down. Leave supplies at home.':
     b.stamina<40?'Catch your breath before working again.':
     room?'Under cover, sheltered from wind and rain.':
+    day.aspect>.45&&env.wind>.4?'Wind cuts across the ridge. Birch Vale offers cover.':
     !day.sheltered&&env.rain>.1?'Rain is soaking your clothes. Find shelter.':
     env.temperature<3?'Keep dry and return to shelter before nightfall.':
     'In good condition for the trail.'
@@ -108,7 +109,8 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   const home=storage&&(play.container===s.chest||play.container===s.larder)
   const stacks={pack:s.pack,chest:home?s.chest:play.container,larder:s.larder}
   const cache=storage&&day.camps.some(c=>c.stock===play.container)
-  const chest=cache?'Camp':play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':'Chest'
+  const chest=cache?'Camp':play.container===day.reach.fork?'Fork cache':play.container===day.reach.landing?'Landing':
+    play.container===day.reach.winterPost?'Post cache':'Chest'
   const root=document.createElement('div')
   root.className='ledger'
   root.style.setProperty('--fibres',fibres())

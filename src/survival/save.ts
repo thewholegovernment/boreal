@@ -1,5 +1,6 @@
 import {weatherNames} from '../climate'
-import {newReach} from '../crossing/basin'
+import {extent} from '../crossing/land'
+import {newReach,postStores} from '../crossing/basin'
 import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
 import {emptyStock,foodDates,foodLife,fishKeys,isFish,items,perishableKeys,type Item,type Stock} from './supplies'
@@ -17,7 +18,7 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:8,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    version:9,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
     woodland:day.woodland,
     camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(foodDates),
@@ -38,7 +39,7 @@ const ratio=(n:number)=>n>=0&&n<=1
 function oldStocks({stores,reach,camps}:Page){
   return [stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
 }
-function stocksOf(page:Page){return [...oldStocks(page),page.stores.larder]}
+function stocksOf(page:Page){return [...oldStocks(page),page.reach.winterPost,page.stores.larder]}
 function validDates(page:Page,stocks:Stock[],legacy=false){
   const now=Math.ceil(page.body.minutes)
   const keys=legacy?fishKeys:perishableKeys
@@ -52,8 +53,8 @@ function validDates(page:Page,stocks:Stock[],legacy=false){
 }
 
 function within(region:Camp['region'],{x,z}:Pick<Camp,'x'|'z'>){
-  if(region==='home')return Math.max(Math.abs(x),Math.abs(z))<=108
-  return region==='crossing'&&Math.abs(x)<=32&&z>=-26&&z<=13
+  const bound=region==='home'?108:region==='crossing'?extent:-1
+  return Math.max(Math.abs(x),Math.abs(z))<=bound
 }
 // The arrays need their own entry schema even when a new journey is empty.
 function placements(shape:Camp|Drop,value:unknown,max:number){
@@ -167,6 +168,13 @@ function decode(raw:string):Page{
     // The earlier ledger knows which branches were taken but not when.
     // Start their wait at migration. Never clear a stump or an unclaimed log.
     introduce(page,{woodland:newWoodland(page.stores.records,page.body.minutes,page)})
+    page.version=8
+  }
+  if(page?.version===8){
+    // The v1 migration already created today's High Water. Every other
+    // journey gets just the new cache. Keep the larder last after all camps.
+    if(!cabinOnly)introduce(page.reach,{winterPost:postStores()})
+    page.freshness.splice(-1,0,foodDates(page.reach.winterPost))
     page.version=schema.version
   }
   validate(page)
@@ -176,8 +184,7 @@ function decode(raw:string):Page{
 function validate(page:Page){
   if(page?.version!==schema.version||!matches(schema,page))throw Error('Unknown save format')
   const {body:b,stores,environment:e,reach,position:p}=page,{records}=stores
-  if(!['crossing','home'].includes(p.region)||(p.inside&&(p.region==='crossing'||stores.pack.log))||
-    Math.abs(p.x)>108||Math.abs(p.z)>108||!ratio(reach.level))throw Error('Invalid region')
+  if(!within(p.region,p)||(p.inside&&(p.region==='crossing'||stores.pack.log))||!ratio(reach.level))throw Error('Invalid region')
   const {camps,drops}=page
   for(const c of camps){
     if((!c.bed&&!c.ring)||(c.cover&&!c.bed)||c.stock.bedroll||c.stock.canvas||

@@ -12,5 +12,9 @@ export const banks:FishingBank[]=[
   // the bridge piers and the shoal by the canoe at the lowest water.
   {id:'fork',name:'West fork',region:'crossing',x:-4.55,z:-2.3,yaw:2.15},
   {id:'timber',name:'Upper bridge',region:'crossing',x:-4.29,z:-15.5,yaw:1.67},
-  {id:'landing',name:'Canoe landing',region:'crossing',x:4.4,z:4.1,yaw:-1.32}
+  {id:'landing',name:'Canoe landing',region:'crossing',x:4.4,z:4.1,yaw:-1.32},
+  {id:'long-west',name:'Long Lake · West',region:'crossing',x:-23.6,z:-63,yaw:1.35},
+  {id:'long-east',name:'Long Lake · East',region:'crossing',x:19.97,z:-63,yaw:-1.12},
+  {id:'beaver',name:'Beaver flats',region:'crossing',x:-14.78,z:50,yaw:1.19},
+  {id:'rushes',name:'Rush bend',region:'crossing',x:8.78,z:50,yaw:-.89}
 ]

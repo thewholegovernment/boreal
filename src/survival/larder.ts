@@ -12,7 +12,7 @@ function degrees(day:Day,stock:Stock){
   if(stock===stores.chest)return body.indoorTemp
   // Cool air through the back wall, some heat from the cabin.
   if(stock===stores.larder)return env.temperature*.7+body.indoorTemp*.3-3
-  if(stock===reach.fork||stock===reach.landing)return upstream.temperature
+  if(stock===reach.fork||stock===reach.landing||stock===reach.winterPost)return upstream.temperature
   return day.camps.find(c=>c.stock===stock)?.region==='crossing'?upstream.temperature:env.temperature
 }
 

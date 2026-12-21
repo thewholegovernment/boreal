@@ -41,8 +41,8 @@ function finish(d,job){
   const d=start(),s=d.stores
   const cache=emptyStock()
   d.camps.push({id:1,stock:cache,region:'home',ring:false})
-  assert(s.addFood('berries',6,0))
-  for(const stock of [s.chest,d.reach.fork,d.reach.landing,cache,s.larder])
+  assert(s.addFood('berries',7,0))
+  for(const stock of [s.chest,d.reach.fork,d.reach.landing,d.reach.winterPost,cache,s.larder])
     s.transfer('berries',1,true,stock)
   assert.equal(lifeLeft(d,s.pack,'berries'),2880)
   assert.equal(lifeLeft(d,s.larder,'berries'),7200)
@@ -54,7 +54,7 @@ function finish(d,job){
   d.region='crossing'
   assert.equal(d.advance(0,'walk',105,undefined,true),105)
   rest(d,2880-105)
-  for(const stock of [s.pack,s.chest,d.reach.fork,d.reach.landing,cache])assert.equal(stock.berries,0)
+  for(const stock of [s.pack,s.chest,d.reach.fork,d.reach.landing,d.reach.winterPost,cache])assert.equal(stock.berries,0)
   assert.equal(s.larder.berries,1)
   assert.equal(d.spoiled,1)
   s.transfer('berries',1,false,s.larder)

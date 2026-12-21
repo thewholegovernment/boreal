@@ -195,3 +195,29 @@ near(wade(.4,15),wade(.4,120))
   assert.equal(d.body.danger,'Drink water')
 }
 console.log('Catchment passed: weather, exposure, time slicing, travel warnings and risky returns')
+
+// Compare two travellers under the same weather front. Visiting the
+// exposed route must never cool the other caches or change river stage.
+function bivouac(x,z,step){
+  const d=setup('crossing','overcast')
+  d.observer={x,z}
+  d.env.wind=.56
+  d.env.temperature=2
+  d.body.wetness=34
+  for(let t=0;t<90;t+=step)near(d.advance(0,'rest',step),step)
+  return d
+}
+{
+  const high=bivouac(46,-12,90),low=bivouac(55,18,90),fork=bivouac(-11,1,90)
+  assert(low.body.warmth>fork.body.warmth&&fork.body.warmth>high.body.warmth)
+  assert(low.air.wind<fork.air.wind&&fork.air.wind<high.air.wind)
+  assert(high.air.temperature<low.air.temperature)
+  for(const d of [high,low]){
+    near(d.upstream.wind,fork.upstream.wind)
+    near(d.upstream.temperature,fork.upstream.temperature)
+    near(d.reach.level,fork.reach.level)
+  }
+  near(high.body.warmth,bivouac(46,-12,1).body.warmth)
+  console.log('90 min resting, initial wetness 34%, ambient 2 C',
+    [high,fork,low].map(d=>({wind:d.air.windSpeed.toFixed(1),warmth:d.body.warmth.toFixed(1)})))
+}

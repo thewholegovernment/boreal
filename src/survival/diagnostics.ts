@@ -77,6 +77,11 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Shelter':()=>play.relocate(false,{x:11.15,z:-12.78},0,'crossing'),
     'Landing':()=>play.relocate(false,{x:8,z:7},Math.PI,'crossing')
   }
+  for(const [place,x,z] of [
+    ['Three Sisters',46,-12],['Wintering post',76,-31],['Birch Vale',55,18],
+    ['Long Lake',-27,-63],['Narrows',-5,-94],['Beaver lodge',-17.6,44.8],
+    ['Log bridge',0,79],['Old Burn',-74,-52],['White Meadow',-68,28]
+  ] as const)destinations[place]=()=>play.relocate(false,{x,z},Math.PI,'crossing')
   for(const run of runs)destinations['Run · '+run.name]=()=>play.relocate(false,run,run.yaw,run.region)
   for(const bank of banks)destinations['Fish · '+bank.name]=()=>play.relocate(false,bank,bank.yaw,bank.region)
   for(const r of routes){
@@ -209,7 +214,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     stamp=performance.now()
     if(!level.matches(':active'))level.valueAsNumber=day.reach.level
     level.nextElementSibling!.textContent=Math.round(day.reach.level*100)+'%'
-    $('testRiver').textContent=riverState(day.reach.level)
+    $('testRiver').textContent=riverState(day.reach.level,day.away&&play.root.position.z<bridgeZ)
     for(const refresh of sliders)refresh()
     for(const k of flags)field(k).checked=body[k]
     const {x,z}=play.root.position

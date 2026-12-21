@@ -2,9 +2,9 @@ import * as T from 'three'
 import {floor} from '../land'
 import {navigation} from '../travel'
 import {crossingScene,homeTrail,arrival,camp} from '../crossing/scene'
-import {floor as riverFloor,underRoof} from '../crossing/land'
+import {floor as riverFloor,fordZ,narrowsZ,fordDistance,underRoof} from '../crossing/land'
 import {trailSign} from '../crossing/sign'
-import {riverState,upland,type Region} from '../crossing/basin'
+import {riverState,type Region} from '../crossing/basin'
 import type {Quality,world} from '../world'
 import {message} from '../input'
 import {interior} from './interior'
@@ -195,7 +195,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     pos.set(x,surface()(x,z),z)
     root.rotation.y=yaw
     if(day.away){
-      upland(env,day.upstream)
+      day.sampleAir()
       const region=crossing()
       region.scene.add(root)
       region.wild.restore()
@@ -299,7 +299,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(choice.id==='fish'&&site?.bank)return fishing.begin(site)
     if(choice.id==='bed')bed=site
     if(choice.id==='larder')cache=stores.larder
-    if(choice.id==='chest')cache=site?.camp?.stock??(site?.id==='fork'||site?.id==='landing'?day.reach[site.id]:undefined)
+    if(choice.id==='chest')cache=site?.camp?.stock??(
+      site?.id==='fork'||site?.id==='landing'||site?.id==='winterPost'?day.reach[site.id]:undefined)
     if(!choice.clip){
       commit()
       request=site=undefined
@@ -372,8 +373,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const region=crossing()
       region.conditions()
       region.wild.advance(dt)
-      const ford=Math.abs(pos.x)<8&&Math.abs(pos.z-1)<2.3?riverState(day.reach.level):''
-      if(ford&&ford!==lastFord)message('Ford · '+ford)
+      const ford=Math.abs(pos.x)<8&&fordDistance(pos.z)<2.3?
+        (pos.z<(narrowsZ+fordZ)/2?'Narrows · '+riverState(day.reach.level,true):'Ford · '+riverState(day.reach.level)):''
+      if(ford&&ford!==lastFord)message(ford)
       lastFord=ford
     }else wild.advance(dt)
     if(insulation!==stores.insulation)body.insulation=insulation=stores.insulation
@@ -447,7 +449,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       }
     }
     if(day.away){
-      upland(env,day.upstream)
+      day.sampleAir()
       crossing().render(t,camera,center,q,held)
     }else if(day.inside)room.render(t,env,body.hearth,stores.chest.wood,stores.provisions,stores.larder)
     else {

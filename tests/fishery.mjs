@@ -5,6 +5,8 @@ import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+    export {offset} from './src/survival/camp'
+    export {floor,waterY} from './src/crossing/land'
     export {Day} from './src/survival/day'
     export {castChoice,drift,fishingSites,fishingSession,pool,strikeWindow} from './src/survival/fishing'
     export {cleanTrout,cookingOptions} from './src/survival/provisions'
@@ -12,7 +14,7 @@ const {outputFiles}=await build({
     export {ignite,refuel} from './src/survival/sim'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
-const {Day,castChoice,drift,fishingSites,fishingSession,pool,strikeWindow,
+const {Day,offset,floor,waterY,castChoice,drift,fishingSites,fishingSession,pool,strikeWindow,
   cleanTrout,cookingOptions,activities,ignite,refuel}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 
 const home=fishingSites('home'),river=fishingSites('crossing')
@@ -41,6 +43,9 @@ for(const site of [...home,...river]){
   assert(drift(day,site).minutes>minutes&&!drift(day,site).bite)
   day.air.wind=.1
   if(day.away){
+    // The cork must land in open water even in a dry spell.
+    const fly=offset(site.bank,-.2,2)
+    assert(floor(fly.x,fly.z)<waterY(0),site.id+' cast onto the bank')
     day.reach.level=.98
     assert(pool(day,site).difficult)
     day.reach.level=.2
@@ -161,4 +166,4 @@ assert.match(cleanTrout(day).reason,/spoiling/)
 day.advance(0,'walk',3,undefined,true)
 assert.equal(s.pack.trout,0)
 assert.equal(s.pack.smoked,2)
-console.log('Six pools, pressure and recovery, danger, 15–120 Hz drift and strike timing, cook, smoke, eat and spoil passed')
+console.log(home.length+river.length,'pools, pressure and recovery, danger, 15–120 Hz drift and strike timing, cook, smoke, eat and spoil passed')

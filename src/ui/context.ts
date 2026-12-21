@@ -56,6 +56,7 @@ function subject(site:Site,day:Day){
   if(site.id==='bedroll')return 'Trail shelter'
   if(site.id==='fork')return 'Fork cache'
   if(site.id==='landing')return 'Canoe landing'
+  if(site.id==='winterPost')return 'Wintering post'
   if(site.kind==='fire')return day.inside?'Hearth':'Campfire'
   return subjects[site.kind]
 }
@@ -79,6 +80,7 @@ function detail(site:Site,day:Day){
   if(site.camp&&site.kind==='bed')return site.camp.cover?'Under cover':'Open air'
   if(site.id==='outbound')return 'Eastern trail'
   if(site.id==='return')return 'Western trail'
+  if(site.id==='narrows')return day.reach.level>=floodsAt?'Narrows flooded':'Narrows'
   if(site.id==='ford')return day.reach.level>=floodsAt?'Ford flooded':'Ford'
   const {fuel,embers}=site.camp?.fire??day.fire
   if(site.kind==='fire')return fuel?(fuel<14?'Dying fire':fuel<60?'Kindling':Math.round(fuel/60)+' h fuel'):(embers?'Embers':'Unlit')
@@ -251,11 +253,11 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         panel.append(trailWarning(day,travel.warning))
         // Enter and the usual trail shortcut (1) must never accept a risk.
         pick('stay','Stay here','back',close)
-      }else if(site.kind==='journey'||site.id==='ford'){
+      }else if(site.kind==='journey'||site.id==='ford'||site.id==='narrows'){
         const note=document.createElement('p')
-        note.textContent=site.id==='ford'?riverState(day.reach.level):
+        note.textContent=site.kind==='water'?riverState(day.reach.level,site.id==='narrows'):
           day.away?'Follow the west trail back to your woods. Cross the little bridge to reach the cabin.':
-          'The ford rises after rain. Take the upstream bridge when the water covers the red bands. A lean-to stands on the far bank, a canoe downstream.'
+          'The ford rises after rain. Take the upstream bridge when the water covers the red bands. Open River sketch in the pause menu to see the country beyond.'
         panel.append(note)
       }
       let onRack=false

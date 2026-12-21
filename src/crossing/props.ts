@@ -5,6 +5,10 @@ import {timberWeather,waymarks} from '../cabin'
 import {ground} from './land'
 import {chest,portage,freight} from './freight'
 import {marker} from './sign'
+import {ashes} from './ashes'
+import {net} from './net'
+import {southern} from './southern'
+import {winterPost} from './winterPost'
 import {camp} from './shelter'
 
 export function crossingProps(scene:T.Scene){
@@ -33,13 +37,17 @@ export function crossingProps(scene:T.Scene){
     {x:11,z:-15.45,w:4.16,d:.22},
     {x:9,z:-14.06,w:.216,d:2.99},
     {x:13,z:-14.06,w:.216,d:2.99})
+  const post=winterPost(scene)
+  boxes.push(...post.boxes,...southern(scene).boxes,...ashes(scene).boxes,...net(scene).boxes)
+  cutaway.push(...post.cutaway)
   const shelter=camp(scene,hut,ring)
   cutaway.push(...shelter.cutaway)
-  const trail=waymarks(scene,[[-15.15,-8.1,.66],[-10.04,-14.76,.69],[10.65,-7,.71]],ground)
+  const trail=waymarks(scene,[[-15.15,-8.1,.66],[-10.04,-14.76,.69],[10.65,-7,.71],[19.6,-.28,.84],[36,-10.2,.78],[45.7,-13.54,.98],[58.6,-19.85,.77],[70,-32.37,.84],[54.4,16.36,.74],[81.55,4.38,.71]],ground)
   function render(t:number,e:Environment,fire:Fire,player:T.Vector3){
     timberWeather(e)
     shelter.render(t,e,fire,player)
     trail(t,e)
+    post.render(t,e)
   }
   return {boxes,cutaway,render}
 }

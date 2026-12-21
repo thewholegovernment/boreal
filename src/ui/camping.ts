@@ -35,7 +35,8 @@ export function camping(el:HTMLElement,day:Day,play:Play,close:()=>void){
     prev.disabled=next.disabled=options.length<2
     const missing=mode!=='fire'&&!pack.bedroll?'bedroll':mode==='canvas'&&!pack.canvas?'canvas':undefined
     const location=missing&&(chest[missing]?'the cabin chest':day.reach.fork[missing]?'the fork cache':
-      day.reach.landing[missing]?'the canoe landing':day.camps.find(c=>c.bed)?.region==='crossing'?'camp in High Water':'camp in the cabin woods')
+      day.reach.landing[missing]?'the canoe landing':day.reach.winterPost[missing]?'the wintering post':
+      day.camps.find(c=>c.bed)?.region==='crossing'?'camp in High Water':'camp in the cabin woods')
     el.querySelector('p')!.textContent=missing?
       'Collect your '+modes[missing][1].toLowerCase()+' from '+location+'.':
       !p?'Move a few steps to flatter, open ground away from water and other camps.':

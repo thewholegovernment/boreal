@@ -79,6 +79,7 @@ function precipitation(scene:T.Scene,flakes:boolean,remote:boolean,height:typeof
         alpha*=mix(.40,1.,clearance)*edge.x*edge.y*edge.z;
         #if UPLAND
         float warm=(1.-smoothstep(.45,3.2,distance(p,vec3(13.,2.8,-12.3))))*(.94-.8*daylight);
+        if(p.y<10.4+.5*(p.z+36.6) && abs(p.x-76.15)<2.85 && abs(p.z+38.525)<1.925)alpha=0.;
         if(p.y<4.2 && abs(p.x-11.)<2.1 && abs(p.z+14.)<1.6)alpha=0.;
         #else
         float fire=1.-smoothstep(.72,4.1,distance(p,vec3(3.,1.1,1.7)));

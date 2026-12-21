@@ -20,6 +20,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   const {body}=day
   let screen:Screen|undefined,title=false
   const history:Screen[]=[]
+  const shortcuts:Record<string,Screen>={KeyI:'satchel',KeyC:'status',KeyM:'chart',Escape:'pause'}
   const display=hud(day,open)
   const prompt=context(day,play,()=>open('action'),close)
   main.append(el)
@@ -55,12 +56,12 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     }
   }
   function open(next:Screen,returning=false){
-    if(play.active&&!['pause','sleep','chest','settings','guide','death'].includes(next)){
+    if(play.active&&!['pause','sleep','chest','settings','guide','chart','death'].includes(next)){
       message('Finish or stop your work first');return
     }
     if(next==='title'||next==='death'){
       title=next==='title';history.length=0
-    }else if(screen&&!returning&&(next==='new'||next==='settings'||next==='guide'))history.push(screen)
+    }else if(screen&&!returning&&(next==='new'||next==='settings'||next==='guide'||next==='chart'))history.push(screen)
     screen=next
     document.body.classList.add('managing')
     $('message').style.opacity='0'
@@ -86,8 +87,8 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     if(screen){
       e.stopImmediatePropagation()
       if(e.repeat)return
-      if(e.code==='Escape'||(e.code==='KeyB'&&screen==='camp')||(e.code==='KeyI'&&screen==='satchel')||(e.code==='KeyC'&&screen==='status'))back()
-      else if(screen==='camp'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){
+      if(e.code==='Escape'||(e.code==='KeyB'&&screen==='camp')||shortcuts[e.code]===screen)back()
+      else if((screen==='camp'||screen==='chart')&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){
         el.querySelector<HTMLButtonElement>(e.code==='ArrowLeft'?'[data-prev]':'[data-next]')?.click()
         e.preventDefault()
       }
@@ -113,7 +114,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       if(!e.repeat)play.makeCamp()
       return
     }
-    const next=({KeyI:'satchel',KeyC:'status',Escape:'pause'} as Record<string,Screen>)[e.code]
+    const next=shortcuts[e.code]
     if(next&&!document.body.classList.contains('clean')){
       e.stopImmediatePropagation()
       if(!e.repeat)open(next)

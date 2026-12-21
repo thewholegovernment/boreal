@@ -118,6 +118,25 @@ try{
 
   await hud(844,390)
   await tap('#menu')
+  await choose('River sketch')
+  const pages=['The river country','At the fork','Long Lake','Wintering post','Beaver flats','Old Burn']
+  for(const title of pages){
+    assert.equal(await page.innerText('.chart-notes h3'),title)
+    assert.equal(await page.locator('.chart-ink').count(),1)
+    await tap('.chart-turn [data-next]')
+  }
+  assert.equal(await page.innerText('.chart-notes h3'),pages[0])
+  await tap('.chart-close')
+  assert.equal((await tick(60)).screen,'pause')
+  await choose('Resume')
+  await page.keyboard.press('m')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await page.innerText('.chart-notes h3'),pages.at(-1))
+  await page.keyboard.press('m')
+  assert(!(await tick(0)).screen)
+  console.log('Six river sketches, paging and return to play passed')
+
+  await tap('#menu')
   await choose('Settings')
   await choose('Detail')
   assert.equal(await page.inputValue('#quality'),'low')

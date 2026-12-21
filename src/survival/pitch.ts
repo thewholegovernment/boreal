@@ -1,6 +1,6 @@
 import type {Tree} from '../trees'
 import {bank,onBridge,pathDistance,clamp} from '../land'
-import {bank as upperBank,bridgeZ,underRoof,trail} from '../crossing/land'
+import {bank as upperBank,bridgeZ,logZ,underRoof,trail} from '../crossing/land'
 import {canvasExposure} from './sim'
 import {distance,nextId,offset,ringAt,type Camp} from './camp'
 import {emptyStock} from './supplies'
@@ -19,7 +19,7 @@ const {sin,cos,hypot,abs,max,min,PI}=Math
 const view=24*PI/180
 
 export function dry(away:boolean,x:number,z:number){
-  return away?upperBank(x,z)>.34&&!(abs(x)<6.1&&abs(z-bridgeZ)<1.6)&&!underRoof(x,z)
+  return away?upperBank(x,z)>.34&&!(abs(x)<6.1&&abs(z-bridgeZ)<1.6)&&!(abs(x)<5.6&&abs(z-logZ)<1.6)&&!underRoof(x,z)
     :bank(x,z)>.34&&!onBridge(x,z)
 }
 

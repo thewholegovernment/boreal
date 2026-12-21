@@ -1,0 +1,968 @@
+{
+  "version": 8,
+  "position": {
+    "region": "crossing",
+    "inside": false,
+    "x": 8,
+    "z": 7,
+    "yaw": 3.141592653589793
+  },
+  "body": {
+    "health": 100,
+    "hunger": 24.762870153846222,
+    "thirst": 23.86407723076939,
+    "fatigue": 23.067328307692307,
+    "warmth": 99.73068970238067,
+    "stamina": 100,
+    "wetness": 3.1786587055239344,
+    "insulation": 0.65,
+    "indoorTemp": 17.32812396464548,
+    "minutes": 5934.749999999623,
+    "hearth": {
+      "fuel": 0,
+      "intensity": 0,
+      "embers": 0
+    },
+    "camp": {
+      "fuel": 0,
+      "intensity": 0,
+      "embers": 0
+    },
+    "cause": "",
+    "winded": false,
+    "dry": 0,
+    "starved": 0,
+    "freezing": 0,
+    "exhausted": 0
+  },
+  "stores": {
+    "pack": {
+      "axe": 1,
+      "hatchet": 0,
+      "knife": 1,
+      "steel": 1,
+      "canteen": 1,
+      "pot": 1,
+      "coat": 1,
+      "satchel": 1,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 1,
+      "branches": 11,
+      "tinder": 5,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 1,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 1,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0,
+      "gun": 1,
+      "shot": 6,
+      "hide": 0,
+      "pelt": 1,
+      "hare": 0,
+      "roastHare": 0,
+      "snare": 0,
+      "boxTrap": 0,
+      "leather": 1,
+      "fur": 0,
+      "lining": 1,
+      "driedHare": 0,
+      "driedBerries": 0,
+      "driedMushrooms": 0
+    },
+    "chest": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 3,
+      "branches": 2,
+      "tinder": 2,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 2,
+      "dried": 0,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0,
+      "gun": 0,
+      "shot": 0,
+      "hide": 0,
+      "pelt": 0,
+      "hare": 0,
+      "roastHare": 0,
+      "snare": 0,
+      "boxTrap": 0,
+      "leather": 0,
+      "fur": 2,
+      "lining": 0,
+      "driedHare": 0,
+      "driedBerries": 0,
+      "driedMushrooms": 0
+    },
+    "larder": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "lining": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "rod": 0,
+      "gun": 0,
+      "shot": 0,
+      "snare": 0,
+      "boxTrap": 0,
+      "wood": 0,
+      "branches": 0,
+      "tinder": 0,
+      "log": 0,
+      "hide": 0,
+      "pelt": 0,
+      "leather": 0,
+      "fur": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 0,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0,
+      "hare": 0,
+      "roastHare": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0,
+      "driedHare": 0,
+      "driedBerries": 1,
+      "driedMushrooms": 0
+    },
+    "pile": 3,
+    "round": true,
+    "records": {
+      "branches-1000": 1,
+      "tree-0": 4,
+      "tree-0-yaw": 1.6082006122008508,
+      "branches-4": 1,
+      "branches-79": 1,
+      "branches-101": 1,
+      "tree-0-side": 1,
+      "tree-0-a": 1,
+      "tree-1": 1,
+      "tree-1-yaw": 1.87
+    },
+    "water": 2,
+    "loaded": true,
+    "equipped": {
+      "axe": false,
+      "hatchet": false,
+      "knife": false,
+      "steel": false,
+      "canteen": false,
+      "pot": false,
+      "coat": true,
+      "satchel": true,
+      "rod": false,
+      "gun": true,
+      "lining": true
+    },
+    "durability": {
+      "axe": 100,
+      "hatchet": 100,
+      "knife": 100,
+      "steel": 100,
+      "canteen": 100,
+      "pot": 100,
+      "coat": 100,
+      "satchel": 100,
+      "rod": 100,
+      "gun": 93
+    }
+  },
+  "reach": {
+    "fire": {
+      "fuel": 0,
+      "embers": 0,
+      "intensity": 0
+    },
+    "level": 0.14288163277585067,
+    "fork": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 1,
+      "branches": 0,
+      "tinder": 0,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 1,
+      "dried": 0,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 0,
+      "gun": 0,
+      "shot": 5,
+      "hide": 0,
+      "pelt": 0,
+      "hare": 0,
+      "roastHare": 0,
+      "snare": 0,
+      "boxTrap": 0,
+      "leather": 0,
+      "fur": 0,
+      "lining": 0,
+      "driedHare": 0,
+      "driedBerries": 0,
+      "driedMushrooms": 0
+    },
+    "landing": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 0,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "bedroll": 0,
+      "canvas": 0,
+      "wood": 3,
+      "branches": 2,
+      "tinder": 1,
+      "log": 0,
+      "berries": 1,
+      "mushrooms": 0,
+      "bread": 2,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0,
+      "rod": 0,
+      "trout": 0,
+      "dressed": 0,
+      "roastTrout": 0,
+      "smoked": 2,
+      "gun": 0,
+      "shot": 0,
+      "hide": 0,
+      "pelt": 0,
+      "hare": 0,
+      "roastHare": 0,
+      "snare": 0,
+      "boxTrap": 0,
+      "leather": 0,
+      "fur": 0,
+      "lining": 1,
+      "driedHare": 0,
+      "driedBerries": 0,
+      "driedMushrooms": 0
+    }
+  },
+  "woodland": {
+    "home": {
+      "timber": 0,
+      "twigs": 0
+    },
+    "crossing": {
+      "timber": 0,
+      "twigs": 0
+    },
+    "falls": {
+      "2000": {
+        "stage": "log",
+        "at": 5904
+      },
+      "2001": {
+        "stage": "spent",
+        "at": 5904
+      },
+      "2002": {
+        "stage": "fallen",
+        "at": 5904
+      },
+      "2003": {
+        "stage": "fallen",
+        "at": 5904
+      },
+      "2004": {
+        "stage": "fallen",
+        "at": 5904
+      },
+      "2100": {
+        "stage": "fallen",
+        "at": 5904
+      }
+    },
+    "brush": {
+      "4": 5904,
+      "79": 5904,
+      "101": 5904,
+      "1000": 5904
+    }
+  },
+  "camps": [
+    {
+      "id": 1,
+      "region": "crossing",
+      "x": -16,
+      "z": 2.6,
+      "yaw": 0.25,
+      "bed": true,
+      "cover": true,
+      "ring": true,
+      "fire": {
+        "fuel": 0,
+        "embers": 0,
+        "intensity": 0
+      },
+      "stock": {
+        "axe": 0,
+        "hatchet": 1,
+        "knife": 0,
+        "steel": 0,
+        "canteen": 0,
+        "pot": 0,
+        "coat": 0,
+        "satchel": 0,
+        "bedroll": 0,
+        "canvas": 0,
+        "wood": 0,
+        "branches": 0,
+        "tinder": 0,
+        "log": 0,
+        "berries": 1,
+        "mushrooms": 0,
+        "bread": 0,
+        "dried": 0,
+        "raw": 0,
+        "cooked": 0,
+        "rod": 0,
+        "trout": 0,
+        "dressed": 0,
+        "roastTrout": 0,
+        "smoked": 0,
+        "gun": 0,
+        "shot": 0,
+        "hide": 0,
+        "pelt": 0,
+        "hare": 0,
+        "roastHare": 0,
+        "snare": 0,
+        "boxTrap": 0,
+        "leather": 0,
+        "fur": 0,
+        "lining": 0,
+        "driedHare": 0,
+        "driedBerries": 0,
+        "driedMushrooms": 0
+      }
+    }
+  ],
+  "drops": [
+    {
+      "id": 1,
+      "region": "crossing",
+      "x": -12,
+      "z": 8,
+      "yaw": 1,
+      "item": "log",
+      "count": 1
+    }
+  ],
+  "boiled": true,
+  "wildlife": {
+    "meadow": {
+      "x": -6,
+      "z": 19.21466666666666,
+      "yaw": 0,
+      "s": 14.898,
+      "dir": 1,
+      "alert": 1,
+      "wait": 0,
+      "flee": 1.966666666666671,
+      "speed": 5.4,
+      "distance": 6.316666666666661,
+      "down": -1,
+      "cleared": false,
+      "seen": 129,
+      "tracks": [
+        {
+          "x": -6,
+          "z": 1.0980000000000008,
+          "yaw": 0,
+          "age": 7.3,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 2.2780000000000005,
+          "yaw": 0,
+          "age": 6.57,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 3.458,
+          "yaw": 0,
+          "age": 5.84,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 4.638,
+          "yaw": 0,
+          "age": 5.109999999999999,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 5.8180000000000005,
+          "yaw": 0,
+          "age": 4.38,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 6.998000000000001,
+          "yaw": 0,
+          "age": 3.65,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 8.178,
+          "yaw": 0,
+          "age": 2.92,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 9.358,
+          "yaw": 0,
+          "age": 2.19,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 10.538,
+          "yaw": 0,
+          "age": 1.46,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 11.718,
+          "yaw": 0,
+          "age": 0.73,
+          "dash": false
+        },
+        {
+          "x": -6,
+          "z": 13.498000000000001,
+          "yaw": 0,
+          "age": 0,
+          "dash": true
+        },
+        {
+          "x": -6,
+          "z": 15.254666666666665,
+          "yaw": 0,
+          "age": 0,
+          "dash": true
+        },
+        {
+          "x": -6,
+          "z": 17.054666666666662,
+          "yaw": 0,
+          "age": 0,
+          "dash": true
+        },
+        {
+          "x": -6,
+          "z": 18.85466666666666,
+          "yaw": 0,
+          "age": 0,
+          "dash": true
+        }
+      ],
+      "flight": [
+        {
+          "x": -6,
+          "z": 12.898
+        },
+        {
+          "x": -6,
+          "z": 13.814666666666668
+        },
+        {
+          "x": -6,
+          "z": 14.894666666666666
+        },
+        {
+          "x": -6,
+          "z": 15.974666666666664
+        },
+        {
+          "x": -6,
+          "z": 17.054666666666662
+        },
+        {
+          "x": -6,
+          "z": 18.13466666666666
+        }
+      ]
+    },
+    "falls": {
+      "x": 4.089448904599385,
+      "z": -13.106883735460041,
+      "yaw": 0.2090229428062645,
+      "s": 8.679216918379714,
+      "dir": 1,
+      "alert": 0,
+      "wait": 11,
+      "flee": 0,
+      "speed": 0,
+      "distance": 0,
+      "down": 129,
+      "cleared": true,
+      "seen": 129,
+      "tracks": [
+        {
+          "x": -0.22532797604190813,
+          "z": -19.72355365818151,
+          "yaw": 1.2304143881529892,
+          "age": 7.3,
+          "dash": false
+        },
+        {
+          "x": 0.5853314375967296,
+          "z": -19.436445115851157,
+          "yaw": 1.2304143881529892,
+          "age": 6.57,
+          "dash": false
+        },
+        {
+          "x": 1.3959908512353683,
+          "z": -19.149336573520806,
+          "yaw": 1.2304143881529892,
+          "age": 5.84,
+          "dash": false
+        },
+        {
+          "x": 2.139013167396767,
+          "z": -18.793797488753246,
+          "yaw": 0.3520443143154174,
+          "age": 5.109999999999999,
+          "dash": false
+        },
+        {
+          "x": 2.435556185301235,
+          "z": -17.986541495568858,
+          "yaw": 0.3520443143154174,
+          "age": 4.38,
+          "dash": false
+        },
+        {
+          "x": 2.7320992032057037,
+          "z": -17.179285502384474,
+          "yaw": 0.3520443143154174,
+          "age": 3.65,
+          "dash": false
+        },
+        {
+          "x": 3.028642221110172,
+          "z": -16.372029509200086,
+          "yaw": 0.3520443143154174,
+          "age": 2.92,
+          "dash": false
+        },
+        {
+          "x": 3.3251852390146404,
+          "z": -15.5647735160157,
+          "yaw": 0.3520443143154174,
+          "age": 2.19,
+          "dash": false
+        },
+        {
+          "x": 3.621728256919109,
+          "z": -14.757517522831314,
+          "yaw": 0.3520443143154174,
+          "age": 1.46,
+          "dash": false
+        },
+        {
+          "x": 3.910995285414031,
+          "z": -13.94816508304814,
+          "yaw": 0.2090229428062645,
+          "age": 0.73,
+          "dash": false
+        }
+      ],
+      "flight": []
+    },
+    "fen": {
+      "x": -54.724898499058746,
+      "z": 30.94104967836973,
+      "yaw": 1.781889660017644,
+      "s": 7.239177404375412,
+      "dir": 1,
+      "alert": 0,
+      "wait": 11,
+      "flee": 0,
+      "speed": 0,
+      "distance": 0,
+      "down": 494,
+      "cleared": true,
+      "seen": 129,
+      "tracks": [
+        {
+          "x": -61.369863873873555,
+          "z": 30.24148691119705,
+          "yaw": 1.165904540509814,
+          "age": 5.84,
+          "dash": false
+        },
+        {
+          "x": -60.57939914805802,
+          "z": 30.580257507975134,
+          "yaw": 1.165904540509814,
+          "age": 5.109999999999999,
+          "dash": false
+        },
+        {
+          "x": -59.7889344222425,
+          "z": 30.919028104753217,
+          "yaw": 1.165904540509814,
+          "age": 4.38,
+          "dash": false
+        },
+        {
+          "x": -58.998469696426966,
+          "z": 31.2577987015313,
+          "yaw": 1.165904540509814,
+          "age": 3.65,
+          "dash": false
+        },
+        {
+          "x": -58.14934942205681,
+          "z": 31.242257647850526,
+          "yaw": 1.647568218064675,
+          "age": 2.92,
+          "dash": false
+        },
+        {
+          "x": -57.29188256452545,
+          "z": 31.17629865880965,
+          "yaw": 1.647568218064675,
+          "age": 2.19,
+          "dash": false
+        },
+        {
+          "x": -56.43441570699409,
+          "z": 31.110339669768777,
+          "yaw": 1.647568218064675,
+          "age": 1.46,
+          "dash": false
+        },
+        {
+          "x": -55.57694884946273,
+          "z": 31.0443806807279,
+          "yaw": 1.647568218064675,
+          "age": 0.73,
+          "dash": false
+        }
+      ],
+      "flight": []
+    },
+    "ledge": {
+      "x": -24.44480621645259,
+      "z": -15.155193783547407,
+      "yaw": -0.7853981633974497,
+      "s": 6.872554770065294,
+      "dir": 1,
+      "alert": 0,
+      "wait": 17,
+      "flee": 0,
+      "speed": 0,
+      "distance": 0,
+      "down": -1,
+      "cleared": false,
+      "seen": 129,
+      "tracks": [
+        {
+          "x": -24.723495750249093,
+          "z": -20.79352927155986,
+          "yaw": 0.3302973548292535,
+          "age": 5.109999999999999,
+          "dash": false
+        },
+        {
+          "x": -24.444576831330174,
+          "z": -19.980015758046346,
+          "yaw": 0.3302973548292535,
+          "age": 4.38,
+          "dash": false
+        },
+        {
+          "x": -24.165657912411255,
+          "z": -19.166502244532833,
+          "yaw": 0.3302973548292535,
+          "age": 3.65,
+          "dash": false
+        },
+        {
+          "x": -23.886738993492337,
+          "z": -18.352988731019316,
+          "yaw": 0.3302973548292535,
+          "age": 2.92,
+          "dash": false
+        },
+        {
+          "x": -23.82466837784962,
+          "z": -17.50795893160913,
+          "yaw": -0.0416425790985875,
+          "age": 2.19,
+          "dash": false
+        },
+        {
+          "x": -23.860470646302094,
+          "z": -16.648704488749708,
+          "yaw": -0.0416425790985875,
+          "age": 1.46,
+          "dash": false
+        },
+        {
+          "x": -23.89627291475457,
+          "z": -15.789450045890288,
+          "yaw": -0.0416425790985875,
+          "age": 0.73,
+          "dash": false
+        }
+      ],
+      "flight": []
+    }
+  },
+  "line": {
+    "sets": [
+      {
+        "run": "falls",
+        "kind": "snare",
+        "status": "spent",
+        "checked": 0,
+        "bait": false,
+        "noted": "set",
+        "effort": 336.15,
+        "caught": 129
+      },
+      {
+        "run": "fen",
+        "kind": "snare",
+        "status": "spent",
+        "checked": 0,
+        "bait": false,
+        "noted": "set",
+        "effort": 296.50916787264293,
+        "caught": 494
+      },
+      {
+        "run": "ledge",
+        "kind": "boxTrap",
+        "status": "sprung",
+        "checked": 0,
+        "bait": false,
+        "noted": "set",
+        "effort": 532.2388729479655,
+        "caught": -1
+      }
+    ],
+    "rack": {
+      "kind": "hide",
+      "dry": 1,
+      "started": 99
+    }
+  },
+  "fishing": {
+    "fish-fork": {
+      "attempts": 4,
+      "returns": [
+        1210.5,
+        1586.2,
+        2123
+      ]
+    },
+    "fish-timber": {
+      "attempts": 2,
+      "returns": [
+        1631.2
+      ]
+    }
+  },
+  "freshness": [
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [],
+      "mushrooms": [],
+      "dried": [
+        86461.47102,
+        86461.47102
+      ],
+      "driedHare": [],
+      "driedBerries": [],
+      "driedMushrooms": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [],
+      "mushrooms": [],
+      "dried": [],
+      "driedHare": [],
+      "driedBerries": [],
+      "driedMushrooms": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [],
+      "mushrooms": [],
+      "dried": [],
+      "driedHare": [],
+      "driedBerries": [],
+      "driedMushrooms": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [
+        17357.33758,
+        17357.33758
+      ],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [
+        8785
+      ],
+      "mushrooms": [],
+      "dried": [
+        86501.33758,
+        86501.33758
+      ],
+      "driedHare": [],
+      "driedBerries": [],
+      "driedMushrooms": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [
+        8785
+      ],
+      "mushrooms": [],
+      "dried": [],
+      "driedHare": [],
+      "driedBerries": [],
+      "driedMushrooms": []
+    },
+    {
+      "trout": [],
+      "dressed": [],
+      "roastTrout": [],
+      "smoked": [],
+      "raw": [],
+      "hare": [],
+      "cooked": [],
+      "roastHare": [],
+      "berries": [],
+      "mushrooms": [],
+      "dried": [
+        90584.57424,
+        90584.57424
+      ],
+      "driedHare": [],
+      "driedBerries": [
+        90584.57424
+      ],
+      "driedMushrooms": []
+    }
+  ],
+  "environment": {
+    "year": 1765,
+    "day": 251,
+    "hour": 10.912499999997035,
+    "automatic": false,
+    "weather": "clear",
+    "intensity": 1,
+    "temperature": 14,
+    "bearing": 38.5925253507364,
+    "wind": 0.12,
+    "rain": 0,
+    "snowfall": 0,
+    "cloud": 0.03,
+    "fog": 0,
+    "thunder": 0,
+    "ice": 0,
+    "snow": 0,
+    "wetness": 0.2529402819662571
+  }
+}

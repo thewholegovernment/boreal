@@ -4,18 +4,18 @@ import type { Environment } from '../environment'
 import { rng } from '../land'
 import { rocks,type Rock } from '../rocks'
 import { brushField,waterGLSL,waterGrid } from '../water'
-import { bank,bridgeZ,deck,floodsAt,fordZ,ground,halfWidth,riverX,span,waterY } from './land'
+import { bank,bridgeZ,deck,flats,floodsAt,fordZ,ground,halfWidth,lake,logZ,narrowsZ,riverX,span,waterY } from './land'
+import { lodge } from './southern'
 
 const {min,max,abs,hypot}=Math
-const postZ=fordZ-1.38
 type Obstacle={x:number,z:number,rx:number,rz:number,top:number}
 
 // Both posts are scored at the same height. The upper edge of the red ochre
 // band is the last thing to slip beneath the water when the ford closes.
-function gauges(scene:T.Scene,obstacles:Obstacle[]){
+function gauges(scene:T.Scene,obstacles:Obstacle[],crossing:number){
   const group=new T.Group(),wood=new Joinery(),mark=waterY(floodsAt)
   for(const side of [-1,1]){
-    const x=2.50*side,z=postZ,top=1.19+side*.075
+    const x=2.50*side,z=crossing-1.38,top=1.19+side*.075
     const band=(lo:number,hi:number,d:number,color:number)=>{
       wood.beam([x,lo,z],[x,hi,z],d,d,color,7,.1,color,.05)
     }
@@ -45,18 +45,21 @@ function shoals(scene:T.Scene,obstacles:Obstacle[]){
     beds.push({x,y,z,rx,rz,h,wet:true,seed:Math.floor(random()*65535)})
     if(r>.265)obstacles.push({x,z,rx,rz,top:y+h})
   }
-  for(const sign of [-1,1]){
-    for(let i=0;i<11;i++){
-      const x=i*.57-2.85+random()*.19
-      const z=fordZ+sign*(.93+random()*.39)
-      const r=.125+random()*.195
-      stone(x,z,r,waterY(.03+random()*.31))
-    }
-    for(let i=0;i<22;i++){
-      const x=random()*6.3-3.15,z=fordZ+sign*random()*.9
-      stone(x,z,.06+random()*.12,waterY(0)-.055+random()*.056)
+  function sill(crossing:number){
+    for(const sign of [-1,1]){
+      for(let i=0;i<11;i++){
+        const x=i*.57-2.85+random()*.19
+        const z=crossing+sign*(.93+random()*.39)
+        const r=.125+random()*.195
+        stone(x,z,r,waterY(.03+random()*.31))
+      }
+      for(let i=0;i<22;i++){
+        const x=random()*6.3-3.15,z=crossing+sign*random()*.9
+        stone(x,z,.06+random()*.12,waterY(0)-.055+random()*.056)
+      }
     }
   }
+  sill(fordZ)
   for(let i=0;i<40;i++){
     const z=-46+random()*79
     if(abs(z-fordZ)<2.5||abs(z-bridgeZ)<2.1)continue
@@ -69,6 +72,25 @@ function shoals(scene:T.Scene,obstacles:Obstacle[]){
       if(bank(u,v)<-.31&&abs(v-fordZ)>1.9)stone(u,v,size*(.16+random()*.37),waterY(random()*.74))
     }
   }
+  sill(narrowsZ)
+  // Broken reefs reach into Long Lake from opposite banks. The flattened
+  // bars below the landing all but disappear in a spring spate. Keep both
+  // fishing pools open and even the largest block inside the waterline.
+  for(const [side,z0,size,count] of [
+    [-1,-106,.76,3],[1,-100,.9,3],[1,-89,1.3,4],[-1,-82,.92,4],
+    [-1,-75,1.83,9],[1,-71,1.58,6],[-1,-56,1.26,4],[1,-51,1.42,4],
+    [1,36,.62,6],[1,42,.41,4],[1,57,.48,4],[-1,66,.73,5],
+    [1,logZ-4,.94,4],[-1,logZ+5,1.15,4],[1,94,1.23,4],[-1,104,.85,4]
+  ]){
+    const reach=.27+.32*random()
+    for(let i=0;i<count;i++){
+      const z=z0+size*((random()-.5)*2.26+.12*i)
+      const r=size*(i===0?1:.19+.69*random())
+      const x=riverX(z)+side*(halfWidth(z)-1.32*r-size*(reach*i+random()*.39))
+      const crown=r*(.46+.49*random())*(1-.59*flats(z))
+      stone(x,z,r,crown)
+    }
+  }
   return rocks(scene,beds)
 }
 
@@ -76,8 +98,12 @@ const vertex=/* glsl */`
   #include <begin_vertex>
   f=field;
   f.x=surfaceY-field.x;
-  f.z+=smoothstep(.015,.23,surfaceY-summit);
+  f.z+=smoothstep(.015,.23,surfaceY-shore.x);
+  basin=shore.yz;
   float wave=sin(position.x*1.8+position.z*3.6-discharge*3.9);
+  // Long fetch across the lake. Through the reeds even a gust dies down.
+  float swell=sin(position.x*.6+position.z*.83-seconds*1.21)*(.29+roughnessWind);
+  wave=mix(wave,swell,basin.x)*(1.-.72*basin.y);
   // Keep the reading on the posts steady right at the closure threshold.
   wave*=smoothstep(.17,.54,f.z);
   transformed.y=surfaceY+(.012+.031*runoff)*wave*smoothstep(.02,.28,f.x)*(1.-.52*freeze);
@@ -86,6 +112,8 @@ const vertex=/* glsl */`
 
 const fragment=/* glsl */`
   vec2 p=pos.xz;
+  float slack=basin.x+basin.y;
+  float bar=p.y-(p.y<(ford+narrows)*.5?narrows:ford);
   float shift=brush(.13*(p+vec2(.04*seconds,-.46*discharge)-windDrift))-.5;
   // The flow follows the bend of the channel while the sky stays in view space.
   vec2 flow=vec2(f.w+.43*shift,p.y-discharge);
@@ -95,12 +123,21 @@ const fragment=/* glsl */`
   vec2 chop=horizon+vec2(0.,shift*(.27+.4*roughnessWind)-seconds*.17)-windDrift;
   float wave=brush(chop*vec2(.14,.79)+vec2(-.019*seconds,0.));
   float reverseWave=brush(horizon*vec2(.18,.56)+vec2(0.,seconds*.085));
+  // Blend samples rather than varying the phase of the current by
+  // position. This avoids stretching after hours in the same watershed.
+  streak=mix(streak,reverseWave,slack);
+  wash=mix(wash,wave*.63+reverseWave*.37,slack);
   float depth=smoothstep(0.,.95,max(0.,f.x)*(1.+.3*shift));
   vec3 color=mix(vec3(.133,.404,.347),vec3(.023,.255,.256),smoothstep(0.,.56,depth));
   color=mix(color,vec3(.015,.134,.196),smoothstep(.41,1.,depth));
+  // Blue water over deep stone, tea-coloured edges over the sedge beds.
+  color=mix(color,vec3(.014,.109,.197),basin.x*depth);
+  color=mix(color,mix(vec3(.164,.213,.087),vec3(.047,.117,.089),depth),basin.y);
   color*=.83+.34*streak+.41*shift;
   color=mix(color,vec3(.079,.147,.166),overcast*.26+runoff*.12);
   float sky=smoothstep(.37,.76,wave*.38+wash*.42+reverseWave*.2);
+  float openWater=smoothstep(.35,6.5,f.y+shift*.95);
+  sky*=1.+basin.x*(.76*openWater-.22)-.43*basin.y;
   color+=skyColor*sky*(.77+.23*depth);
   float facet=mix(reverseWave,wave,.56+.23*lightArc.x);
   float flash=smoothstep(.62+.038*lightArc.y,.755,facet)*(1.-.83*overcast);
@@ -111,10 +148,11 @@ const fragment=/* glsl */`
   float ripple=smoothstep(.62,1.,sin(curl*25.-discharge*3.9))*eddy*smoothstep(.21,.59,wave);
   float rim=1.-smoothstep(.005,.084,min(f.x,curl)+.16*shift);
   float foam=ripple+eddy*.19+rim*smoothstep(.33,.73,wave)*.66;
-  float shoal=1.-smoothstep(.13,1.37,abs(p.y-ford-1.17+shift*.96));
+  float shoal=1.-smoothstep(.13,1.37,abs(bar-1.17+shift*.96));
   float spray=smoothstep(.46,.72,wash*.45+wave*.34+streak*.21);
   foam+=shoal*(.05+1.09*runoff)*spray;
   foam+=smoothstep(.64,.75,streak)*smoothstep(.48,.71,wash)*(.26+.68*runoff);
+  foam*=1.-slack*.71;
   float wake=length((p-steps)*vec2(1.,.88));
   foam+=wading*(1.-smoothstep(.13,.62,wake))*(.32+.28*sin(27.*wake-8.*seconds));
   if(rainfall>.01)foam=max(foam,.73*rainRings(p));
@@ -125,14 +163,15 @@ const fragment=/* glsl */`
     // Leave the fast channel at the crossing open even in a cold winter.
     float inshore=max(0.,f.y)/max(.1,abs(f.w)+f.y);
     float grainIce=brush(p*.27);
-    float shallows=1.-smoothstep(1.37,3.12,abs(p.y-ford));
-    float boundary=clamp(.09+inshore*1.08+(.5-grainIce)*.33+shallows*.96,.05,1.1);
+    float shallows=1.-smoothstep(1.37,3.12,abs(bar));
+    float boundary=clamp(.09+inshore*(1.08-.31*slack)+(.5-grainIce)*.33+shallows*.96,.05,1.1);
     float ice=smoothstep(boundary,boundary+.07,freeze);
     vec3 crust=mix(vec3(.132,.332,.385),vec3(.5,.689,.721),grainIce);
     crust+=.13*(1.-smoothstep(.003,.015,abs(grainIce-.53)));
     crust=mix(crust,vec3(.784,.853,.911),smoothstep(.28,.82,snowpack+.3-grainIce));
     color=mix(color,crust,ice);
     flash*=1.-ice;
+    sky*=1.-ice;
     alpha=mix(alpha,.995,ice);
   }
   diffuseColor=vec4(color,alpha);
@@ -140,28 +179,32 @@ const fragment=/* glsl */`
 `
 
 const channel=waterGLSL+/* glsl */`
-  uniform float surfaceY,ford,wading;
+  uniform float surfaceY,ford,narrows,wading;
   uniform vec2 steps;
+  varying vec2 basin;
 `
 
 // Store the shore and wake fields on a fixed strip. Water level, opacity,
 // exposed stone crowns and stream speed then change without rebuilding meshes.
 function reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
-  for(let a=-65;a<55;a+=12){
-    const nearby=obstacles.filter(o=>o.z>=a-2.5&&o.z<=a+14.5)
-    const crowns:number[]=[]
+  for(let a=-161;a<150;a+=12){
+    const nearby=obstacles.filter(o=>o.z>=a-6&&o.z<=a+18)
+    const shore:number[]=[]
     const geometry=waterGrid(48,64,(u,v)=>{
-      const z=a+12*v,lateral=(u*2-1)*(halfWidth(z)+.45),x=riverX(z)+lateral
+      // Concentrate vertices near the two banks as the lake widens. Leave
+      // the same number on each row to avoid cracks at the ends of tiles.
+      const z=a+12*v,w=halfWidth(z)+.45,q=u*2-1
+      const lateral=q*w+q*(1-q*q)*max(0,w-6.5)*.5,x=riverX(z)+lateral
       let wake=1.5,top=1
       for(const o of nearby){
         const dx=(x-o.x)/o.rx,dz=(z-o.z)/o.rz
         const dist=(hypot(dx,dz*(dz>0?.61:1))-.71)*min(o.rx,o.rz)
         if(dist<wake){wake=dist;top=o.top}
       }
-      crowns.push(top)
+      shore.push(top,lake(z),flats(z))
       return [x,0,z,ground(x,z),-bank(x,z),wake,lateral]
     })
-    geometry.setAttribute('summit',new T.Float32BufferAttribute(crowns,1))
+    geometry.setAttribute('shore',new T.Float32BufferAttribute(shore,3))
     const sheet=new T.Mesh(geometry,material)
     sheet.receiveShadow=true
     sheet.renderOrder=-3
@@ -170,8 +213,9 @@ function reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
 }
 
 export function crossingWater(scene:T.Scene){
-  const obstacles:Obstacle[]=[]
-  gauges(scene,obstacles)
+  const obstacles:Obstacle[]=[{...lodge,rx:2.81,rz:3.19,top:2.1}]
+  gauges(scene,obstacles,fordZ)
+  gauges(scene,obstacles,narrowsZ)
   const stone=shoals(scene,obstacles)
   const road=bridge(span,2.47)
   road.position.set(0,deck,bridgeZ)
@@ -183,7 +227,7 @@ export function crossingWater(scene:T.Scene){
       obstacles.push({x,z:bridgeZ+side*1.16,top:deck,rx:.12,rz:.12})
   }
   const u={
-    grain:{value:brushField()},seconds:{value:0},twilight:{value:0},ford:{value:fordZ},
+    grain:{value:brushField()},seconds:{value:0},twilight:{value:0},ford:{value:fordZ},narrows:{value:narrowsZ},
     surfaceY:{value:0},runoff:{value:0},freeze:{value:0},snowpack:{value:0},rainfall:{value:0},
     discharge:{value:0},roughnessWind:{value:0},overcast:{value:0},wading:{value:0},
     steps:{value:new T.Vector2()},windDrift:{value:new T.Vector2()},lightArc:{value:new T.Vector2()},
@@ -193,7 +237,7 @@ export function crossingWater(scene:T.Scene){
   material.customProgramCacheKey=()=>'high-water'
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u)
-    s.vertexShader=channel+'attribute vec4 field; attribute float summit;\n'+s.vertexShader.replace('#include <begin_vertex>',vertex)
+    s.vertexShader=channel+'attribute vec4 field; attribute vec3 shore;\n'+s.vertexShader.replace('#include <begin_vertex>',vertex)
     s.fragmentShader=channel+s.fragmentShader.replace('#include <color_fragment>',fragment)
   }
   reaches(scene,obstacles,material)
