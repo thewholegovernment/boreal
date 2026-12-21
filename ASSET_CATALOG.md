@@ -111,3 +111,7 @@ The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [ic
 ## Game and sign
 
 [beasts.ts](src/survival/beasts.ts) builds the living buck, doe and snowshoe hare. Each uses weighted sections, independently posed ears, a distance-driven gait and a seasonal coat. [signs.ts](src/survival/signs.ts) adds cloven hoofprints, four-print bounds and the handoff to the existing animal study, with an antler rack for bucks and a pale winter hare. [huntMotion.ts](src/survival/huntMotion.ts) adapts the original flintlock, ramrod, firing effects and hunting knife. The journal includes hand-drawn studies of the gun, powder and ball, deer hide, hare pelt and both stages of hare meat.
+
+## The trapline
+
+[lineMotion.ts](src/survival/lineMotion.ts) adapts the studio's cord, brush, wooden case, hinged lid, berries and hare. [lineArt.ts](src/survival/lineArt.ts) pools the deployed gear and hands it to the actor during work. [hideArt.ts](src/survival/hideArt.ts) builds the lashed frame, drying skins and collar. [hideMotion.ts](src/survival/hideMotion.ts) supplies the working beam, scraper, smudge pot and sewing motions. The [journal](src/ui/trapbook.ts) uses original ink plates from [items.ts](src/ui/items.ts).

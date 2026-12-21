@@ -104,3 +104,7 @@ Look for a dark roll under the surface and a pair of broken rings. Leave gaps be
 ## Following sign
 
 Keep the animal's silhouette against natural breaks in the forest. A head lift, a flash of white tail and the longer spacing of prints should tell the story of a disturbance. Let weather soften sign. Leave the trees and their occlusion rules alone. Show the wind while stalking, and use the direction of the print briefly after inspection. Reserve amber for the settled sight picture. [See the autumn and winter captures](docs/hunting).
+
+## Checking the line
+
+Use the paired prints and a landmark as clues to a run. Tie a short, faded red cloth to the deployed gear. Keep it small enough to reward remembering the site. Show a catch only on returning. At the cabin, turn the frame so that the woodsman's hands and the changing skin read together. A light fur edge above the collar should distinguish the lined coat. [Review the field and satchel views](docs/trapping).

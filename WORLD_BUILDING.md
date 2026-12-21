@@ -59,3 +59,7 @@ Place a stable ID, region, stance and yaw in [fishingBanks.ts](src/survival/fish
 ## Wildlife ranges
 
 Add a stable ID, species, region, antler flag and an ordered list of world XZ positions in [ranges.ts](src/survival/ranges.ts). Check every segment at both river extremes with the player's collision query. Leave a clear approach near the first trail and a lateral sightline from a stalking distance of six to eight metres. Inspect it at walking scale and at phone width. Give startled animals room to break away from the path. The first whitetail leaves the south path near the fir below the berries. The falls hare leads along the bank. See [the field guide](docs/hunting).
+
+## Hare runs and the cabin frame
+
+Each [run](src/survival/runs.ts) uses its snowshoe hare's range ID. Place the stance on open ground with the trap 0.62 m forward, close to the print trail. Check on foot at low and high water. Give the traveller a memorable landmark in the journal entry. A run has no permanent marker. Keep loose equipment passable. The hide frame has five small collision circles across its rails. Check the cabin entrance, mushrooms, hand contact and a clear view of the stretched skin from the regular camera after moving it.

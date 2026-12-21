@@ -4,6 +4,10 @@
 
 ![A lit hearth, the chopping wood stored for later and a bed beneath the windows](interior.jpg)
 
+## Preparing for the cold
+
+Look under **Materials** in the cabin chest for cord snares and a box trap. The first hare run is upstream on this bank, near a stump below the falls. The [trapline guide](../trapping) shows how to turn a hare pelt and a deer hide into a lining for winter.
+
 ## Hoofprints in the meadow
 
 The cabin chest holds the long gun and twelve shots. Follow [the hunting guide](../hunting) to read tracks, watch the wind and return with game. You can also observe animals without the gun.

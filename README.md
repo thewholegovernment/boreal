@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,14 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## Checking the trapline
+
+In the cabin chest choose **Materials → Cord snare → Take kit**. Stay on the cabin side of the river and walk upstream to the stump below the falls. Set a snare near the paired prints. Go about your day elsewhere and come back with a knife. **Satchel → Trapline** records your last visit.
+
+The [illustrated guide](docs/trapping) shows how to work a hare pelt and a deer hide into a warm lining at the frame just left of the cabin door. **Continue** adds the kit to older journeys. Any skins you already have will work.
+
+[![A record of the first snare and the cabin hide frame](docs/trapping/trapline.jpg)](docs/trapping)
 
 ## Reading tracks
 
@@ -110,6 +118,8 @@ node tests/fishing.mjs
 node tests/wildlife.mjs
 node tests/hunt-motion.mjs
 node tests/hunting.mjs
+node tests/trapline.mjs
+node tests/trapping.mjs
 node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs

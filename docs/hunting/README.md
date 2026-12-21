@@ -45,13 +45,13 @@ In winter a snowshoe hare can be harder to spot than its trail. Look below the f
 
 ![A snowshoe hare in its winter coat below the falls](hare-aim.jpg)
 
-Store hides and pelts in the chest or a field cache. Tanning and ammunition making are future work. The twelve shots are finite. Dressed game currently keeps as long as the existing venison. Fish retain their separate spoilage clocks.
+Store hides and pelts in the chest or a field cache. Use the [frame beside the cabin](../trapping) to soften and smoke them, then sew a warm lining. A snare and the long gun draw from the same hare population. The twelve shots are finite. Dressed game currently keeps as long as the existing venison. Fish retain their separate spoilage clocks.
 
 ![Venison and a deer hide in the satchel](hide.jpg)
 
 ## Inspection
 
-**Pause → Developer → Survival simulation** includes a Track destination for each range. Travel goes to the usual trail. The animal may be elsewhere. **Restore all harvested resources** resets wildlife along with timber, forage and trout. Add **Powder & ball** for extended testing. Developer changes affect the current save.
+**Pause → Developer → Survival simulation** includes a Track destination for each range. Travel goes to the usual trail. The animal may be elsewhere. **Restore resources & return traps** resets wildlife along with timber, forage and trout. Add **Powder & ball** for extended testing. Developer changes affect the current save.
 
 The images above are gameplay captures in Chromium 156 on Linux, ANGLE SwiftShader, Balanced at 844 × 390 and DPR 1. Some captures use the in-game zoom. The two seasons were staged separately. At this size the meadow sight picture above took 92 renderer calls and the firing frame 126, including the muzzle and smoke effects. These counts measure scene complexity. Physical phone performance remains unmeasured.
 
