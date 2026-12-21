@@ -189,7 +189,11 @@ try{
   assert(Math.abs((await tick(15)).yaw)>.4)
   await tap('#interact')
   assert.equal((await tick()).screen,'action','Touch release must leave the picker open')
+  await page.locator('#verbs').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   await tap('[data-action=bed]')
+  // The scrollable action list uses a browser click after touch release.
+  // Let that click close the picker before advancing the frozen game clock.
+  await page.locator('#verbs').waitFor({state:'detached',timeout:5000})
   const bed=await tick(60)
   assert.equal(bed.screen,'sleep')
   await tap('[aria-label="One hour less"]')

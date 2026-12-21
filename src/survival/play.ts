@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {floor} from '../land'
 import {navigation} from '../travel'
+import {prepare} from '../crossing/build'
 import {crossingScene,homeTrail,arrival,camp} from '../crossing/scene'
 import {floor as riverFloor,fordZ,narrowsZ,fordDistance,underRoof} from '../crossing/land'
 import {trailSign} from '../crossing/sign'
@@ -56,8 +57,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   const land=navigation(w.circles,w.stones,w.lodge.obstacles)
   const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records,undefined,floor,env,{day,region:'home'})
   trailSign(scene,23,floor(23,-2.1),-2.1)
-  let remote:ReturnType<typeof crossingScene>|undefined
-  function crossing(){return remote??=crossingScene(day,w)}
+  const upriver=prepare(crossingScene(day,w))
+  const crossing=upriver.finish
   function surface(){return day.inside?flat:day.away?riverFloor:floor}
   const homeBanks=fishingSites('home'),riverBanks=fishingSites('crossing')
   const ripples=rises([...homeBanks,...riverBanks])
@@ -405,6 +406,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const tooLow=needsFire(current)&&!canCook(day.fire)
       if(actual+.0001<cost||tooLow||body.cause||travel&&!riskHome&&body.danger){
         cancel(true);message(tooLow?'The fire is too low':body.danger||'Interrupted')
+      }else if(travel&&next<1&&!day.away){
+        upriver.advance(next)
       }else if(travel&&next===1){
         if(day.away)relocate(false,homeTrail,-pi/2)
         else relocate(false,arrival,arrival.yaw,'crossing')

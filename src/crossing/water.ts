@@ -186,8 +186,9 @@ const channel=waterGLSL+/* glsl */`
 
 // Store the shore and wake fields on a fixed strip. Water level, opacity,
 // exposed stone crowns and stream speed then change without rebuilding meshes.
-function reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
+function* reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
   for(let a=-161;a<150;a+=12){
+    yield .28+.72*(a+161)/312
     const nearby=obstacles.filter(o=>o.z>=a-6&&o.z<=a+18)
     const shore:number[]=[]
     const geometry=waterGrid(48,64,(u,v)=>{
@@ -212,11 +213,12 @@ function reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
   }
 }
 
-export function crossingWater(scene:T.Scene){
+export function* crossingWater(scene:T.Scene){
   const obstacles:Obstacle[]=[{...lodge,rx:2.81,rz:3.19,top:2.1}]
   gauges(scene,obstacles,fordZ)
   gauges(scene,obstacles,narrowsZ)
   const stone=shoals(scene,obstacles)
+  yield .18
   const road=bridge(span,2.47)
   road.position.set(0,deck,bridgeZ)
   scene.add(road)
@@ -240,7 +242,7 @@ export function crossingWater(scene:T.Scene){
     s.vertexShader=channel+'attribute vec4 field; attribute vec3 shore;\n'+s.vertexShader.replace('#include <begin_vertex>',vertex)
     s.fragmentShader=channel+s.fragmentShader.replace('#include <color_fragment>',fragment)
   }
-  reaches(scene,obstacles,material)
+  yield* reaches(scene,obstacles,material)
   let last=0,wake=0
   return (t:number,e:Environment,level:number,player:T.Vector3)=>{
     const dt=max(0,min(.25,t-last))

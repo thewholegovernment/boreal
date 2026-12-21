@@ -7,6 +7,7 @@ import {resources} from '../survival/resources'
 import type {Site} from '../survival/sites'
 import type {Day} from '../survival/day'
 import {crossingProps} from './props'
+import {stage} from './build'
 import {crossingForest} from './forest'
 import {crossingWater} from './water'
 import {extent,bridgeZ,fordZ,fordDistance,narrowsZ,logZ,onLogs,riverX,halfWidth,bank,floor,patches,snags,span,floodsAt,waterY,underRoof} from './land'
@@ -24,11 +25,13 @@ const fixtures:Site[]=[
 const onBridge=(x:number,z:number)=>onLogs(x,z)||Math.abs(z-bridgeZ)<1&&Math.abs(x)<=span/2
 const inFord=(x:number,z:number)=>fordDistance(z)<=1.16&&Math.abs(x)<4.16
 
-export function crossingScene(day:Day,w:ReturnType<typeof world>){
+export function* crossingScene(day:Day,w:ReturnType<typeof world>){
   const scene=new T.Scene()
-  const forest=crossingForest(scene)
-  const river=crossingWater(scene)
+  const forest=yield* stage(0,.865,crossingForest(scene))
+  const river=yield* stage(.865,.95,crossingWater(scene))
+  yield .95
   const props=crossingProps(scene)
+  yield .98
   const reveal=cutaway(props.cutaway)
   const sky=air(scene)
   const rain=weather(scene,{floor,bank,onBridge})

@@ -1,4 +1,4 @@
-import type {Scene} from 'three'
+import type {Scene,Material,Mesh} from 'three'
 import type {Tree} from '../trees'
 import type {Circle} from '../region'
 import {Brush,nurseLog,timber,undergrowth} from '../flora'
@@ -41,8 +41,9 @@ function deadfall(b:Brush,circles:Circle[]){
   }
 }
 
-export function riverBrush(scene:Scene,trees:Tree[],circles:Circle[],shade:Shade){
-  return undergrowth(scene,trees,(mat,depth,detail)=>{
+export function* riverBrush(scene:Scene,trees:Tree[],circles:Circle[],shade:Shade){
+  let tiles:Generator<number,void>
+  const update=undergrowth(scene,trees,(mat,depth,detail)=>{
     const trunks=new Brush(84951,shade,ground)
     deadfall(trunks,circles)
     trunks.mesh(scene,mat,depth)
@@ -77,7 +78,14 @@ export function riverBrush(scene:Scene,trees:Tree[],circles:Circle[],shade:Shade
       }
       edge.mesh(scene,mat)
     }
+    tiles=paint(mat,detail)
+  })
+  yield* tiles!
+  return update
+
+  function* paint(mat:Material,detail:Mesh[]){
     for(let tx=-8;tx<8;tx++)for(let tz=-8;tz<8;tz++){
+      yield ((tx+8)*16+tz+8)/256
       const centre=abs(tx+.5)<3&&abs(tz+.5)<3
       const marsh=abs(tx+.5)<2.5&&tz>=2&&tz<=4
       const seed=25846+tx*431+tz*8821
@@ -146,5 +154,5 @@ export function riverBrush(scene:Scene,trees:Tree[],circles:Circle[],shade:Shade
       const fine=f.mesh(scene,mat)
       if(fine)detail.push(fine)
     }
-  })
+  }
 }

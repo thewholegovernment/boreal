@@ -7,7 +7,7 @@ import {bank,ground,trail,oldTrail,postRoad,meadow,flats,burn,crest} from './lan
 
 // One compact pigment field for the whole valley. Finer tread, gravel and duff
 // sit above slowly varying patches of shade and river deposits.
-export function crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
+export function* crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
   const seed=rng(16028),n=1536,span=280,half=span/2,scale=n/span
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
@@ -28,6 +28,7 @@ export function crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
     }
   }
   for(let j=0;j<=grid;j++)for(let i=0;i<=grid;i++){
+    if(!i&&j%16===0)yield .14*j/grid
     const x=i*step-half,z=j*step-half,k=i+j*stride
     shore[k]=bank(x,z)
     height[k]=ground(x,z)
@@ -60,6 +61,7 @@ export function crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
     return (field[k]*(1-u)+field[k+1]*u)*(1-v)+(field[k+stride]*(1-u)+field[k+stride+1]*u)*v
   }
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    if(!i&&j%32===0)yield .14+.34*j/n
     const x=i/scale-half,z=j/scale-half,k=(i>>2)+(j>>2)*stride
     const u=(i%4)/4,v=(j%4)/4
     const grit=noise(x*5.4,z*5.4),clump=noise(x*1.43,z*1.26),mass=noise(x*.34,z*.31)
@@ -91,6 +93,7 @@ export function crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
   ctx.scale(scale,scale);ctx.translate(half,half)
   // Rills of small stones pick out the high water line and the two trails.
   for(let i=0;i<19200;i++){
+    if(i%1200===0)yield .48+.11*i/19200
     const x=i<4900?seed()*84-42:seed()*210-105,z=i<4900?seed()*58-34:seed()*210-105
     const bankEdge=bank(x,z)
     if(bankEdge< -1.35||bankEdge>1.2&&trail(x,z)>1.07)continue
@@ -133,21 +136,25 @@ export function crossingEarth(scene:T.Scene,trees:Tree[],stones:Rock[]){
   for(const s of [-1,1])contact(4.1*s,79,1.4,1.65)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  yield .61
   const {mat,update}=groundMaterial(map,cover,grid,span,seed)
-  sculpt(scene,mat,span)
+  yield* sculpt(scene,mat,span)
   return {contact,update}
 }
 
 // A one-sample apron around the field lets adjoining tiles use exactly the
 // same surface normals. Even the low firelight can graze across these seams.
-function sculpt(scene:T.Scene,mat:T.Material,span:number){
+function* sculpt(scene:T.Scene,mat:T.Material,span:number){
   const divisions=24,spacing=10/divisions,rows=span/10,cols=span/10
   const width=cols*divisions+3,depth=rows*divisions+3
   const field=new Float32Array(width*depth)
-  for(let v=0;v<depth;v++)for(let u=0;u<width;u++)
-    field[u+v*width]=ground((u-1)*spacing-span/2,(v-1)*spacing-span/2)
+  for(let v=0;v<depth;v++){
+    if(v%24===0)yield .69+.22*v/depth
+    for(let u=0;u<width;u++)field[u+v*width]=ground((u-1)*spacing-span/2,(v-1)*spacing-span/2)
+  }
   const tile=new T.PlaneGeometry(10,10,divisions,divisions)
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+    if(!j)yield .91+.09*i/cols
     const g=new T.BufferGeometry().setIndex(tile.index)
     const p=tile.attributes.position.clone(),uv=tile.attributes.uv.clone(),normal=tile.attributes.normal.clone()
     for(let k=0;k<p.count;k++){

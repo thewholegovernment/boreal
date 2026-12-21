@@ -16,7 +16,7 @@ type View=[number,number,number]
 
 // Lay out layers in order. The previous map's out-of-bounds backdrop
 // gives way to playable ground, leaving the old portage seeds intact.
-export function valley(trees:Tree[],stones:Rock[],circles:Circle[]){
+export function* valley(trees:Tree[],stones:Rock[],circles:Circle[]){
   const keep=(x:number,z:number,r:number)=>core(x,z)<1&&trail(x,z)>r+.84
   for(const group of [trees,stones]){
     for(let i=group.length-1;i>=0;i--){
@@ -98,6 +98,7 @@ export function valley(trees:Tree[],stones:Rock[],circles:Circle[]){
 
   const rand=rng(352875)
   for(let i=0;i<15600;i++){
+    if(i%520===0)yield .12+.81*i/15600
     const x=rand()*235-117.5,z=rand()*235-117.5
     if(core(x,z)<1.1||bank(x,z)<.71||!clear(x,z,.48))continue
     const scar=burn(x,z),ridge=crest(x,z),glade=meadow(x,z)
@@ -117,5 +118,6 @@ export function valley(trees:Tree[],stones:Rock[],circles:Circle[]){
     trees.push({x,z,height,kind,y:ground(x,z)-.085,seed:Math.floor(rand()*1e6)})
     circles.push({x,z,r:height*(kind==='pine'?.021:.017)})
   }
+  yield .93
   openViews(trees,ground,views)
 }

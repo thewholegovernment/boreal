@@ -4,13 +4,14 @@ import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+    export {prepare,stage} from './src/crossing/build'
     export {Day} from './src/survival/day'
     export {assessJourney} from './src/survival/journey'
     export {ignite,refuel} from './src/survival/sim'
     export {floodsAt} from './src/crossing/land'`},
   platform:'node',format:'esm',bundle:true,write:false
 })
-const {Day,assessJourney,ignite,refuel,floodsAt}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+const {prepare,stage,Day,assessJourney,ignite,refuel,floodsAt}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const near=(a,b,tolerance=1e-7)=>assert(Math.abs(a-b)<tolerance,a+' differs from '+b)
 function setup(region='crossing',weather='downpour'){
   const day=new Day()
@@ -220,4 +221,27 @@ function bivouac(x,z,step){
   near(high.body.warmth,bivouac(46,-12,1).body.warmth)
   console.log('90 min resting, initial wetness 34%, ambient 2 C',
     [high,fork,low].map(d=>({wind:d.air.windSpeed.toFixed(1),warmth:d.body.warmth.toFixed(1)})))
+}
+
+// Prebuilding scenery is a one-time operation independent of gameplay.
+// A cancelled trip must neither start the work over nor expose a partial scene.
+{
+  let count=0
+  function* build(){
+    for(let i=0;i<8;i++){yield i/8;count++}
+    return {complete:true}
+  }
+  const scene=prepare(stage(.25,.75,build()))
+  scene.advance(.1)
+  assert.equal(count,0)
+  scene.advance(.5)
+  assert.equal(count,4)
+  scene.advance(.2)
+  assert.equal(count,4)
+  const ready=scene.finish()
+  assert(ready.complete)
+  assert.equal(count,8)
+  scene.advance(1)
+  assert.equal(scene.finish(),ready)
+  assert.deepEqual(prepare(build()).finish(),ready)
 }

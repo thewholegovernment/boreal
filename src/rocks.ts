@@ -259,6 +259,14 @@ function shape(rock:Rock, batch:Batch) {
 
 /** Rock bodies share a single material. Split batches preserve frustum culling. */
 export function rocks(scene:THREE.Object3D,placements:Rock[]) {
+  const build=rockGroups(scene,placements)
+  for(;;){
+    const step=build.next()
+    if(step.done)return step.value
+  }
+}
+
+export function* rockGroups(scene:THREE.Object3D,placements:Rock[]) {
   const {material,update} = stone()
   const batches = new Map<string,Rock[]>()
   for (const p of placements) {
@@ -266,7 +274,9 @@ export function rocks(scene:THREE.Object3D,placements:Rock[]) {
     if (!batches.has(key)) batches.set(key,[])
     batches.get(key)!.push(p)
   }
+  let done=0
   for (const group of batches.values()) {
+    yield done++/batches.size
     const batch:Batch = {positions:[],normals:[],colors:[],weather:[]}
     for (const p of group) shape(p,batch)
     const geometry = new THREE.BufferGeometry()
