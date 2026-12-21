@@ -2,7 +2,7 @@ import {weatherNames} from '../climate'
 import type {Day} from '../survival/day'
 import type {Play} from '../survival/play'
 import type {Journal} from '../survival/save'
-import {food,items,type Item,type Food,type Category} from '../survival/supplies'
+import {food,items,isFish,fishLife,type Item,type Food,type Category} from '../survival/supplies'
 import {illustration} from './items'
 import {portrait} from './portrait'
 import {icon} from './icons'
@@ -14,6 +14,12 @@ const categories:Record<Filter,string>={All:'satchel',Tools:'tools',Food:'food',
 const keys=Object.keys(items) as Item[]
 const kg=(n:number)=>Number(n.toFixed(2))+' kg'
 const pct=(n:number)=>Math.round(n)+'%'
+function shelfLife(minutes:number){
+  if(minutes<60)return minutes+'m'
+  const hours=Math.floor(minutes/60),days=Math.floor(hours/24)
+  if(days)return days+'d'+(hours%24?' '+hours%24+'h':'')
+  return hours+'h'+(minutes%60?' '+minutes%60+'m':'')
+}
 
 // A small tile of flecks and loose fibres. Generate it once, outside the frame loop.
 let texture=''
@@ -121,6 +127,13 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     const action=(id:string,name:string)=>'<button class="bk-ink" data-do="'+id+'">'+name+'</button>'
     const facts=[kind,kg(s.amount(item)*n)]
     let actions='',description=def.description
+    let caption='<div class="bk-plate"><span>'+def.category+'</span></div>'
+    if(n&&isFish(item)){
+      const left=s.remaining(stacks[source],item,day.body.minutes)
+      const warning=left<=Math.min(1440,fishLife[item]/4)
+      const label=left?(n>1?'First spoils in ':'Spoils in ')+shelfLife(left):'Spoiled'
+      caption='<div class="bk-life'+(warning?' bk-low':'')+'">'+icon('clock')+label+'</div>'
+    }
     if(item==='canteen')facts.push(day.water?day.water+'/3 '+(day.boiled?'boiled':'untreated'):'Empty')
     if(storage){
       const verb=source==='pack'?'Store':'Take'
@@ -145,13 +158,14 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       }
       if(equippable)actions+=action('equip',on?'Unequip':'Equip')
       if(item==='canteen'&&day.water)actions+=action('drink','Drink')
+      if(item==='trout')actions+=action('clean','Clean trout')
       if(item in food){
         actions+=action('eat','Eat')
         const meal=food[item as Food]
         facts.push('−'+meal.nutrition+' hunger')
       }
     }
-    return '<div class="bk-plate"><span>'+def.category+'</span></div>'+
+    return caption+
       '<div class="bk-study">'+vignette+illustration(item)+'</div>'+
       '<h2>'+def.name+'</h2><div class="bk-facts">'+facts.join(' · ')+'</div>'+divider+
       '<p>'+description+'</p><div class="bk-actions">'+actions+'</div>'
@@ -216,6 +230,13 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     }
     if(!selected)return
     const item=selected
+    if(d.do==='clean'){
+      if(!s.pack.knife)return render('You need a hunting knife')
+      if(s.pack.log)return render('Set down the log first')
+      close()
+      play.start(play.tools.clean())
+      return
+    }
     if(d.do==='drop'||d.do==='dropAll'){
       if(item!=='log'&&item!=='wood'&&item!=='branches')return
       if(item!=='log'&&s.pack.log)return render('Set down the log first')

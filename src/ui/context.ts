@@ -6,13 +6,15 @@ import type {Hazard,JourneyWarning} from '../survival/journey'
 import type {Site} from '../survival/sites'
 import type {Play} from '../survival/play'
 import type {Day} from '../survival/day'
-import {message,$} from '../input'
+import {pool} from '../survival/fishing'
+import {message,$,mobile} from '../input'
 import './context.css'
 
-const glyph:Record<Site['kind'],string>={bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
+const glyph:Record<Site['kind'],string>={fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
-const verbs:Record<string,string>={drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
+const verbs:Record<string,string>={fish:'rod',clean:'fish',roast:'fish',smoke:'smoke',dry:'smoke',drop:'log',pack:'satchel',strike:'tent',cover:'tent',roll:'bed',sticks:'branches',hew:'axe',chest:'chest',fuel:'wood',warm:'hand',boil:'pot',cook:'food',sit:'bench',out:'wind',fill:'drink',rest:'fatigue'}
+const casting={idle:'To the bank',cast:'Casting',wait:'Watch the float',bite:'Set hook',haul:'Pulling in',land:'Landing trout'}
 const hazards:Record<Hazard,[string,string]>={
   warmth:['Cold','Warm up'],thirst:['Thirst','Drink water'],hunger:['Hunger','Eat'],fatigue:['Exhaustion','Rest']
 }
@@ -34,6 +36,7 @@ function trailWarning(day:Day,{risks,lethal,injury}:JourneyWarning){
 }
 
 function subject(site:Site,day:Day){
+  if(site.bank)return site.bank.name
   if(site.drop)return site.drop.item==='log'?'Log':site.drop.item==='wood'?'Firewood':'Kindling'
   if(site.camp)return site.kind==='bed'?site.camp.cover?'Canvas shelter':'Wool bedroll':'Campfire'
   if(site.id==='return')return 'Cabin woods'
@@ -44,6 +47,7 @@ function subject(site:Site,day:Day){
   return subjects[site.kind]
 }
 function detail(site:Site,day:Day){
+  if(site.bank)return pool(day,site).sign
   if(site.drop)return 'On the ground · '+site.drop.count
   if(site.camp&&site.kind==='bed')return site.camp.cover?'Under cover':'Open air'
   if(site.id==='outbound')return 'Eastern trail'
@@ -83,10 +87,13 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
   const progress=prompt.querySelector('i')!
   let next=0,last='',sites:Site[]=[],options:Choice[]=[]
   function action(){
-    if(play.active){play.cancel();return}
+    if(play.active){
+      if(!play.fishing.strike())play.cancel()
+      update();return
+    }
     scan()
     if(!sites.length)return
-    if(sites.length>1||options.length>1||sites[0].kind==='journey')choose()
+    if(sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
     else if(options[0])play.start(options[0],sites[0])
   }
   function scan(){
@@ -122,13 +129,18 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     prompt.hidden=!task
     if(!task){last='';return}
     const several=!active&&(options.length>1||sites.length>1)
-    const title=active?(sleep?'Sleeping':active.name.split(' · ')[0]):several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
-    const reason=several||site?.kind==='journey'?undefined:task.reason
-    const sub=active?'Stop':reason||(site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):'')
-    const mark=active?'stop':site?glyph[site.kind]:'hand'
+    const angling=active?.id==='fish'
+    const stage=play.fishing.stage
+    const strike=angling&&stage==='bite'
+    const title=angling?casting[stage]:active?(sleep?'Sleeping':active.name.split(' · ')[0]):site?.bank?'Fish':several?'Actions':site?.kind==='journey'?'Read trail sign':task.name
+    const reason=several||site?.bank||site?.kind==='journey'?undefined:task.reason
+    const sub=strike?'A bite!':active?'Stop':site?.bank?detail(site,day):reason||(site?[subject(site,day),detail(site,day)].filter(Boolean).join(' · '):'')
+    const mark=strike?'fish':active?'stop':site?glyph[site.kind]:'hand'
     const key=title+sub+mark
     if(key!==last){
       last=key
+      prompt.classList.toggle('angling',angling)
+      prompt.classList.toggle('bite',strike)
       prompt.classList.toggle('working',!!active)
       prompt.classList.toggle('blocked',!active&&!!reason)
       stamp.innerHTML=icon(mark);small.textContent=sub;line.textContent=title
@@ -163,7 +175,11 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
         panel.append(b)
       }
       const travel=list[0]
-      if(travel?.warning){
+      if(site.bank&&!travel?.reason){
+        const note=document.createElement('p')
+        note.textContent='When the float dips, '+(mobile?'tap Set hook.':'press E to set the hook.')
+        panel.append(note)
+      }else if(travel?.warning){
         panel.querySelector('small')!.textContent=detail(site,day)+' · '+travel.minutes+' min'
         panel.append(trailWarning(day,travel.warning))
         // Enter and the usual trail shortcut (1) must never accept a risk.

@@ -49,6 +49,29 @@ const knife=group('rotate(-42 50 50)',
   pen('M-3 56Q11 54 27 55M21 53L36 51')+
   shape('M39 35H44L46 63 40 64 38 59 40 49Z',gold)+
   pen('M42 37L43 48M43 55V60',light,1.6)+rivet(4,51)+rivet(32,50))
+// A tapered willow switch with a fixed line, cork float and feather fly.
+const rod=
+  shape('M9 87Q56 6 89 9C63 13 41 48 16 92Z',russet)+
+  pen('M21 70Q49 23 77 12','f6c47c',1.8)+
+  pen('M29 64L41 45M43 42L47 37',bark,1.4)+
+  shape('M22 59L34 67 16 95 5 88Z',bark)+
+  shape('M21 63L30 69 16 89 9 84Z','c98545',1.4)+
+  row(5,i=>pen('M'+(11+i*2.5)+' '+(81-i*3.5)+'l9 3',bark,1.4))+
+  pen('M12 83L23 66M23 61L32 67M8 88L15 92',light,1.5)+
+  pen('M42 38L47 42M44 35L49 39M64 17L67 21M66 16L69 20M79 10L81 14M82 9L84 13',ink,2)+
+  pen('M88 10C101 21 76 27 76 47Q77 63 64 77',ink,1.9)+
+  group('rotate(12 76 45)',
+    pen('M76 32V60',ink,3.6)+
+    oval(76,45,7.7,10.8,'eee1b7')+
+    shape('M68 45C68 30 84 30 84 45Q76 49 68 45Z','b73d21',1.5)+
+    pen('M69 48Q75 52 83 48M73 53H79',bark)+
+    pen('M71 43L73 38M71 49L73 51','fff1ce',2))+
+  pen('M63 77C44 90 67 97 67 83L69 86',iron,2.5)+
+  shape('M62 76Q57 76 47 64Q63 65 62 76Z',gold,1.5)+
+  shape('M60 77Q48 79 43 71L54 72Z',russet,1.5)+
+  pen('M59 74L51 68M58 76L48 74',light,1.5)+
+  pen('M54 82L46 86M55 83L49 89M60 79L61 69M63 76L69 79',ink,1.7)+
+  pen('M56 81L65 76',ink,5.9)+pen('M56 81L64 76','c14523',3.4)
 const steel=group('rotate(-26 50 44)',
   shape('M8 39Q8 18 27 18H73Q92 18 92 39V56H8ZM19 44H81Q85 24 70 24H30Q15 24 19 44Z',iron)+
   pen('M11 36Q13 20 30 20H72Q85 20 88 32M12 46H89','aab2a5',1.8)+
@@ -263,7 +286,69 @@ const cooked=group('rotate(-22 50 50)',
   wash('M15 56Q19 39 36 43L44 51 43 62 33 69 24 65 19 66Z','b85b3d')+
   pen('M22 51L33 48M19 56L38 51M23 59L30 56M28 62L40 59M22 45L18 48','f8b478',1.8))
 
-const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,
+// Brook trout. Keep the tail and the swept back recognizable as the catch
+// is opened out, roasted on a willow spit or tied for the smoke rack.
+function tail(color:string,rays:string){
+  return shape('M75 46Q85 44 98 32L95 47 99 59Q87 53 76 53Z',color)+
+    pen('M80 47L95 37M81 49L93 44M81 50L94 53',rays,1.5)
+}
+const trout=group('rotate(-34 50 50)',
+  shape('M33 36Q42 25 52 22L58 28 58 38ZM64 43Q72 34 75 37L74 45Z','6c7758')+
+  pen('M40 33L51 25M46 33L54 27M52 33L56 30','d9c37e',1.6)+
+  shape('M46 63L65 72 60 59M59 60L77 63 72 54','bd542e')+
+  pen('M48 65L62 70M62 60L75 62','f4eacf',1.9)+tail('7f7250','e5aa60')+
+  shape('M3 55Q19 32 39 33C59 32 66 44 82 44L81 53C66 53 55 69 31 67Q11 66 4 60L8 57Z','94a067')+
+  wash('M10 49Q29 27 57 38L81 46Q60 45 43 43Q23 43 13 54Z','3d5d4f')+
+  wash('M12 58Q25 50 44 50L78 50Q68 53 56 59Q35 69 12 58Z','d88b4a')+
+  wash('M6 60Q28 65 52 57L74 52Q50 66 36 66Q14 66 6 60Z','f5dd9c')+
+  pen('M22 41Q34 37 40 38L48 36M42 40L49 39 55 41M57 41L64 43M68 44L73 46','cfbe77',1.3)+
+  pen('M37 47L45 46M51 46L65 48M43 62L53 59M65 53L76 51','f9e6a6',1.5)+
+  [[31,45],[42,52],[47,43],[53,51],[60,45],[68,50]].map(([x,y])=>
+    oval(x,y,2.4,2.2,'c7d7ab',0)+oval(x,y,1.45,1.45,'b4321a',0)).join('')+
+  pen('M28 50h1M35 55h1M39 42h1M48 49h1M56 46h1M60 52h1M72 48h1',ink,1.7)+
+  shape('M23 58Q30 54 45 67Q31 68 23 58Z','c4542c',1.35)+
+  pen('M25 59Q34 65 41 66','fff3c0',1.6)+
+  pen('M6 57L13 56 18 53M22 43Q30 53 20 59M22 56L19 58',ink,1.45)+
+  pen('M7 53L12 48M21 44Q26 49 23 53M9 60L17 58','ffe4ae',1.4)+
+  oval(16,49,4.5,4.4,gold)+oval(16,49,2.9,3,ink,0)+oval(15,48,1,1,edge,0))
+const dressed=group('rotate(-27 50 50)',
+  tail('526d59','dea465')+
+  shape('M9 30Q42 7 81 45L80 53C62 76 26 85 8 67L15 50Z','456557')+
+  pen('M14 31Q33 21 60 34M18 73Q38 80 68 62','c0c27d',2)+
+  shape('M11 32Q42 14 80 46L78 52Q39 84 10 66L15 50Z','f9d691',1.5)+
+  wash('M14 33Q39 18 75 45L17 48ZM17 51L75 52Q37 77 13 65Z','df7050')+
+  pen('M17 49L78 48M17 51L76 50','a94129',1.7)+
+  pen('M20 32L27 46M30 30L39 46M43 31L52 46M56 35L66 45M24 53L17 65M36 53L27 68M49 53L39 67M62 53L52 63','ffcca1',2.1)+
+  pen('M18 36L22 44M30 38L35 45M43 38L48 45M31 54L25 64M44 54L38 62','b85436',1.2)+
+  pen('M14 33Q23 28 34 28M12 67L21 70M56 62L67 58',edge,1.8))
+const roastTrout=group('rotate(-31 50 50)',
+  shape('M-7 49L93 48 108 44 109 48 94 52 -7 54Z',bark)+
+  pen('M-5 51L7 50M96 49L106 46',gold,1.6)+tail('9a471f','de934a')+
+  shape('M8 39C29 24 48 29 79 44L80 54Q42 77 10 64L13 56 8 54 10 49Z','843717')+
+  wash('M10 41Q34 21 77 45L70 47 80 51Q41 66 11 54L14 50Z','cc6528')+
+  wash('M13 39Q36 23 73 45L49 42 33 48 26 44 14 51Z','eda740')+
+  pen('M16 38Q31 31 42 34M14 57L23 58M47 37L62 41M70 51L77 49',light,1.8)+
+  pen('M24 37L34 55M37 35L47 54M51 38L60 52','662b17',4.6)+
+  pen('M24 39L31 52M37 37L44 51M51 40L57 50','ffdf90',2.3)+
+  pen('M17 62L31 65M43 62L51 59M56 59L65 55M15 45L17 43M20 48L22 46',ink,1.8))+
+  pen('M29 36C18 28 33 23 23 15M41 31Q36 26 41 21M18 44Q10 37 17 32','865330',2.2)
+function cured(x:number,y:number,a:number){
+  return group('translate('+x+' '+y+') rotate('+a+') scale(.86 .84) translate(0 -50)',
+    tail('71351e','c07939')+
+    shape('M6 40Q35 25 78 45L80 53Q36 76 6 63L2 52Z','71301d')+
+    wash('M7 41Q37 28 77 47L69 53 46 53 15 58 4 52Z','b9501c')+
+    wash('M11 40Q38 30 70 45L35 43 22 47 8 48Z','df8531')+
+    pen('M10 43L21 39 36 38M43 40L63 44M66 50L76 48M7 50L20 47','f6bd69',1.9)+
+    pen('M19 58L47 53M25 62L43 59M20 53L46 47M47 55L64 51M68 55L78 51M8 60L14 61',ink,1.45)+
+    pen('M12 56L34 51M51 46L58 46M23 58L31 56M18 62L26 64','dc8c46',1.45))
+}
+const smoked=group('rotate(-24 50 50)',
+  cured(8,38,4)+cured(4,67,-5)+
+  pen('M72 34C110 4 89 55 69 61M68 32L68 68M73 34L72 66M61 47L80 53M63 55L76 46',ink,5)+
+  pen('M72 34C110 4 89 55 69 61M68 32L68 68M73 34L72 66M61 47L80 53M63 55L76 46','eab457',2.6)+
+  pen('M68 34V42M72 58V65M75 32L84 27M65 49L71 51',light,1.5))
+
+const art:Record<Item,string>={axe:axe(false),hatchet:axe(true),knife,steel,canteen,pot,rod,trout,dressed,roastTrout,smoked,
   coat,satchel,bedroll,canvas,wood,branches,tinder,log,berries,mushrooms,bread,dried,raw,cooked}
 export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'

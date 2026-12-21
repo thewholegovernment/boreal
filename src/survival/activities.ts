@@ -1,12 +1,14 @@
 import type {Day} from './day'
 import {assessJourney,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
-import {food,type Food,type Item} from './supplies'
+import {castChoice} from './fishing'
+import {cleanTrout,cookingOptions} from './provisions'
+import {food,isFish,type Food,type Item} from './supplies'
 import {campChoices,fieldCut,takeLoad} from './fieldwork'
 import type {Site} from './sites'
 
 export const subjects={
-  bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
+  fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
   block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
@@ -39,7 +41,10 @@ export function activities(day:Day,hooks:Hooks){
       cue:item==='cooked'?'taste':'bite',speed:1.3,reason:!stores.pack[item]?'None left':undefined,
       effect:()=>{
         if(!stores.pack[item])return 'None left'
-        stores.pack[item]--;body.eat(f.nutrition,f.water)
+        if(isFish(item)){
+          if(!stores.removeFish(item,1))return 'None left'
+        }else stores.pack[item]--
+        body.eat(f.nutrition,f.water)
         return f.name+' eaten'
       }}
   }
@@ -60,6 +65,7 @@ export function activities(day:Day,hooks:Hooks){
     const cache:Choice={id:'chest',name:'Open camp cache',effect:()=>{hooks.open('chest');return ''}}
     if(pack.log&&kind!=='block')return []
     switch(kind){
+      case 'fish':return [castChoice(day,site),...pack.trout?[cleanTrout(day)]:[]]
       case 'bundle':return takeLoad(day,site.drop!)
       case 'journey':{
         const minutes=Math.round(105/stores.slow)
@@ -137,6 +143,8 @@ export function activities(day:Day,hooks:Hooks){
           const weak=canCook(fire)?undefined:'Build up the fire'
           options.push(
             {id:'warm',name:'Warm hands · 20 min',work:'warm',clip:'fire-palms',minutes:20,effect:()=>'You warmed your hands'},
+            ...pack.trout?[cleanTrout(day)]:[],
+            ...cookingOptions(day,fire),
             {id:'cook',name:'Roast venison · 15 min',work:'idle',clip:'cook-roast',minutes:15,cue:'check roast',
               reason:weak||(!pack.raw?'Bring raw venison from the chest':undefined),
               effect:()=>{pack.raw--;pack.cooked++;return 'Venison roasted'}},
@@ -159,5 +167,5 @@ export function activities(day:Day,hooks:Hooks){
       }
     }
   }
-  return {meal,sip,sleep,choices}
+  return {meal,sip,sleep,choices,clean:()=>cleanTrout(day)}
 }

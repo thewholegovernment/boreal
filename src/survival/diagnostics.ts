@@ -4,7 +4,8 @@ import {riverState} from '../crossing/basin'
 import {bridgeZ,fordZ} from '../crossing/land'
 import {homeTrail} from '../crossing/scene'
 import {Survival,extinguish,ignite,refuel} from './sim'
-import {items,type Item} from './supplies'
+import {isFish,items,type Item} from './supplies'
+import {banks} from './fishingBanks'
 import type {Day} from './day'
 import type {Play} from './play'
 import type {Journal} from './save'
@@ -67,6 +68,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Shelter':()=>play.relocate(false,{x:11.15,z:-12.78},0,'crossing'),
     'Landing':()=>play.relocate(false,{x:8,z:7},Math.PI,'crossing')
   }
+  for(const bank of banks)destinations['Fish · '+bank.name]=()=>play.relocate(false,bank,bank.yaw,bank.region)
   function indoor(id:string){
     const p=play.room.sites.find(s=>s.id===id)!.stand!
     play.relocate(true,p,p.yaw)
@@ -130,9 +132,12 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     if(!stores.room(key))return result('No room in the pack.')
     const stored=stores.unique(key)&&day.storage.find(stock=>stock[key]>0)
     if(!stored&&(key==='bedroll'||key==='canvas'))return result('Pack up your camp to recover this gear.')
+    if(!stored&&key==='rod')return result('No rod found in storage.')
     play.cancel(true)
     if(stored)return result(stores.transfer(key,1,false,stored))
-    stores.pack[key]++
+    if(isFish(key)){
+      if(!stores.addFish(key,1,body.minutes))return result('Could not add this fish.')
+    }else stores.pack[key]++
     result(items[key].name+' × '+stores.pack[key]+' in pack')
   }
   $('applyFire').onclick=()=>{
@@ -145,9 +150,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
+    day.fishing={}
     play.wild.restore()
     if(day.away)play.crossing().wild.restore()
-    result('Restored trees, branches, berries and mushrooms.')
+    result('Restored trees, branches, berries, mushrooms and trout pools.')
   }
   $('inspectSave').onclick=()=>{
     const box=$('testSave')

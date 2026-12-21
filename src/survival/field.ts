@@ -130,6 +130,10 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       const wet=body.wetness>50,dying=day.fire.fuel>0&&day.fire.fuel<14&&day.fireDistance<5
       if(saves.error&&saves.error!==error)message(saves.error)
       else if(alert&&alert!==lastAlert)message(alert)
+      else if(day.spoiled){
+        message(day.spoiled===1?'A trout has spoiled':day.spoiled+' portions of trout spoiled')
+        day.spoiled=0
+      }
       else if(wet&&!lastWet)message('Your clothes are wet')
       else if(dying&&!weak)message('The fire is dying')
       lastWet=wet;weak=dying;lastAlert=alert;error=saves.error

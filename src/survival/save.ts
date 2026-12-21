@@ -2,7 +2,7 @@ import {weatherNames} from '../climate'
 import {newReach} from '../crossing/basin'
 import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
-import {emptyStock,type Item,type Stock} from './supplies'
+import {emptyStock,fishDates,fishKeys,fishLife,type Item,type Stock} from './supplies'
 import type {Play} from './play'
 
 const key='boreal.survival'+(new URLSearchParams(globalThis.location?.search).has('test')?'.test':'')
@@ -14,8 +14,9 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:3,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    version:4,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
     camps:day.camps,drops:day.drops,boiled:day.boiled,
+    fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(fishDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
       wind,rain,snowfall,cloud,fog,thunder,ice,snow,wetness}
   }
@@ -28,6 +29,20 @@ const campSchema:Camp={id:0,region:'home',x:0,z:0,yaw:0,bed:false,cover:false,ri
 const dropSchema:Drop={id:0,region:'home',x:0,z:0,yaw:0,item:'wood',count:1}
 const count=(n:number)=>Number.isSafeInteger(n)&&n>=0
 const ratio=(n:number)=>n>=0&&n<=1
+
+// Match the order of [pack, ...day.storage], including each camp cache.
+function stocksOf({stores,reach,camps}:Page){
+  return [stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
+}
+function validDates(page:Page,stocks:Stock[]){
+  const now=Math.ceil(page.body.minutes)
+  return page.freshness.length===stocks.length&&page.freshness.every((dates,i)=>
+    dates&&typeof dates==='object'&&Object.keys(dates).length===fishKeys.length&&fishKeys.every(item=>{
+      const queue=dates[item],life=fishLife[item]
+      return Array.isArray(queue)&&queue.length===stocks[i][item]&&queue.every((t,j)=>
+        Number.isSafeInteger(t)&&t>=life&&t<=now+life&&(!j||t>=queue[j-1]))
+    }))
+}
 
 function within(region:Camp['region'],{x,z}:Pick<Camp,'x'|'z'>){
   if(region==='home')return Math.max(Math.abs(x),Math.abs(z))<=108
@@ -49,7 +64,12 @@ function matches(model:unknown,value:unknown):boolean{
   if(typeof model!=='object')return typeof model===typeof value
   if(model===schema.camps)return placements(campSchema,value,maxCamps)
   if(model===schema.drops)return placements(dropSchema,value,maxDrops)
+  if(model===schema.freshness)return Array.isArray(value)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
+  if(model===schema.fishing)return Object.entries(value).every(([id,pool])=>
+    /^[a-z]+(?:-[a-z]+)*$/.test(id)&&id!=='constructor'&&pool&&Object.keys(pool).length===2&&
+    count(pool.attempts)&&Array.isArray(pool.returns)&&pool.returns.length<=6&&
+    pool.returns.every((t:number)=>Number.isFinite(t)&&t>=0))
   if(model===schema.stores.records)return Object.entries(value).every(([id,n])=>
     /^(tree|branches|berries|mushrooms)-\d+(-a|-b|-yaw|-side)?$/.test(id)&&Number.isFinite(n))
   return Object.keys(model).length===Object.keys(value).length&&
@@ -63,6 +83,7 @@ function addKit(stock:Stock,n:number){
 }
 function decode(raw:string):Page{
   const page=JSON.parse(raw) as Page
+  const cabinOnly=page?.version===1
   if(page?.version===1||page?.version===2){
     if(Object.hasOwn(page,'camps')||Object.hasOwn(page,'drops'))throw Error('Unexpected camps')
     addKit(page.stores.pack,0)
@@ -76,7 +97,21 @@ function decode(raw:string):Page{
       addKit(page.reach.fork,0)
       addKit(page.reach.landing,0)
     }
-    Object.assign(page,{version:schema.version,camps:[],drops:[]})
+    Object.assign(page,{version:3,camps:[],drops:[]})
+  }
+  if(page?.version===3){
+    const {pack,chest,equipped,durability}=page.stores
+    if(Object.hasOwn(page,'fishing')||Object.hasOwn(page,'freshness')||
+      Object.hasOwn(equipped,'rod')||Object.hasOwn(durability,'rod'))throw Error('Unexpected fishing data')
+    // V1 received new, current-format caches above. Upgrade only old stocks.
+    const stocks=stocksOf(page)
+    for(const stock of cabinOnly?[pack,chest]:stocks){
+      if(Object.hasOwn(stock,'rod')||fishKeys.some(id=>Object.hasOwn(stock,id)))throw Error('Unexpected fishing supplies')
+      Object.assign(stock,{rod:stock===chest?1:0,trout:0,dressed:0,roastTrout:0,smoked:0})
+    }
+    equipped.rod=false
+    durability.rod=100
+    Object.assign(page,{version:schema.version,fishing:{},freshness:stocks.map(fishDates)})
   }
   validate(page)
   return page
@@ -97,8 +132,9 @@ function validate(page:Page){
     if(!['wood','branches','log'].includes(d.item)||!count(d.count)||!d.count||
        (d.item==='log'&&d.count!==1))throw Error('Invalid dropped load')
   }
-  const stocks=[stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
+  const stocks=stocksOf(page)
   const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  if(total('rod')!==1||!validDates(page,stocks))throw Error('Inconsistent fishing supplies')
   if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
      total('canvas')+camps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
   for(const [id,n] of Object.entries(records)){
@@ -164,6 +200,9 @@ export function journal(day:Day, play:Play){
     Object.assign(day.reach,page.reach)
     day.camps.splice(0,day.camps.length,...page.camps)
     day.drops.splice(0,day.drops.length,...page.drops)
+    day.fishing=page.fishing
+    stocksOf(page).forEach((stock,i)=>Object.assign(fishDates(stock),page.freshness[i]))
+    day.spoiled=stores.expire(day.storage,body.minutes)
     day.nearCamp=undefined
     day.sheltered=day.inBedroll=false
     day.windbreak=day.wading=0

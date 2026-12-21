@@ -12,6 +12,8 @@ export class Day {
   region:Region='home'
   readonly reach=newReach()
   readonly upstream=new Environment()
+  fishing:Record<string,{attempts:number,returns:number[]}>={}
+  spoiled=0
   camps:Camp[]=[]
   drops:Drop[]=[]
   // Re-evaluated at the player's feet after movement and on load.
@@ -45,11 +47,17 @@ export class Day {
   }
   get days(){return 1+Math.floor((480+this.body.minutes)/1440)}
   advance(seconds:number,work:Work,minutes?:number,rescue?:Context['rescue'],travelling=false){
-    return this.body.step(this.env,seconds,{
+    const start=this.body.minutes
+    const elapsed=this.body.step(this.env,seconds,{
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading
     },minutes)
+    // All food deadlines are whole minutes on the survival clock. A long
+    // rest or a journey ages the larder and distant caches as well.
+    if(Math.floor(start)!==Math.floor(this.body.minutes))
+      this.spoiled+=this.stores.expire(this.storage,this.body.minutes)
+    return elapsed
   }
   drink(stream=false){
     if(!stream&&!this.water)return false

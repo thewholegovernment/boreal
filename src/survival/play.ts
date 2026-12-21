@@ -10,12 +10,15 @@ import {message} from '../input'
 import {interior} from './interior'
 import {resources} from './resources'
 import {motions,placedRound} from './motion'
-import {approach,waterSite} from './approach'
+import {approach,boardStand,waterSite} from './approach'
 import {activities,type Choice} from './activities'
 import {canCook} from './sim'
 import {campOpen,maxDrops,offset,type Drop,type Camp} from './camp'
 import {pitches,lee,type Pitch,type Style} from './pitch'
 import {makePitch,putDown,campSites} from './fieldwork'
+import {fishingSession,fishingSites,floatHeight} from './fishing'
+import {rises} from './rises'
+import {smoker} from './smoker'
 import {campView} from './campView'
 import type {Stock} from './supplies'
 import type {Day} from './day'
@@ -44,12 +47,19 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let remote:ReturnType<typeof crossingScene>|undefined
   function crossing(){return remote??=crossingScene(day,w)}
   function surface(){return day.inside?flat:day.away?riverFloor:floor}
-  function fixed(){return day.inside?room.sites:day.away?crossing().sites:outdoors}
+  const homeBanks=fishingSites('home'),riverBanks=fishingSites('crossing')
+  const ripples=rises([...homeBanks,...riverBanks])
+  let riverSites:Site[]|undefined,rack:ReturnType<typeof smoker>|undefined
+  function fixed(){
+    if(day.inside)return room.sites
+    if(!day.away)return outdoors
+    return riverSites??=[...crossing().sites,...riverBanks]
+  }
   let sites:Site[]=[]
   const sitesHere=()=>sites
   let cache:Stock|undefined,bed:Site|undefined
   let lastFord=''
-  const outdoors=[...yard,...wild.sites]
+  const outdoors=[...yard,...wild.sites,...homeBanks]
   const nav=navigation([...w.circles,...wild.circles,{x:23,z:-2.1,r:.13}],w.stones,w.lodge.obstacles)
   const field=campView()
   let preview:Camp|undefined,revision=0
@@ -125,6 +135,10 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let committed=false,elapsed=0,fraction=0
   let phase:'approach'|'prepare'|'work'|'rise'|'done'='done'
   const events={open:(_screen:'sleep'|'chest'|'camp')=>{},changed:()=>{}}
+  const fishing=fishingSession(day,{
+    start:req=>motion.start(req),save:()=>events.changed(),land:commit,
+    end:notice=>{cancel(true);if(notice)message(notice)}
+  })
   let coat=stores.equipped.coat
   const tools=activities(day,{
     harvest:site=>{(day.away?crossing().wild:wild).hit(site,root.rotation.y);w.invalidate()},
@@ -133,6 +147,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   function cancel(silent=false){
     if(!request)return
     request=site=undefined;phase='done'
+    fishing.stop()
     motion.cancel()
     if(!silent)message(committed?'Finished':'Stopped')
   }
@@ -163,11 +178,16 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const dx=s.x-pos.x,dz=s.z-pos.z
       // Beside the ring, favour the fire over the blanket behind us.
       const tending=s.camp&&s.kind==='fire'&&s.stand&&Math.hypot(pos.x-s.stand.x,pos.z-s.stand.z)<.3
-      return Math.hypot(dx,dz)-(tending?.75:0)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
+      // With tackle in hand, let the river win over driftwood at the
+      // water's edge. Other actions remain available in the same menu.
+      const angling=s.bank&&stores.pack.rod
+      const priority=angling?(stores.equipped.rod||s.id==='fish-bridge'?4.6:1.35):0
+      return Math.hypot(dx,dz)-(tending?.75:priority)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
     }
     for(const s of sitesHere()){
       if(s.disabled||stores.pack.log&&s.kind!=='block')continue
-      const r=s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
+      const bridge=s.id==='fish-bridge'&&stores.pack.rod&&pos.x<12.1
+      const r=s.kind==='fish'?(bridge?4.1:3.25):s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
       if(Math.abs(s.x-pos.x)<r&&Math.hypot(s.x-pos.x,s.z-pos.z)<r)sites.push(s)
     }
     if(stores.pack.log&&!sites.length)sites.push({kind:'haul',id:'carried',x:pos.x,z:pos.z})
@@ -182,6 +202,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(target?.id==='carried')return drop('log',1)
     if(!target&&stores.pack.log){message('Set down the log first');return false}
     if(choice.reason){message(choice.reason);return false}
+    if(choice.id==='clean'){
+      const stand=boardStand({x:pos.x,z:pos.z,yaw:root.rotation.y},open,surface())
+      if(!stand){message('Find level ground for your knife work');return false}
+      target={id:'board',kind:'fish',stand,x:stand.x,z:stand.z}
+    }
     if(target?.kind==='block')target={...target,stand:{x:-.28,z:-1.55+(stores.round?1.195:.70),yaw:pi}}
     if(choice.id==='hew'&&target?.stand){
       const stand={...offset({...target,yaw:target.stand.yaw},0,-.854),yaw:target.stand.yaw}
@@ -196,10 +221,13 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     request=choice;site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
     return true
   }
+  function needsFire(id:string){
+    return id==='boil'||id==='cook'||id==='roast'||id==='smoke'||id==='dry'
+  }
   function commit(){
     if(!request||committed)return
     const work=request
-    const cooking=work.id==='boil'||work.id==='cook'
+    const cooking=needsFire(work.id)
     if(cooking&&!canCook(day.fire)){cancel(true);message('The fire is too low');return}
     if(work.minutes&&work.work==='labor'&&!work.timed){
       const actual=day.advance(0,'labor',work.minutes)
@@ -223,6 +251,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const choice=request!
     phase='work'
     if(choice.id==='travel')return
+    if(choice.id==='fish'&&site?.bank)return fishing.begin(site)
     if(choice.id==='bed')bed=site
     if(choice.id==='chest')cache=site?.camp?.stock??(site?.id==='fork'||site?.id==='landing'?day.reach[site.id]:undefined)
     if(!choice.clip){
@@ -307,18 +336,20 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const active=current?.work??(speed>.1?(haul?'heavy':speed>2.5?'run':'walk'):'idle')
     // A long activity reaches its full clock cost at its completion cue.
     // Partial work spends only time actually endured, never the output.
-    if(current?.minutes&&(active!=='labor'||current.timed)&&!committed){
-      const horizon=current.id==='cook'?.64:current.id==='boil'?.79:current.id==='hew'?(3+.578)/4:1
+    if(current?.id==='fish'){
+      fishing.step(dt)
+    }else if(current?.minutes&&(active!=='labor'||current.timed)&&!committed){
+      const horizon=current.id==='cook'||current.id==='roast'?.64:current.id==='boil'?.79:current.id==='hew'?(3+.578)/4:1
       const travel=current.id==='travel'
       const next=Math.min(1,travel?fraction+dt/3.6:(motion.progress+dt*motion.rate)/horizon)
       const cost=Math.max(0,(next-fraction)*current.minutes)
       // Consent belongs to this one trip. Neither a stop nor a save carries
       // it forward. Never suppress injury or move a dead traveller home.
       const riskHome=travel&&current.riskHome&&day.away&&site?.id==='return'
-      const cooking=current.id==='cook'||current.id==='boil'?current.id:undefined
+      const cooking=current.id==='roast'||current.id==='clean'?'cook':current.id==='cook'||current.id==='boil'?current.id:undefined
       const actual=day.advance(dt,active,cost,riskHome?'return':cooking,travel)
       fraction=next
-      const tooLow=cooking&&!canCook(day.fire)
+      const tooLow=needsFire(current.id)&&!canCook(day.fire)
       if(actual+.0001<cost||tooLow||body.cause||travel&&!riskHome&&body.danger){
         cancel(true);message(tooLow?'The fire is too low':body.danger||'Interrupted')
       }else if(travel&&next===1){
@@ -328,7 +359,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       }
     }else day.advance(dt,active)
     if(body.cause){cancel(true);return}
-    motion.update(dt,vx,vz,surface(),body,day.air,day.inside,haul?'log':stores.equipped.axe?'axe':stores.pack.wood>=4?'firewood':undefined)
+    const carried=haul?'log':stores.equipped.rod?'rod':stores.equipped.axe?'axe':stores.pack.wood>=4?'firewood':undefined
+    const water=request?.id==='fish'&&site?.bank?floatHeight(day,site.bank)-pos.y:0
+    motion.update(dt,vx,vz,surface(),body,day.air,day.inside,carried,water,fishing.tug)
     if(request)elapsed+=dt
     const slope=request?.id==='sleep'&&phase==='work'&&site?.camp&&site.stand
     if(slope){
@@ -339,7 +372,20 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   }
   function draw(t:number,camera:T.OrthographicCamera,center:T.Vector3,q:Quality){
     const held=phase==='work'&&request?.id!=='hew'?site:undefined
-    if(!day.inside)field.draw(day,day.away?crossing().scene:scene,center,t,surface(),preview,held?.drop)
+    if(rack)rack.root.visible=false
+    if(!day.inside){
+      const exterior=day.away?crossing().scene:scene
+      field.draw(day,exterior,center,t,surface(),preview,held?.drop)
+      ripples(day,exterior,center,t,request?.id==='fish'?held:undefined)
+      if(held&&(request?.id==='smoke'||request?.id==='dry')){
+        rack??=smoker()
+        if(rack.root.parent!==exterior)exterior.add(rack.root)
+        rack.root.visible=true
+        rack.root.position.set(held.x,surface()(held.x,held.z),held.z)
+        rack.root.rotation.y=root.rotation.y
+        rack.update(t,day.air,motion.progress,request.id==='dry')
+      }
+    }
     if(day.away){
       upland(env,day.upstream)
       crossing().render(t,camera,center,q,held)
@@ -350,10 +396,10 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
   }
   sites=outdoors
-  return {room,nav,crossing,makeCamp,drop,scout,pitch,showPitch,
+  return {room,nav,crossing,fishing,makeCamp,drop,scout,pitch,showPitch,
     get preview(){return preview},get revision(){return revision},get sleepingSite(){return bed},events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
     get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},
-    get progress(){return phase==='rise'?1:phase==='work'?request?.id==='travel'?fraction:motion.progress:0},
+    get progress(){return request?.id==='fish'?fishing.progress:phase==='rise'?1:phase==='work'?request?.id==='travel'?fraction:motion.progress:0},
     get elapsed(){return elapsed}, get sites(){return sitesHere()}}
 }

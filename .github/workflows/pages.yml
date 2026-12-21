@@ -29,6 +29,8 @@ jobs:
           node tests/identity.mjs
           node tests/catchment.mjs
           node tests/camp-weather.mjs
+          node tests/fishery.mjs
+          node tests/angling.mjs
       - name: Verify animation poses, handoffs and catalog
         run: |
           node tests/director.mjs
@@ -78,3 +80,4 @@ jobs:
           node tests/crossing-walk.mjs
           node tests/crossing-camp.mjs
           node tests/camping.mjs
+          node tests/fishing.mjs

@@ -14,10 +14,11 @@ import {ease,grips,keys,lerp,point} from '../animation/motion'
 import {solve,type Rig} from '../animation/rig'
 import {pose,type Clip,type Pose,type Request} from '../animation/types'
 import type {Survival} from './sim'
+import * as angling from './angling'
 
-export type Carry='log'|'firewood'|'axe'
+export type Carry='log'|'firewood'|'axe'|'rod'
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
-const families=[gestures,axe,timber,cooking,meals,warmth,rest]
+const families=[gestures,axe,timber,cooking,meals,warmth,rest,angling]
 const clips=[stand,...families.flatMap(f=>f.actions)]
 // Stay on the support through the accelerated interval. Use the same
 // authored transfers as the library for the approach and recovery.
@@ -34,7 +35,8 @@ const props=Object.assign({},...families.map(f=>f.props))
 const loads:Record<Carry,Clip>={
   log:clips.find(c=>c.id==='shoulder-log')!,
   firewood:clips.find(c=>c.id==='carry-firewood')!,
-  axe:clips.find(c=>c.id==='axe-walk')!
+  axe:clips.find(c=>c.id==='axe-walk')!,
+  rod:angling.carry
 }
 const stack=clips.find(c=>c.id==='stack-firewood')!
 clips.push({...stack,id:'take-firewood',name:'Retrieve firewood',
@@ -141,6 +143,7 @@ export function motions(player:Rig){
   let mode:'gait'|'reaction'|'action'|'carry'='gait'
   let load:Carry|undefined
   let duration=1
+  let lastTug=0
 
   function transition(){
     for(const {j,p,q} of memory){
@@ -169,7 +172,7 @@ export function motions(player:Rig){
     director.playing=false
     attach(empty)
     gait()
-    fade=idle=cooldown=sequence=stride=0
+    fade=idle=cooldown=sequence=stride=lastTug=0
   }
   function reaction(s:Survival,e:Environment,inside:boolean){
     if(!inside&&e.snowfall>.18&&sequence%4===2)return 'cold-brush'
@@ -216,7 +219,7 @@ export function motions(player:Rig){
     attach(p)
   }
   function update(dt:number,vx:number,vz:number,ground:(x:number,z:number)=>number,s:Survival,e:Environment,
-      inside=false,item?:Carry){
+      inside=false,item?:Carry,waterOffset=0,tug=0){
     const speed=Math.hypot(vx,vz)
     const cold=!item&&s.warmth<53&&speed<.05
     idle=cold&&mode!=='action'?idle+dt:0
@@ -238,6 +241,10 @@ export function motions(player:Rig){
       const p=director.read()
       const t=director.time/director.clip.duration
       liveProps(p,t,director.clip.id)
+      if(director.clip.category==='Fishing'&&director.clip.id!=='fish-clean'){
+        if(director.clip.id!=='fish-bite')lastTug=tug
+        angling.onBank(p,t,director.clip.id,waterOffset,lastTug)
+      }
       // Match the slope of the felled timber until its weight leaves the ground.
       const liftTime=director.clip.id==='lower-log'?1-t:t
       if((director.clip.id==='lift-log'||director.clip.id==='lower-log'&&t<.57)&&liftTime<.72){
@@ -267,6 +274,12 @@ export function motions(player:Rig){
       for(const {j,p,q} of memory){
         j.position.lerp(p,weight)
         j.quaternion.slerp(q,weight)
+      }
+      // During the short return to carrying, the pose above has already
+      // moved the hand away from the sampled travelling grip.
+      if(mode==='carry'&&load==='rod'){
+        const rod=player.root.children.find(v=>v.name==='stowed-rod')!
+        player.root.worldToLocal(player.legs[0].grip.getWorldPosition(rod.position))
       }
     }
   }

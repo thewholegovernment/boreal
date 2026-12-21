@@ -85,6 +85,8 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Travel', mobile?'Drag the stick to walk. Tap the runner to change pace. Pinch to zoom. Tap the action near an object.':'Move with WASD or arrows, hold Shift to run and scroll to zoom. Press E to work or choose an action.'],
       ['Supplies', 'Open the satchel to eat, drink or equip gear. Tap the condition rings to check your health.'+(mobile?'':' Use I for the satchel and C for condition.')],
       ['Water & food','Follow the path east. Step off the bridge approach and down to the bank to fill the canteen. Boil water and roast venison over a flame.'],
+      ['Fishing','Take the rod from the cabin chest. Before crossing the bridge, turn upstream a few paces. Look for rings in the water. Cast, then '+(mobile?'tap Set hook':'press E')+' when the float dips. Let quiet pools rest.'],
+      ['Keeping fish','Clean your catch in the satchel with a knife. Roast it over a fire or smoke up to three at once outdoors. Feed the fire first. Smoked trout keeps for twelve days.'],
       ['Firewood','Gather loose sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, shoulder one log and split it at the block by the cabin.'],
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. At the fork, follow the rising trail for the bridge or the low trail for the ford.'],

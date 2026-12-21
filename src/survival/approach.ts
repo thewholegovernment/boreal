@@ -110,3 +110,30 @@ export function waterSite(pos:Position):Site|undefined{
     if(depth>0)return {x:wetX,z:wetZ,id:'water',kind:'water'}
   }
 }
+
+// Set out the cleaning board on firm ground. Its two feet are 64 cm
+// apart, 41 cm in front of the kneeling woodsman. Prefer a small turn,
+// then a short step inland if the ground falls away under one foot.
+export function boardStand(origin:Stand,open:Open,height:(x:number,z:number)=>number){
+  let best:Stand|undefined,score=Infinity
+  for(const step of [0,.76,1.24]){
+    for(let i=0;i<16;i++){
+      const yaw=origin.yaw+(i-8)*Math.PI/8
+      const si=Math.sin(yaw),co=Math.cos(yaw)
+      const x=origin.x+step*si,z=origin.z+step*co
+      if(step&&(!open(x,z)||!clear(origin,{x,z},open)))continue
+      const foot=height(x,z)
+      let error=0
+      for(const side of [-.32,.32]){
+        const u=x+.411*si+side*co,v=z+.411*co-side*si
+        if(!open(u,v)){error=Infinity;break}
+        error=Math.max(error,Math.abs(foot-height(u,v)))
+      }
+      // Prefer level ground and keep the board on the camera side on ties.
+      const cost=error+step*.055+Math.abs(i-8)*.003-.017*(.407*si+.914*co)
+      if(error<.115&&cost<score){best={x,z,yaw};score=cost}
+    }
+    if(score<.045)break
+  }
+  return best
+}

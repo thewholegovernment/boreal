@@ -59,3 +59,8 @@
  #verbs .trail-warning strong{font-size:18px}
  #verbs .trail-warning p{margin:5px 0 10px;font-size:15px}
 }
+#interact.bite{background:linear-gradient(90deg,transparent,#683711f5 13% 87%,transparent);--tint:#ffda83;color:#fff7dc}
+.mobile #interact.bite{background:linear-gradient(90deg,transparent,#683711f5 15%,#482412f5);border-color:var(--tint)}
+#interact.bite i{height:3px}
+/* Keep the touch target steady when Watch the float becomes Set hook. */
+#interact.angling .caption{min-width:6.4em}

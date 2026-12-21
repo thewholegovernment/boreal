@@ -124,15 +124,25 @@ function addKitToExpected(stores){
   Object.assign(stores.chest,{bedroll:1,canvas:1})
   return stores
 }
+function addRodToExpected(stores,caches=[]){
+  const stocks=[stores.pack,stores.chest,...caches]
+  for(const stock of stocks)Object.assign(stock,{rod:0,trout:0,dressed:0,roastTrout:0,smoked:0})
+  stores.chest.rod=1
+  stores.equipped.rod=false
+  stores.durability.rod=100
+  return stocks.map(()=>({trout:[],dressed:[],roastTrout:[],smoked:[]}))
+}
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
 const migrated=boot()
 assert.ok(migrated.j.resume(),migrated.j.error)
 assert.equal(records.get(key+'.v1'),original)
 const updated=JSON.parse(records.get(key))
-assert.equal(updated.version,3)
+assert.equal(updated.version,4)
 assert.equal(updated.position.region,'home')
-assert.deepEqual(updated.stores,addKitToExpected(JSON.parse(original).stores))
+const cabinStores=addKitToExpected(JSON.parse(original).stores)
+addRodToExpected(cabinStores)
+assert.deepEqual(updated.stores,cabinStores)
 assert.deepEqual(updated.body,JSON.parse(original).body)
 migrated.d.region='crossing'
 migrated.d.inside=false
@@ -162,7 +172,8 @@ assert.equal(records.get(key+'.v1'),original)
 const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
-assert.deepEqual(JSON.parse(records.get(key)),{...expected,version:3,camps:[],drops:[]})
+const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
+assert.deepEqual(JSON.parse(records.get(key)),{...expected,version:4,camps:[],drops:[],fishing:{},freshness:empty})
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -205,7 +216,19 @@ assert.deepEqual(recovered.d.camps,[])
 assert.deepEqual(recovered.d.drops,[])
 assert.equal(recovered.d.stores.chest.canvas,1)
 
-for(const corrupt of [
+function rejectsEdits(base,edits){
+  for(const corrupt of edits){
+    const invalid=JSON.parse(base)
+    corrupt(invalid)
+    const raw=JSON.stringify(invalid)
+    records.set(key,raw)
+    const failed=boot()
+    assert(!failed.j.resume(),String(corrupt))
+    assert.equal(failed.restored,0)
+    assert.equal(records.get(key),raw)
+  }
+}
+rejectsEdits(withCamp,[
   p=>p.camps.push(p.camps[1]),
   p=>p.camps[1].fire.fuel=-1,
   p=>p.camps[1].fire.intensity=2,
@@ -222,20 +245,92 @@ for(const corrupt of [
   p=>p.drops[1].id=1,
   p=>p.drops[1].region='missing',
   p=>p.drops=Array.from({length:49},(_,i)=>({...p.drops[0],id:i+1}))
-]){
-  const invalid=JSON.parse(withCamp)
-  corrupt(invalid)
-  const raw=JSON.stringify(invalid)
-  records.set(key,raw)
-  const failed=boot()
-  assert(!failed.j.resume(),String(corrupt))
-  assert.equal(failed.restored,0)
-  assert.equal(records.get(key),raw)
-}
+])
 const oldLog=JSON.parse(previous)
 oldLog.stores.pack.log=1
 records.set(key,JSON.stringify(oldLog))
 assert(!boot().j.resume(),'v2 could not carry logs away from the cabin woods')
+// A v3 journey from e3a9d5c. The wool bedroll and canvas are pitched,
+// the hatchet is cached in that camp, and a loose log lies by the river.
+const campSave=readFileSync(new URL('fixtures/camp-v3.json',import.meta.url),'utf8')
+rejectsEdits(campSave,[
+  p=>p.camps[0].stock.rod=1,
+  p=>p.stores.pack.trout=1,
+  p=>p.fishing={}
+])
+records.set(key,campSave)
+const upgraded=boot()
+assert(upgraded.j.resume(),upgraded.j.error)
+assert.equal(records.get(key+'.v3'),campSave)
+const old=JSON.parse(campSave)
+const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
+assert.deepEqual(JSON.parse(records.get(key)),{...old,version:4,fishing:{},freshness})
+const river=upgraded.d,p=river.stores
+p.transfer('rod',1,false)
+p.equip('rod')
+river.fishing['fish-elm-bend']={attempts:3,returns:[320.5,1440]}
+river.fishing['fish-reach']={attempts:1,returns:[]}
+// Place a fish in each cache. Keep two different ages in the pack.
+assert(p.addFish('trout',2,river.body.minutes))
+p.transfer('trout',1,true,river.camps[0].stock,true)
+for(const [item,stock] of [['roastTrout',p.chest],['smoked',river.reach.landing],['dressed',river.reach.fork]]){
+  assert(p.addFish(item,1,river.body.minutes))
+  p.transfer(item,1,true,stock)
+}
+assert.equal(river.advance(0,'idle',30),30)
+assert(p.addFish('trout',1,river.body.minutes))
+assert(upgraded.j.save(),upgraded.j.error)
+const withFish=records.get(key)
+const fisher=boot()
+assert(fisher.j.resume(),fisher.j.error)
+const q=fisher.d.stores
+assert(q.equipped.rod&&q.pack.rod&&!q.chest.rod)
+assert.deepEqual(fisher.d.fishing,river.fishing)
+const time=fisher.d.body.minutes
+assert.equal(q.remaining(q.pack,'trout',time),690)
+assert.equal(q.remaining(fisher.d.camps[0].stock,'trout',time),690)
+assert.equal(q.remaining(q.chest,'roastTrout',time),2130)
+assert.equal(q.remaining(fisher.d.reach.landing,'smoked',time),17250)
+assert.equal(q.remaining(fisher.d.reach.fork,'dressed',time),1410)
+assert(fisher.j.save())
+assert.deepEqual(JSON.parse(records.get(key)),JSON.parse(withFish))
+fisher.d.body.invulnerable=true
+assert.equal(fisher.d.advance(0,'idle',690),690)
+assert.equal(q.pack.trout,1)
+assert.equal(fisher.d.camps[0].stock.trout,0)
+assert.equal(fisher.d.spoiled,1)
+assert.equal(q.remaining(q.pack,'trout',fisher.d.body.minutes),30)
+q.transfer('rod',1,true,fisher.d.camps[0].stock,true)
+assert(fisher.j.save())
+assert(fisher.j.resume())
+assert.equal(fisher.d.camps[0].stock.rod,1)
+assert(!q.equipped.rod&&!q.pack.rod&&!q.chest.rod)
+assert.equal(fisher.d.spoiled,0)
+assert(fisher.j.begin())
+assert.deepEqual(fisher.d.fishing,{})
+assert.equal(q.chest.rod,1)
+assert.equal(q.pack.trout,0)
+assert.equal(q.remaining(q.pack,'trout',0),0)
+
+rejectsEdits(withFish,[
+  p=>p.stores.chest.rod=1,
+  p=>p.stores.pack.rod=0,
+  p=>p.camps[0].stock.rod=1,
+  p=>p.camps[0].stock.trout++,
+  p=>p.stores.pack.smoked=1,
+  p=>p.freshness.pop(),
+  p=>p.freshness[0].trout.reverse(),
+  p=>p.freshness[0].trout[0]=720.2,
+  p=>p.freshness[0].trout[1]++,
+  p=>p.freshness[2].dressed[0]=-1,
+  p=>p.freshness[3].smoked=null,
+  p=>p.fishing['bad name']={attempts:1,returns:[]},
+  p=>p.fishing.constructor={attempts:0,returns:[]},
+  p=>p.fishing['fish-reach'].attempts=.5,
+  p=>p.fishing['fish-reach'].returns=Array(7).fill(123),
+  p=>p.fishing['fish-elm-bend'].returns=[-1],
+  p=>p.fishing['fish-elm-bend'].returns=['123']
+])
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
@@ -254,4 +349,4 @@ const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('v1 and v2 migration, gear conservation, camp and drop reload, remote fires, backups and invalid storage passed')
+console.log('v1–3 migrations, gear, camps, loose loads, remote fires, fishing, spoilage, backups and invalid storage passed')
