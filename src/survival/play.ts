@@ -189,10 +189,12 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const horizon=current.id==='cook'?.64:current.id==='boil'?.79:1
       const next=Math.min(1,(motion.progress+dt*motion.rate)/horizon)
       const cost=Math.max(0,(next-fraction)*current.minutes)
-      const actual=day.advance(dt,active,cost)
+      const rescue=current.id==='cook'||current.id==='boil'?current.id:undefined
+      const actual=day.advance(dt,active,cost,rescue)
       fraction=next
-      if(actual+.0001<cost||((current.id==='cook'||current.id==='boil')&&!canCook(day.fire))){
-        cancel(true);message(body.danger||'The fire is too low')
+      const tooLow=rescue&&!canCook(day.fire)
+      if(actual+.0001<cost||tooLow){
+        cancel(true);message(tooLow?'The fire is too low':body.danger||'Interrupted')
       }
     }else day.advance(dt,active)
     if(body.cause){cancel(true);return}

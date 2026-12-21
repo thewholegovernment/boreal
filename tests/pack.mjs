@@ -11,8 +11,7 @@ assert.equal(s.weight,11.54)
 assert.equal(s.slow,1)
 assert.deepEqual(Object.keys(s.pack).sort(),Object.keys(items).sort())
 
-// Bring back tinder, kindling and timber. Splitting a log places all four
-// pieces in the pack. Loaded speed falls until some wood is stacked.
+// Work with a partial stack. Loaded speed falls until some wood is stored.
 assert(s.fits(s.amount('branches')*3+s.amount('tinder')))
 s.pack.branches+=3;s.pack.tinder++
 assert(s.room('log'))

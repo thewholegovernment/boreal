@@ -1,21 +1,21 @@
 import * as T from 'three'
-import {floor,bank,pathDistance,rng,slope,smooth} from '../land'
+import {floor,smooth} from '../land'
+import {homeHarvests,type HarvestPlacement} from './homeHarvests'
 import type {Environment} from '../environment'
 import type {Site} from './sites'
 import type {Circle} from '../region'
 import {models} from './harvestModels'
 
-const {cos,sin,PI,hypot,atan2}=Math
+const {cos,sin,PI,atan2}=Math
 const fallSeconds=1.68
-type Species='branches'|'berries'|'mushrooms'|'tree'
 type Root={site:Site,center:Circle,logs:Site[],spin:number,hitTime:number,y:number,pitch:number,roll:number}
 type Ledger=Record<string,number>
 
 // The forest is dense. Test the full run of a falling trunk and reserve a
 // clear working side before choosing the gap closest to the axe direction.
-function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean){
+function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean,heightAt:typeof floor){
   let best={angle:yaw,side:1},score=-Infinity
-  const y=floor(site.x,site.z)
+  const y=heightAt(site.x,site.z)
   for(let k=0;k<24;k++){
     const angle=yaw+(k%2?1:-1)*Math.ceil(k*.5)*PI/12
     const x=sin(angle),z=cos(angle)
@@ -23,7 +23,7 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean){
     for(let d=.65;d<4.5;d+=.32){
       const px=site.x+d*x,pz=site.z+d*z
       if(open(px,pz))value++
-      if(Math.abs(floor(px,pz)-y)>.23)value-=.75
+      if(Math.abs(heightAt(px,pz)-y)>.23)value-=.75
     }
     for(const side of [1,-1]){
       let access=0
@@ -38,35 +38,23 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean){
   return best
 }
 
-export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger){
+export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger,
+                          placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor){
   const sites:Site[]=[],circles:Circle[]=[],roots:Root[]=[]
-  const random=rng(56291)
-  function add(kind:Species,x:number,z:number){
-    if(!open(x,z)||bank(x,z)<.36||slope(x,z)>.29)return
+  const serials=new Set<number>()
+  for(const [kind,serial,x,z,spin] of placements){
+    if(!Number.isSafeInteger(serial)||serial<0||serials.has(serial))throw Error('Invalid harvest serial '+serial)
+    serials.add(serial)
     const tree=kind==='tree'
-    if(roots.some(r=>hypot(r.site.x-x,r.site.z-z)<(tree?4.75:r.logs.length?2:1.6)))return
-    const id=kind+'-'+roots.length
+    const id=kind+'-'+serial
     const site:Site={kind,id,x,z}
     const logs:Site[]=tree?['a','b'].map(s=>({id:id+'-'+s,kind:'log',x,z,disabled:true})):[]
     const center={x,z,r:.26}
     if(tree)circles.push(center)
     sites.push(site,...logs)
-    const pitch=atan2(floor(x,z-.4)-floor(x,z+.4),.8)
-    const roll=atan2(floor(x+.4,z)-floor(x-.4,z),.8)
-    roots.push({site,center,logs,spin:random()*PI*2,hitTime:-Infinity,y:floor(x,z),pitch,roll})
-  }
-  for(const [x,z] of [[4,-4.15],[-6.65,3.96],[5.5,11],[-5.19,-11.52],[-17.85,-5.75],[22,-5.5]])add('tree',x,z)
-  for(const [x,z] of [[2.25,-1.85],[-4,2.55],[4.56,4.74],[-10,-.36],[8.64,.83],[4,-10.11],[25.3,-1.27]])add('branches',x,z)
-  for(const [x,z] of [[6.1,1.25],[-9.29,2.61],[-1.25,6.14],[4.2,-7.26]])add('berries',x,z)
-  for(const [x,z] of [[-6.45,-.6],[1.85,5.25],[9.64,2.07],[-10.71,-4.42]])add('mushrooms',x,z)
-  // Stable ledger keys use deterministic sampling, independent of harvest order.
-  for(const kind of ['tree','branches','berries','mushrooms'] as const){
-    for(let i=0;i<268;i++){
-      const r=i<65?32:97,x=r*(random()*2-1),z=r*(random()*2-1)
-      if((x>-11&&x<11&&z>-10&&z<8)||pathDistance(x,z)<(kind==='tree'?.86:-.2))continue
-      if(kind==='tree'&&(!open(x+1,z)||!open(x-1,z)||!open(x,z+1)||!open(x,z-1)))continue
-      add(kind,x,z)
-    }
+    const pitch=atan2(heightAt(x,z-.4)-heightAt(x,z+.4),.8)
+    const roll=atan2(heightAt(x+.4,z)-heightAt(x-.4,z),.8)
+    roots.push({site,center,logs,spin,hitTime:-Infinity,y:heightAt(x,z),pitch,roll})
   }
   // The standing deadwood opens the same small sightline around the player
   // as the surrounding live forest. Only upward-facing surfaces collect snow.
@@ -162,12 +150,12 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     const root=roots.find(r=>r.site===site)!
     const stage=records[id]=(records[id]||0)+1
     splinters.time=now;splinters.angle=yaw
-    splinters.x=x-.18*sin(yaw);splinters.z=z-.18*cos(yaw);splinters.y=floor(x,z)+(kind==='tree'?1.1:.41)
+    splinters.x=x-.18*sin(yaw);splinters.z=z-.18*cos(yaw);splinters.y=heightAt(x,z)+(kind==='tree'?1.1:.41)
     if(kind==='tree'){
       root.hitTime=now
       records[id+'-yaw']=yaw
       if(stage===3){
-        const {angle,side}=landing(site,yaw,open)
+        const {angle,side}=landing(site,yaw,open,heightAt)
         falling.push(root)
         records[id+'-side']=side
         records[id+'-yaw']=angle
@@ -213,15 +201,15 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
         const u=Math.min(1,age/1.43),fall=Math.pow(u,2.7)
         const bounce=age>1.43&&age<fallSeconds?.058*sin((age-1.43)*PI/.25):0
         const dx=sin(angle),dz=cos(angle)
-        const slope=atan2(floor(x+dx*4,z+dz*4)-y,4)
+        const slope=atan2(heightAt(x+dx*4,z+dz*4)-y,4)
         const slide=smooth(.58,1,fall)
         put('snag',x+.44*slide*dx,y+.55-.345*slide+2*bounce,z+.44*slide*dz,
           angle,(PI/2-slope)*fall-bounce,0,1,height,spin-angle)
       }else{
         for(const log of logs)if(!log.disabled&&held!==log){
           const yaw=log.stand!.yaw,dx=cos(yaw)*.7,dz=-sin(yaw)*.7
-          const slope=atan2(floor(log.x+dx,log.z+dz)-floor(log.x-dx,log.z-dz),1.4)
-          put('log',log.x,floor(log.x,log.z)+.123,log.z,yaw,0,slope)
+          const slope=atan2(heightAt(log.x+dx,log.z+dz)-heightAt(log.x-dx,log.z-dz),1.4)
+          put('log',log.x,heightAt(log.x,log.z)+.123,log.z,yaw,0,slope)
         }
       }
     }
@@ -230,7 +218,7 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       const a=splinters.angle+PI+1.3*sin(i*4),d=age*(.88+.75*sin(i))
       const x=splinters.x+sin(a)*d,z=splinters.z+cos(a)*d
       const y=splinters.y+age*(1.8+sin(i*8)-5.6*age)
-      if(y>.02+floor(x,z))put('chip',x,y,z,a,age*i*3)
+      if(y>.02+heightAt(x,z))put('chip',x,y,z,a,age*i*3)
     }
     for(const m of groups){
       m.visible=m.count>0

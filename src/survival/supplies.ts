@@ -43,7 +43,7 @@ export const items:Record<Item,Definition>={
   tinder:{name:'Dry tinder',category:'Materials',weight:.03,
     description:'Fine bark and shavings gathered with fallen branches. Catches a spark readily.'},
   log:{name:'Spruce log',category:'Materials',weight:9,
-    description:'Carried on one shoulder. Set it on the chopping block beside the cabin.'},
+    description:'Split at the block for seven pieces of wood, kindling and tinder.'},
   berries:{name:food.berries.name,category:'Food',weight:.12,
     description:'A handful of forest berries. A little nourishment and a welcome drink.'},
   mushrooms:{name:food.mushrooms.name,category:'Food',weight:.11,

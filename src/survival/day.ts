@@ -24,8 +24,8 @@ export class Day {
     return Math.round((dawn-this.env.hour+(this.env.hour>=dawn?24:0))*60)
   }
   get days(){return 1+Math.floor((480+this.body.minutes)/1440)}
-  advance(seconds:number,work:Work,minutes?:number){
-    return this.body.step(this.env,seconds,{inside:this.inside,fireDistance:this.fireDistance,load:this.load,work},minutes)
+  advance(seconds:number,work:Work,minutes?:number,rescue?:'cook'|'boil'){
+    return this.body.step(this.env,seconds,{inside:this.inside,fireDistance:this.fireDistance,load:this.load,work,rescue},minutes)
   }
   drink(stream=false){
     if(!stream&&!this.water)return false

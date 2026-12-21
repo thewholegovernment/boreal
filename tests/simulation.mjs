@@ -11,6 +11,8 @@ const {outputFiles}=await build({
 const {Survival,Environment,ignite,extinguish,refuel,canCook}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const outdoor={inside:false,fireDistance:Infinity,work:'idle',load:0}
 const bed={inside:true,fireDistance:4,work:'sleep',load:0}
+const cook={inside:true,fireDistance:1,work:'idle',rescue:'cook',load:0}
+const boil={...cook,rescue:'boil'}
 function setup(temp=16,weather='clear'){
   const s=new Survival(),e=new Environment()
   e.seek(247);e.setHour(8);e.setWeather(weather);e.temperature=s.indoorTemp=temp
@@ -34,6 +36,45 @@ const slow=frameRun(15),quick=frameRun(120)
 for(const key of ['minutes','health','warmth','thirst','hunger','fatigue','stamina','wetness','indoorTemp'])
   close(slow[key],quick[key],.15)
 close(slow.camp.fuel,quick.camp.fuel,.15)
+{
+  const {s,e}=setup()
+  s.hunger=98
+  assert.equal(s.danger,'Eat something')
+  close(s.step(e,0,cook,15),0) // no fire
+  ignite(s.hearth);refuel(s.hearth)
+  close(s.step(e,0,bed,480),0)
+  close(s.step(e,0,boil,10),0)
+  const fuel=s.hearth.fuel
+  close(s.step(e,0,cook,15),15)
+  close(e.hour,8.25)
+  assert.ok(s.hearth.fuel<fuel&&s.hunger>98)
+  s.thirst=95
+  close(s.step(e,0,cook,15),0)
+  close(s.step(e,0,boil,10),0)
+  s.eat(52,0)
+  close(s.step(e,0,boil,10),10)
+  assert.ok(s.thirst>95)
+  s.warmth=14
+  close(s.step(e,0,boil,10),0)
+}
+{
+  const {s,e}=setup()
+  s.hunger=100;s.thirst=94.7
+  ignite(s.hearth);refuel(s.hearth)
+  const elapsed=s.step(e,0,cook,15)
+  assert.ok(elapsed>0&&elapsed<15&&s.danger==='Drink water')
+}
+{
+  const {s,e}=setup()
+  s.hunger=100
+  e.speed=60
+  s.step(e,9,outdoor) // ongoing starvation
+  s.health=.05
+  ignite(s.hearth);refuel(s.hearth)
+  assert.ok(s.step(e,0,cook,15)<15)
+  assert.equal(s.cause,'Starvation')
+  close(s.step(e,0,cook,15),0)
+}
 {
   const {s,e}=setup()
   s.step(e,20,{...outdoor,work:'run'})
@@ -129,4 +170,4 @@ for(const [key,cause] of [['thirst','Dehydration'],['fatigue','Exhaustion'],['hu
   assert.equal(e.day,251)
   close(e.hour,8)
 }
-console.log('Survival simulation passed: 15/120 Hz, fatigue, rain, fire, recovery, winter, death causes, four autumn days.')
+console.log('Survival simulation passed: 15/120 Hz, fatigue, rain, fire, last meal, recovery, winter, death causes, four autumn days.')

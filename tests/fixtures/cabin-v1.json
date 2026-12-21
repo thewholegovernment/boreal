@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "position": {
+    "inside": true,
+    "x": 0.46,
+    "z": -1.16,
+    "yaw": 3.141592653589793
+  },
+  "body": {
+    "health": 100,
+    "hunger": 18.28970939816877,
+    "thirst": 15.04610458164345,
+    "fatigue": 13.155601567235564,
+    "warmth": 88.88264473904302,
+    "stamina": 100,
+    "wetness": 0,
+    "insulation": 0.65,
+    "indoorTemp": 19.228104139685325,
+    "minutes": 31.205000000000467,
+    "hearth": {
+      "fuel": 147.10713280336063,
+      "intensity": 0.45321101603300074,
+      "embers": 1
+    },
+    "camp": {
+      "fuel": 0,
+      "intensity": 0,
+      "embers": 0
+    },
+    "cause": "",
+    "winded": false,
+    "dry": 0,
+    "starved": 0,
+    "freezing": 0,
+    "exhausted": 0
+  },
+  "stores": {
+    "pack": {
+      "axe": 1,
+      "hatchet": 1,
+      "knife": 0,
+      "steel": 1,
+      "canteen": 1,
+      "pot": 1,
+      "coat": 1,
+      "satchel": 1,
+      "wood": 1,
+      "branches": 4,
+      "tinder": 2,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 1,
+      "dried": 2,
+      "raw": 0,
+      "cooked": 0
+    },
+    "chest": {
+      "axe": 0,
+      "hatchet": 0,
+      "knife": 1,
+      "steel": 0,
+      "canteen": 0,
+      "pot": 0,
+      "coat": 0,
+      "satchel": 0,
+      "wood": 3,
+      "branches": 2,
+      "tinder": 2,
+      "log": 0,
+      "berries": 0,
+      "mushrooms": 0,
+      "bread": 3,
+      "dried": 2,
+      "raw": 3,
+      "cooked": 0
+    },
+    "pile": 3,
+    "round": true,
+    "records": {
+      "branches-4": 1,
+      "tree-0": 4,
+      "tree-0-yaw": 3.141592653589793,
+      "tree-0-side": 1,
+      "tree-0-a": 1,
+      "tree-1": 2,
+      "tree-1-yaw": 3.141592653589793
+    },
+    "water": 2,
+    "equipped": {
+      "axe": true,
+      "hatchet": false,
+      "knife": false,
+      "steel": false,
+      "canteen": false,
+      "pot": false,
+      "coat": true,
+      "satchel": true
+    },
+    "durability": {
+      "axe": 100,
+      "hatchet": 100,
+      "knife": 100,
+      "steel": 100,
+      "canteen": 100,
+      "pot": 100,
+      "coat": 100,
+      "satchel": 100
+    }
+  },
+  "boiled": true,
+  "environment": {
+    "year": 1765,
+    "day": 247,
+    "hour": 8.520083333332677,
+    "automatic": true,
+    "weather": "clear",
+    "intensity": 0.9179353264983395,
+    "temperature": 17.822787350890014,
+    "bearing": 86.98550774654554,
+    "wind": 0.1375446775912704,
+    "rain": 0,
+    "snowfall": 0,
+    "cloud": 0.1343685695996818,
+    "fog": 0.008217731523440894,
+    "thunder": 0,
+    "ice": 0,
+    "snow": 0,
+    "wetness": 0.07205040175406432
+  }
+}

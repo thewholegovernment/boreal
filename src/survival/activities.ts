@@ -70,8 +70,12 @@ export function activities(day:Day,hooks:Hooks){
       case 'log':return [{id:'log',name:'Lift log',clip:'lift-log',work:'labor',cue:'Lift off',reason:labor()||room('log')||(stores.round?'Split the wood on the block first':undefined),
         effect:()=>{hit();pack.log=1;return 'Carry to the chopping block by the cabin'}}]
       case 'block':
-        if(stores.round)return [{id:'split',name:'Split firewood',clip:'split',cue:'wood-impact',work:'labor',minutes:4,reason:axe||room('wood',4),
-          effect:()=>{stores.round=false;pack.wood+=4;return 'Split four pieces of firewood'}}]
+        if(stores.round)return [{id:'split',name:'Split firewood',clip:'split',cue:'wood-impact',work:'labor',minutes:4,reason:axe||(!stores.fits(stores.amount('log'))?'Lighten your pack first':undefined),
+          effect:()=>{
+            // 7 billets (8.75 kg) plus a stick and a curl of dry bark (.25 kg).
+            stores.round=false;pack.wood+=7;pack.branches++;pack.tinder++
+            return 'Seven pieces of firewood, kindling and tinder'
+          }}]
         return [{id:'place',name:'Place log',reason:pack.log?undefined:'Bring a log',clip:'place-round',cue:'Set down',
           effect:()=>{stores.round=true;pack.log=0;return 'Log on the block'}}]
       case 'berries':case 'branches':case 'mushrooms':{

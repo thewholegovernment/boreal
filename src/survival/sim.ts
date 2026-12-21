@@ -6,6 +6,7 @@ export interface Context {
   inside:boolean
   fireDistance:number // metres to the nearer fire in the current space
   work:Work
+  rescue?:'cook'|'boil'
   load:number // fraction of the carried weight limit
 }
 export interface Fire {
@@ -94,8 +95,17 @@ export class Survival {
     return this.warmth>=68?'Comfortable':this.warmth>=48?'Cool':
       this.warmth>=28?'Cold':this.warmth>=12?'Freezing':'Hypothermic'
   }
-  get danger(){
-    return this.cause||(this.warmth<=14?'Seek warmth':this.thirst>=95?'Drink water':this.hunger>=98?'Eat something':'')
+  get danger(){return this.dangerDuring()}
+  // A remedy may continue through the condition it addresses. Exposure and
+  // health still advance, and any other danger can interrupt the action.
+  private dangerDuring(c?:Context){
+    if(this.cause)return this.cause
+    const fire=c?.inside?this.hearth:this.camp
+    const remedy=c?.work==='idle'&&canCook(fire)?c.rescue:undefined
+    if(this.warmth<=14&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
+    if(this.thirst>=95&&remedy!=='boil')return 'Drink water'
+    if(this.hunger>=98&&remedy!=='cook')return 'Eat something'
+    return ''
   }
   eat(nutrition:number,hydration=0){
     this.hunger=points(this.hunger-nutrition)
@@ -117,11 +127,7 @@ export class Survival {
       env.speed=minutes/(seconds||1)
     }
     for(let i=0;i<n;i++){
-      if(fast&&this.danger){
-        // Warming hands at a live fire is still possible in critical cold.
-        const warming=c.work==='warm'&&(c.inside?this.hearth:this.camp).intensity>0
-        if(!warming||this.thirst>=95||this.hunger>=98)break
-      }
+      if(fast&&this.dangerDuring(c))break
       env.advance((seconds||(fast?1:0))/n)
       this.minutes+=m
       elapsed+=m
