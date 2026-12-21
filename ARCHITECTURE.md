@@ -146,3 +146,7 @@ Save v8 keeps `Day.woodland` separate from permanent tree records. Each basin ha
 ### Pine Bank
 
 The survival world clears a corridor around pineRoute.ts before meshing. pineBank.ts installs trail markers and allocates the shop and resident on approach. barter.ts reads a shared allowance from three optional v9 records. An exchange rechecks stock and capacity at the heft cue, spends one item through the appropriate stores API and records both balances together. Survival minutes determine the next delivery. Inspecting the menu has no side effects. Run node tests/post.mjs against a preview with URL set to its root including the trailing slash. Set OUT to redirect gallery captures.
+
+### Outdoor sound
+
+src/sound.ts unlocks Web Audio from user input during survival play. Wind, foliage, rain, water and fire share a three-second stereo noise buffer. Independent filters follow the current region, shelter and fire distance at roughly 10 Hz. Travel distance drives footsteps. Wood impacts and gun reports use animation cues. Sound runs on real time during accelerated activities and never changes simulation state. Test the production preview with URL set to its root and node tests/sound.mjs to meter the browser output and exercise the saved touch setting.

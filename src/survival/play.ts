@@ -1,3 +1,4 @@
+import {impact} from '../sound'
 import * as T from 'three'
 import {floor} from '../land'
 import {navigation} from '../travel'
@@ -315,6 +316,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     motion.start({
       action:support?'settled-'+support:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
       onEvent:(cue,cycle)=>{
+        if(cue.name==='wood-impact')impact()
         if(site&&site.windfall&&cue.name==='wood-impact'){
           const area=day.away?crossing().wild:wild
           area.chip(site,root.rotation.y,choice.height!)

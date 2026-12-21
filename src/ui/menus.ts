@@ -1,3 +1,4 @@
+import {cycleSound,volumeName} from '../sound'
 import {riverChart} from './chart'
 import {icon} from './icons'
 import {field,$,mobile} from '../input'
@@ -122,6 +123,9 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       function sync(){b.innerHTML=label+'<em>'+ (names[values.indexOf(input.value)]??input.value)+' ›</em>'}
       sync()
     }
+    const sound=choice('',()=>{cycleSound();syncSound()})
+    function syncSound(){sound.innerHTML='Sound<em>'+volumeName()+' ›</em>'}
+    syncSound()
     cycle('Detail','quality',['high','balanced','low'],['High','Balanced','Low'])
     cycle('Scale','scale',['0.65','0.8','0.9','1','1.2'],['65%','80%','90%','100%','120%'])
     const touch=field('mobile')

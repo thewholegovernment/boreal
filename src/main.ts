@@ -1,3 +1,4 @@
+import {enableSound,listen,quiet} from './sound'
 import './style.css'
 import type {Lab} from './animation/lab'
 import {journal} from './survival/save'
@@ -24,6 +25,7 @@ const clamp=T.MathUtils.clamp
 const scene=new T.Scene(),camera=new T.OrthographicCamera()
 const main=document.querySelector('main')!
 function boot(){
+ if(!legacy)enableSound()
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -186,6 +188,7 @@ function boot(){
      }
    }
    const vx=(player.x-lastX)/(dt||1),vz=(player.z-lastZ)/(dt||1)
+   if(play)listen(day,player.x,player.z,Math.hypot(vx,vz)*dt)
    if(play)play.advance(dt,vx,vz)
    else w.player.update(dt,vx,vz,floor)
    $('collect').hidden=!nearest()
@@ -259,6 +262,7 @@ function boot(){
  let last=performance.now(),frames=0,stamp=last
  function frame(now:number){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+   if(lab||ui?.paused||s.cause||!$('panel').hidden)quiet()
    if(lab){lab.tick(dt);lab.draw();requestAnimationFrame(frame);return}
    if(ui?.title)elapsed+=dt
    // The journal and pause screens are DOM overlays. Keep their last

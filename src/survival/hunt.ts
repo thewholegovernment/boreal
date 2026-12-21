@@ -1,3 +1,4 @@
+import {impact} from '../sound'
 import type {Request} from '../animation/types'
 import type {Day} from './day'
 import type {Choice} from './activities'
@@ -182,6 +183,7 @@ export function hunting(day:Day,p:Position,h:Hooks){
     if(committed||!target||!quarry||!stores.loaded)return
     committed=true
     stores.loaded=false
+    impact(true)
     const hit=accurate&&visible(quarry,target)&&!target.flee
     if(hit){
       target.down=body.minutes;target.speed=0;target.alert=0
