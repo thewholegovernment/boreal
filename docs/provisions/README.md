@@ -17,6 +17,8 @@
 
 Each day's estimate allows 65 points of hunger for light activity and sleep. An arduous day in the cold can cost more. Only ready food in the chest and larder counts. Raw food needs a fire, carried food might leave with you, and caches may be a day's walk away. Check the dates too. The estimate counts today's meals and makes no prediction about future losses.
 
+The current journal also shows [firewood at home](../firewood), with a reserve for the hearth.
+
 ## Heat, smoke and time
 
 Roast meat at the hearth for a filling meal. To bring back lighter, longer-lasting provisions, smoke it outdoors. The same rack works beside an outdoor campfire in either region. Each batch uses the oldest portions first and preserves one portion per ingredient.

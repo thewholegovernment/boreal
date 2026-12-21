@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md)
 
 A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
@@ -9,6 +9,12 @@ A single-player survival game set in the northern wilderness in 1765. The landsc
 Start on a September morning. Follow the river east to fill your canteen, gather branches and cut standing deadwood. Take venison from the chest, tend the hearth and get some sleep. The next day is yours. Your browser saves this journey locally.
 
 The [survival guide](docs/survival) covers controls, balance, saving and developer scenarios. **Menu → Developer → Legacy cabin walk** opens the [original three-bundle demonstration](https://thewholegovernment.github.io/boreal/?legacy) separately.
+
+## A winter wood run
+
+Check **Winter stores** in the cabin to see how many nights of heat you have put aside. Take a hatchet west past the bend in the trail. Look for a fallen spruce with a pale, jagged end. **Trim spruce** yields one log. Split it there or carry it to the block. [The field guide](docs/firewood) shows where to look and how wood returns after storms.
+
+[![Looking for windfalls in the cabin woods](docs/firewood/west.jpg)](docs/firewood)
 
 ## Putting food by
 
@@ -128,6 +134,8 @@ node tests/trapline.mjs
 node tests/trapping.mjs
 node tests/larder.mjs
 node tests/provisions.mjs
+node tests/woodland.mjs
+node tests/windfalls.mjs
 node tests/catchment.mjs
 node tests/crossing-walk.mjs
 node tests/crossing-camp.mjs

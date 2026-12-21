@@ -120,3 +120,7 @@ The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [ic
 
 - `src/survival/larderArt.ts` builds the cabin shelves, ties, jars, basket and hanging provisions. Stock changes fill a shared mesh. `src/ui/items.ts` draws the matching journal study, berries, dried mushrooms and smoked hare.
 - `src/survival/smoker.ts` stages meat, fish and two shallow drying trays at outdoor fires. `src/survival/morsels.ts` supplies the portions held for eating. See [the gallery](docs/provisions).
+
+## Fallen timber
+
+`src/survival/harvestModels.ts` builds the irregular spruce section and tangled brush as instanced meshes. A trimmed fall uses the existing shoulder log. The brush shares the reach of the original stick pickup. `woodpileStudy` in `src/ui/items.ts` draws the changing reserve in the [winter journal](docs/firewood).

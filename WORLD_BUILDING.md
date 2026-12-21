@@ -67,3 +67,7 @@ Each [run](src/survival/runs.ts) uses its snowshoe hare's range ID. Place the st
 ## The harvest year
 
 Berries and chanterelles in both regions have individual ripening and closing dates derived from their permanent placement serials. Keep serials stable. Empty berry bushes remain useful landmarks in winter. The year boundary clears only edible plant harvests. Each patch must still come into season. The cabin’s cool shelf sits under the rear window, within reach of the bed and hearth. [Winter stores](docs/provisions) counts food here and in the chest. Anything left across the river has to be brought home.
+
+## Windfall openings
+
+Each [opening](src/survival/windfallSites.ts) needs a unique permanent ID, dry ground, a clear length of about 2.5 metres along local X and an open approach from local −Z. Check both standing points at 0.854 m and 0.48 m. Keep the cabin woods sites at least 35 metres from the door. Check High Water during a flood. A new fall must leave room for pitched camps, dropped loads and unclaimed timber. Only active sites reserve camping space.

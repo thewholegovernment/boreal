@@ -14,7 +14,9 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [Trapping and hide work](docs/trapping) gives the traveller a reason to circle back, even without another shot. Test a week of visits to the falls and the ridge. Watch how often a catch spoils before the traveller returns, how easy it is to find a set in winter, and whether the lining is worth preparing before the first snow.
 
-[Winter provisions](docs/provisions) brings the harvest home. Test three consecutive cold days with ordinary depletion. Check the cost of smoking a batch against keeping the hearth going through the night. Consider storm-fallen branches as a seasonal source of kindling if repeated trips exhaust the woods. Retain felled trees and permanent stumps.
+[Winter provisions](docs/provisions) brings the harvest home. Test three consecutive cold days with ordinary depletion. Check the cost of smoking a batch against keeping the hearth going through the night. Keep track of how often a warmer coat saves a trip for fuel.
+
+[A winter wood run](docs/firewood) adds dispersed windfalls, occasional fresh kindling and a hearth reserve in Winter stores. Test whether people learn a few routes for gathering and can recognise a fresh fall in snow. Check the effort of carrying a single log home against splitting it on site before changing pack limits.
 
 Next, observe a first visit without developer travel. Can players read the fork and find their way home after a storm? Measure the first region change and repeated trips on real phones before expanding the map. Check food and dry kindling over longer outings.
 

@@ -112,3 +112,7 @@ Use the paired prints and a landmark as clues to a run. Tie a short, faded red c
 ## Food at home
 
 Leave the bed and the hearth readable on either side of the larder. Hang a few pairs of fish, keep the work surface low and echo the amber crocks and blue cloth in the [winter journal](docs/provisions). Save the little clock mark for food that needs attention. Keep the drying rack low over the fire so the player’s hands remain visible.
+
+## Winter wood runs
+
+Keep the sharp pale splinters on a snapped spruce readable beside the darker bark. The scatter of limbs should distinguish a fresh fall from a neat log. Keep the familiar approach camera, modest snow on upper surfaces, and a clear working side. Avoid additional cutaways or permanent markers. See [the western pines and ridge](docs/firewood).

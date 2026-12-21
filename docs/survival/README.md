@@ -115,7 +115,7 @@ MOBILE=1 node tests/survival-gallery.mjs
 
 ## Limits and next tests
 
-- Only the designated deadwood can be felled. Wood remains depleted. Berries and chanterelles return each growing season. The chest holds a little venison. You can hunt, trap and fish in either region.
+- Only the designated deadwood can be felled. Stumps stay put. [New windfalls](../firewood) appear well beyond the clearing. Storms can also bring down small branches. Berries and chanterelles return each growing season. The chest holds a little venison. You can hunt, trap and fish in either region.
 - Water tracks treatment. Food except hardtack spoils over time. Temperature and storage both matter. Disease is deferred. Tool condition is reserved for later wear and repair. The coat changes insulation while keeping the original silhouette.
 - Large wood loads use a representative carrying pose. Racks and shelves show a limited number of objects. Ground contact on steep or crowded terrain is approximate. Carrying a log between regions requires setting it down and cutting it into billets first.
 - Check first-time navigation from the river to the cabin, winter fuel demand and a complete evening on physical iOS and Android phones before expanding the simulation.
