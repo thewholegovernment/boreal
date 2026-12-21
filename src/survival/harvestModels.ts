@@ -81,6 +81,87 @@ function sticks(g:T.Group){
   rod(g,0xb28354,[-.415,.156,-.288],[.331,.131,.279],.043,.023)
   rod(g,0xf0bc81,[-.422,.156,-.293],[-.413,.156,-.287],.034)
 }
+// A snapped spruce top. Carry the grain through to the splinters at
+// either end. Leave the centre clear for the hatchet swing.
+function windfall(g:T.Group){
+  const xyz:number[]=[],rgb:number[]=[]
+  function tri(a:V,b:V,c:V,hue:number){
+    const tint=new T.Color(hue)
+    for(const v of [a,b,c]){xyz.push(...v);rgb.push(tint.r,tint.g,tint.b)}
+  }
+  const n=12
+  const wood=[0x744632,0x8e5a36,0x533023,0x664332,0x634128,0x402c22]
+  const split=[0xf1ce8a,0xc58445,0xfedb99,0xe0a963,0xb87742]
+  function ring(i:number,x:number,scale=1):V{
+    const a=i*2*Math.PI/n+.072*sin(x*6)
+    const r=(.162-.031*x)*scale*(1+.048*cos(i*4.3+x*7))
+    return [x,.158-.022*x+r*cos(a),.038*x*x+r*sin(a)]
+  }
+  const root=[-.91,-.63,-.86,-.99,-.85,-.96,-.97,-.96,-.92,-.57,-.72,-.86]
+  const edges=[root.map((x,i)=>ring(i,x)),
+    ...[-.36,.12,.61].map(x=>root.map((_,i)=>ring(i,x+.071*sin(i*3+x)))),
+    root.map((_,i)=>ring(i,.91+.071*sin(i*2.1)))]
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n
+    for(let k=1;k<edges.length;k++){
+      const a=edges[k-1][i],b=edges[k-1][j],c=edges[k][j],d=edges[k][i]
+      tri(a,b,c,wood[i%6]);tri(a,c,d,wood[i%6])
+      if((k+i)%2===0){
+        const ridge=ring(i+.42,a[0]*.59+d[0]*.41,1.14)
+        tri(a,ridge,d,0x39261c)
+        tri(a,b,ridge,0x996c46)
+      }
+    }
+    for(const side of [-1,1]){
+      const outer=side<0?edges[0]:edges[edges.length-1]
+      const tip=(k:number)=>ring(k,side*(1.104+.104*sin(5*k+side)),.93+.074*sin(k*3.7))
+      const a=side<0?i:j,b=side<0?j:i
+      tri(tip(a),tip(b),outer[b],split[i%5])
+      tri(tip(a),outer[b],outer[a],split[(i+3)%5])
+      tri(tip(a),[side,.158,0],tip(b),split[(i+1)%5])
+    }
+  }
+  const shape=new T.BufferGeometry()
+  shape.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  shape.computeVertexNormals()
+  g.add(new T.Mesh(shape,new T.MeshBasicMaterial({vertexColors:true})))
+  rod(g,pale,[-.93,.265,.03],[-1.233,.34,.081],.065,.007)
+  rod(g,0xf8cf91,[-.88,.227,-.123],[-1.184,.265,-.176],.034,.005)
+  rod(g,ash,[.91,.235,-.018],[1.232,.293,-.05],.041,.008)
+  for(const [x,z] of [[-.625,-1],[.115,1]]){
+    rod(g,0x493024,[x,.207,.065*z],[x+.045,.28,.147*z],.078,.047)
+    rod(g,ash,[x+.044,.278,.143*z],[x+.051,.303,.167*z],.041,.029)
+  }
+  // Lower boughs are crushed under the stem. The torn forks curl up
+  // and away from its narrow end.
+  rod(g,bark,[-.63,.17,0],[-.52,.077,.49],.072,.044)
+  rod(g,sun,[-.543,.065,.47],[-.37,.154,.62],.046,.019)
+  rod(g,bark,[.36,.143,0],[.62,.22,.348],.064,.042)
+  rod(g,0x775038,[.61,.22,.341],[.91,.26,.54],.044,.029)
+  rod(g,pale,[.91,.26,.54],[.95,.278,.564],.029,.012)
+  rod(g,sun,[.64,.22,.359],[.81,.45,.39],.032,.011)
+  rod(g,bark,[.61,.13,0],[.89,.062,-.51],.055,.03)
+  rod(g,ash,[.89,.062,-.51],[.97,.084,-.59],.031,.011)
+  rod(g,bark,[.678,.108,-.136],[.656,.187,-.374],.04,.018)
+  rod(g,0x503020,[.42,.21,0],[.52,.45,-.11],.065,.043)
+  rod(g,0xeec480,[.52,.45,-.11],[.547,.496,-.118],.041,.014)
+}
+function brush(g:T.Group){
+  // Two wind-stripped forks on top of a crooked stick.
+  rod(g,bark,[-.39,.04,-.14],[.24,.05,.121],.045,.04)
+  rod(g,sun,[.225,.05,.11],[.41,.05,.28],.04,.016)
+  rod(g,0x865431,[-.25,.053,-.58],[.098,.129,.036],.059,.047)
+  rod(g,0xeeb977,[-.25,.053,-.58],[-.276,.053,-.621],.052,.024)
+  rod(g,sun,[.095,.129,.019],[.21,.069,.621],.05,.021)
+  rod(g,bark,[.098,.129,.036],[.37,.205,.309],.038,.012)
+  rod(g,sun,[-.095,.089,-.31],[-.28,.158,-.12],.04,.013)
+  rod(g,0x64452c,[.31,.044,-.52],[-.14,.15,.186],.056,.04)
+  rod(g,pale,[.31,.044,-.52],[.357,.049,-.586],.05,.011)
+  rod(g,0x946036,[-.137,.149,.171],[-.28,.051,.6],.041,.022)
+  rod(g,bark,[-.14,.15,.186],[-.398,.187,.38],.04,.018)
+  rod(g,0xb48755,[-.14,.15,.186],[-.003,.227,.45],.025,.012)
+}
 function berryBush(g:T.Group){
   for(let i=0;i<9;i++){
     const a=i*2.4,x=.377*sin(a),z=.377*cos(a),y=.48+.132*sin(i*1.55)
@@ -120,6 +201,7 @@ function notch(g:T.Group){
 
 export const models:Record<string,Builder>={
   stump:fixed(stump),snag:fixed(snag),notch:fixed(notch),log:props['wood-log'],
+  windfall:fixed(windfall),brush:fixed(brush),
   sticks:fixed(sticks),bush:fixed(berryBush),fruit:fixed(fruit),mushrooms:fixed(mushrooms),
   chip:fixed(g=>flake(g,0xf2b46d,[0,0,0],[.063,.019,.034]))
 }

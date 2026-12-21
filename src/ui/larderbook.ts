@@ -2,7 +2,7 @@ import type {Day} from '../survival/day'
 import {stockReport} from '../survival/larder'
 import {foodLife,items,type Perishable} from '../survival/supplies'
 import {icon} from './icons'
-import {illustration,larderStudy} from './items'
+import {illustration,larderStudy,woodpileStudy} from './items'
 
 export const useSoon=(item:Perishable,minutes:number)=>minutes<=Math.min(1440,foodLife[item]/4)
 
@@ -13,8 +13,20 @@ export function shelfLife(minutes:number){
   return hours+'h'+(minutes%60?' '+minutes%60+'m':'')
 }
 
-// This page only accounts for meals at home. Supplies packed for the
-// trail or left in a cache have to come back before they count.
+// Four split billets over kindling sustain a hearth for about eight
+// hours. Count only wood set aside at home, separate from a live fire.
+function hearth(inside:number,outside:number){
+  const count=inside+outside
+  const nights=(count>=4?Math.floor(count/4).toString():'')+['','¼','½','¾'][count%4]
+  const supply=count?'Firewood · '+nights+(count<=4?' night':' nights'):'No wood stored'
+  return '<button class="bk-shelf bk-hearth" data-source="chest" data-category="Materials" data-first="wood">'+woodpileStudy(count)+
+    '<span><strong'+(count<4?' class="bk-low"':'')+'>'+supply+icon('right')+'</strong>'+
+    '<span>Chest '+inside+' · Outdoor pile '+outside+'</span>'+
+    '<em>4 billets for about 8 hours</em></span></button>'
+}
+
+// Supplies packed for the trail or left in a cache have to come back
+// before they count toward either estimate.
 export function winterNotes(day:Day,divider:string){
   const stores=day.stores
   const larder=stockReport(day,stores.larder),chest=stockReport(day,stores.chest)
@@ -40,6 +52,7 @@ export function winterNotes(day:Day,divider:string){
     larderStudy(stores.larder)+'<h2>'+supply+'</h2><p>'+tally+'</p>'+
     '<div class="bk-foot"><button class="bk-link" data-do="back">'+icon('back')+'Back</button><span>Day '+day.days+'</span></div></div>'+
     '<div class="bk-leaf bk-b bk-priority"><h2 class="bk-heading">Use first</h2>'+divider+
-    '<div class="bk-shelves">'+shelf('larder',larder)+shelf('chest',chest)+'</div>'+divider+
-    '<p>The cool larder slows spoilage. Times reflect the temperature now.</p></div>'
+    '<div class="bk-shelves">'+shelf('larder',larder)+shelf('chest',chest)+'</div>'+
+    '<p>The cool larder slows spoilage.</p>'+divider+
+    hearth(stores.chest.wood,stores.pile)+'</div>'
 }

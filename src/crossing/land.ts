@@ -33,6 +33,12 @@ export function trail(x:number,z:number){
   return Math.sqrt(d)
 }
 
+// Keep harvest IDs stable when moving the trail or adding new timber.
+export const snags=[
+  ['tree',1100,-21,-.25,.66],['tree',1101,-7.25,-20.25,2.43],
+  ['tree',1102,16.5,-2.75,3.87],['tree',1103,19,-13,4.12]
+] as const
+
 export const patches=[
   ['branches',-18,.45,1000],['mushrooms',-15,-5.4,1001],['berries',-9,-11.8,1002],
   ['branches',8.1,-9.8,1003],['berries',13,-3.7,1004],['mushrooms',12.1,7.2,1005],

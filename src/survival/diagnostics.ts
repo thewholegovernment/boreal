@@ -1,3 +1,5 @@
+import {newWoodland} from './woodland'
+import {windfallSites} from './windfallSites'
 import {$,field} from '../input'
 import {applyPreset} from '../presets'
 import {riverState} from '../crossing/basin'
@@ -50,11 +52,13 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     $('testResult').textContent=text
     play.events.changed()
   }
-  const destinations:Record<string,()=>void>={
+  const destinations:Record<string,()=>void|string>={
     'Cabin door':()=>play.relocate(false),
     'Campfire':()=>play.relocate(false,{x:2,z:1.5},Math.PI/2),
     'Chopping block':()=>play.relocate(false,{x:-.28,z:-.31},Math.PI),
     'Woodpile':()=>play.relocate(false,{x:.4,z:-5.09},-Math.PI/2),
+    'Windfall · Home':()=>windfall('home'),
+    'Windfall · High Water':()=>windfall('crossing'),
     'Standing timber':()=>play.relocate(false,{x:4,z:-2.75},Math.PI),
     'Hide frame':()=>play.relocate(false,hideStand,hideStand.yaw),
     'Hearth':()=>indoor('fire'),
@@ -81,6 +85,12 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       const p=r.point(Math.max(0,r.birth(0).s-8))
       play.relocate(false,p,p.yaw,r.range.region)
     }
+  }
+  function windfall(region:'home'|'crossing'){
+    const falls=windfallSites.filter(s=>s.region===region&&day.woodland.falls[s.id]?.stage==='fallen')
+    const p=falls.find(s=>s.id===2001)??falls[0]
+    if(!p)return 'No uncut windfalls in this region.'
+    play.relocate(false,{x:p.x-Math.sin(p.yaw)*.854,z:p.z-Math.cos(p.yaw)*.854},p.yaw,region)
   }
   function indoor(id:string){
     const p=play.room.sites.find(s=>s.id===id)!.stand!
@@ -134,8 +144,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     const place=field('locationTest').value
     if(stores.pack.log&&(day.away||place!=='Chopping block'))return result('Set down the log before travel.')
     if(place==='My bedroll'&&!day.camps.some(c=>c.bed))return result('The bedroll is packed.')
-    destinations[place]()
-    result('At '+place)
+    result(destinations[place]()||'At '+place)
   }
   $('spawn').onclick=()=>{
     const key=field('spawnItem').value as Item
@@ -166,6 +175,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
+    Object.assign(day.woodland,newWoodland(stores.records,body.minutes,day))
+    day.woodRevision++
     for(const set of day.line.sets)stores.chest[set.kind]++
     day.line.sets.length=0
     day.fishing={};day.wildlife={};play.hunt.reset()
@@ -208,6 +219,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
       'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
       'Field camps '+day.camps.length+' · Dropped loads '+day.drops.length+(day.nearCamp?' · Ring '+Math.ceil(day.nearCamp.fire.fuel)+' min':''),
+      'Uncut windfalls · Woods '+windfallSites.filter(s=>s.region==='home'&&day.woodland.falls[s.id]?.stage==='fallen').length+
+        ' · High Water '+windfallSites.filter(s=>s.region==='crossing'&&day.woodland.falls[s.id]?.stage==='fallen').length,
       'Larder '+pantry.ready+' ready · '+pantry.raw+' raw · '+pantry.days.toFixed(1)+' days',
       'Load '+stores.weight+' / '+stores.capacity+' kg',
       'Fuel (min) · Hearth '+Math.ceil(body.hearth.fuel)+' · Camp '+Math.ceil(body.camp.fuel)+' · Shelter '+Math.ceil(day.reach.fire.fuel),

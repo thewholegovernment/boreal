@@ -268,3 +268,11 @@
 @media(max-width:540px) and (orientation:portrait){
  .ledger .bk-home,.ledger .bk-reserve .bk-heading{padding-right:35px}
 }
+
+/* Keep the wood estimate with the other cabin reserves. */
+.ledger .bk-priority p{min-height:0;margin:0 auto .4em;font-style:italic;font-size:.93em}
+.ledger .bk-hearth{flex:0 0 28%;margin-top:.2em}
+.ledger .bk-hearth .item-art{max-height:100%}
+@media(max-height:345px),(max-height:630px) and (max-width:540px) and (orientation:portrait){
+ .ledger .bk-priority p{display:none}
+}

@@ -551,6 +551,26 @@ export function illustration(item:Item){
   return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round">'+art[item]+'</svg>'
 }
 
+// A pair of posts with up to four nights of split wood between them.
+// Each billet shows its end grain. The empty rails stay visible.
+export function woodpileStudy(count:number){
+  const post=(x:number)=>group('translate('+x+' 0)',
+    shape('M-4 15L-1 12 4 14 3 70H-3Z',bark,2.2)+
+    pen('M-2 16L2 15M-1 18V60',gold,1.7))
+  const logs=row(Math.min(count,16),i=>{
+    const x=19+(i%4)*17,y=61-Math.floor(i/4)*14
+    return group('translate('+x+' '+y+') rotate('+[2,-4,4,-1][i%4]+')',
+      shape('M-8 -6L1 -12H15L17 0 8 6 -8 6Z',bark,2)+
+      wash('M-8 -6L1 -11H14L7 -5Z','c17a3d')+
+      shape('M-8 -6L6 -7 8 4 -6 6Z',i%3?'e7a149':'ffc46a',1.8)+
+      pen('M-4 2Q2 3 3 -4M-5 -5L-3 -2',russet,1.5))
+  })
+  return '<svg class="item-art" aria-hidden="true" viewBox="0 0 100 78" stroke-linejoin="round" stroke-linecap="round">'+
+    wash('M0 71L24 65 50 68 77 64 99 71 73 74 37 73 11 75Z','b48c56')+
+    shape('M8 66L16 60H93L86 71H8Z',russet,2)+
+    pen('M12 68H62',gold,1.6)+post(7)+logs+post(85)+'</svg>'
+}
+
 // The shelf under the cabin window. Only draw the foods on this shelf.
 // The striped cloth and empty basket identify the larder even when bare.
 export function larderStudy(stock:Stock){

@@ -11,7 +11,7 @@ import type {Site} from './sites'
 
 export const subjects={
   larder:'Larder',run:'Hare run',hideFrame:'Hide frame',tracks:'Tracks',carcass:'Fallen game',animal:'Wildlife',fish:'Fishing bank',bundle:'Set down',haul:'Carried log',journey:'High Water',bed:'Bed',bench:'Bench',fire:'Fire',door:'Cabin',exit:'Cabin door',water:'Running water',
-  block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',
+  block:'Chopping block',pile:'Woodpile',rack:'Wood rack',chest:'Storage chest',tree:'Standing deadwood',windfall:'Windfall',
   branches:'Fallen branches',berries:'Berry bush',mushrooms:'Chanterelles',trunk:'Fallen spruce',log:'Log'
 }
 
@@ -38,7 +38,7 @@ export interface Choice {
   height?:number
   effect?:()=>string
 }
-type Hooks={wild?:(site:Site)=>Choice[],harvest:(site:Site)=>void,enter:(inside:boolean)=>void,open:(screen:'sleep'|'chest')=>void}
+type Hooks={wild?:(site:Site)=>Choice[],harvest:(site:Site)=>void|boolean,enter:(inside:boolean)=>void,open:(screen:'sleep'|'chest')=>void}
 export function activities(day:Day,hooks:Hooks){
   const {body,stores}=day
   const tool=(id:Item,label:string)=>stores.pack[id]?undefined:'Bring '+label
@@ -104,10 +104,13 @@ export function activities(day:Day,hooks:Hooks){
           effect:()=>{day.fill();return 'Canteen filled · Untreated'}}]
       case 'tree':return [{id:'chop',name:'Chop',clip:'chop',work:'labor',cue:'wood-impact',minutes:2,reason:axe,
         effect:()=>{hit();return site.disabled?'Timber falling':''}}]
+      case 'windfall':return [{id:'limb',name:'Trim spruce',clip:'trim',cue:'wood-impact',height:.328,
+        repeats:3,work:'labor',minutes:7,timed:true,reason:tool('hatchet','your hatchet')||labor(),
+        effect:()=>hit()===false?'Timber already cut':'One log · Carry it or split it here'}]
       case 'trunk':return [{id:'buck',name:'Cut into logs',clip:'trim',cue:'wood-impact',work:'labor',minutes:4,height:.41,
         reason:tool('hatchet','your hatchet')||labor(),effect:()=>{hit();return 'Cut two logs'}}]
       case 'log':return [{id:'log',name:'Lift log',clip:'lift-log',work:'labor',cue:'Lift off',reason:labor()||room('log')||(stores.round?'Split the wood on the block first':undefined),
-        effect:()=>{hit();pack.log=1;return 'Carry to a block or set it down'}},fieldCut(day,hit)]
+        effect:()=>{if(hit()===false)return 'Log unavailable';pack.log=1;return 'Carry to a block or set it down'}},fieldCut(day,hit)]
       case 'block':
         if(stores.round)return [{id:'split',name:'Split firewood',clip:'split',cue:'wood-impact',work:'labor',minutes:4,reason:axe||(!stores.fits(stores.amount('log'))?'Lighten your pack first':undefined),
           effect:()=>{

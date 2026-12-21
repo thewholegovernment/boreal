@@ -1,3 +1,4 @@
+import {newWoodland,tendWoodland} from './woodland'
 import {tendFood} from './larder'
 import {tendLine,type Line} from './trapline'
 import type {Position} from './sites'
@@ -17,6 +18,8 @@ export class Day {
   readonly reach=newReach()
   readonly upstream=new Environment()
   wildlife:Wildlife={}
+  woodland=newWoodland()
+  woodRevision=0
   line:Line={sets:[],rack:null}
   observer?:Position
   fishing:Record<string,{attempts:number,returns:number[]}>={}
@@ -60,6 +63,7 @@ export class Day {
         if(this.line.rack||this.line.sets.length)
           tendLine(this,now,travelling||this.inside?undefined:this.observer)
         tendFood(this,now)
+        if(now%60===0)tendWoodland(this,now,travelling)
       },
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,

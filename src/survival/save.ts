@@ -5,6 +5,7 @@ import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
 import {emptyStock,foodDates,foodLife,fishKeys,isFish,items,perishableKeys,type Item,type Stock} from './supplies'
 import {validWildlife} from './wildlife'
 import {validLine} from './trapline'
+import {newWoodland,validWoodland} from './woodland'
 import type {Play} from './play'
 
 const key='boreal.survival'+(new URLSearchParams(globalThis.location?.search).has('test')?'.test':'')
@@ -16,7 +17,8 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:7,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    version:8,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    woodland:day.woodland,
     camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(foodDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
@@ -72,8 +74,8 @@ function matches(model:unknown,value:unknown):boolean{
   if(model===schema.wildlife)return validWildlife(value)
   if(model===schema.freshness)return Array.isArray(value)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
-  // The rack can be empty. Validate the line against the clock and animals below.
-  if(model===schema.line)return true
+  // These records depend on elapsed time and other ledgers. Validate below.
+  if(model===schema.line||model===schema.woodland)return true
   if(model===schema.fishing)return Object.entries(value).every(([id,pool])=>
     /^[a-z]+(?:-[a-z]+)*$/.test(id)&&id!=='constructor'&&pool&&Object.keys(pool).length===2&&
     count(pool.attempts)&&Array.isArray(pool.returns)&&pool.returns.length<=6&&
@@ -159,6 +161,12 @@ function decode(raw:string):Page{
       return dates
     })
     page.freshness.push(foodDates(page.stores.larder))
+    page.version=7
+  }
+  if(page?.version===7){
+    // The earlier ledger knows which branches were taken but not when.
+    // Start their wait at migration. Never clear a stump or an unclaimed log.
+    introduce(page,{woodland:newWoodland(page.stores.records,page.body.minutes,page)})
     page.version=schema.version
   }
   validate(page)
@@ -182,6 +190,7 @@ function validate(page:Page){
   }
   const stocks=stocksOf(page)
   const total=(id:Item)=>stocks.reduce((sum,s)=>sum+s[id],0)
+  if(!validWoodland(page.woodland,b.minutes,records))throw Error('Invalid woodland history')
   if(!validLine(page.line,b.minutes,page.wildlife))throw Error('Invalid trapline or hide frame')
   const traps=(kind:'snare'|'boxTrap')=>total(kind)+page.line.sets.filter(t=>t.kind===kind).length
   if(traps('snare')!==2||traps('boxTrap')!==1)throw Error('Inconsistent trap ownership')
@@ -250,6 +259,7 @@ export function journal(day:Day, play:Play){
     for(const id of Object.keys(records))delete records[id]
     Object.assign(records,page.stores.records)
     Object.assign(stores,page.stores,{records})
+    Object.assign(day.woodland,page.woodland)
     day.boiled=page.boiled
     Object.assign(day.reach,page.reach)
     day.camps.splice(0,day.camps.length,...page.camps)

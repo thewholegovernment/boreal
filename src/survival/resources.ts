@@ -3,6 +3,10 @@ import {floor,smooth} from '../land'
 import {homeHarvests,type HarvestPlacement} from './homeHarvests'
 import type {Environment} from '../environment'
 import type {Site} from './sites'
+import type {Day} from './day'
+import type {Region} from '../crossing/basin'
+import {offset} from './camp'
+import {windfallSites} from './windfallSites'
 import type {Circle} from '../region'
 import {models} from './harvestModels'
 
@@ -39,11 +43,13 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean,heightAt
 }
 
 export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger,
-                          placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor,calendar?:Environment){
+                          placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor,calendar?:Environment,
+                          woods?:{day:Day,region:Region}){
   const sites:Site[]=[],circles:Circle[]=[],roots:Root[]=[]
   // Nearby patches ripen on different dates. Keep the starting September
   // foraging walk intact. A bare bush remains a landmark in winter.
   const patches:{site:Site,first:number,last:number}[]=[]
+  const brush=new Map<Site,number>()
   const serials=new Set<number>()
   for(const [kind,serial,x,z,spin] of placements){
     if(!Number.isSafeInteger(serial)||serial<0||serials.has(serial))throw Error('Invalid harvest serial '+serial)
@@ -54,6 +60,7 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     const logs:Site[]=tree?['a','b'].map(s=>({id:id+'-'+s,kind:'log',x,z,disabled:true})):[]
     const center={x,z,r:.26}
     if(tree)circles.push(center)
+    if(kind==='branches')brush.set(site,serial)
     sites.push(site,...logs)
     if(kind==='berries'||kind==='mushrooms'){
       const early=kind==='mushrooms'
@@ -63,6 +70,34 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     const roll=atan2(heightAt(x+.4,z)-heightAt(x-.4,z),.8)
     roots.push({site,center,logs,spin,hitTime:-Infinity,y:heightAt(x,z),pitch,roll})
   }
+  // Only a handful of these locations hold wood at once. Keep the same
+  // interaction objects for the life of the scene and draw just the active ones.
+  const gaps=windfallSites.filter(p=>p.region===woods?.region).map(p=>{
+    const {id,x,z,yaw}=p
+    const base={x,z,windfall:id,disabled:true}
+    const top:Site={...base,id:'fall-'+id,kind:'windfall',stand:{...offset(p,0,-.854),yaw}}
+    const log:Site={...base,id:'fall-'+id+'-log',kind:'log',stand:{...offset(p,0,-.48),yaw}}
+    sites.push(top,log)
+    const a=offset(p,-1,0),b=offset(p,1,0)
+    const slope=atan2(heightAt(b.x,b.z)-heightAt(a.x,a.z),2)
+    return {top,log,id,x,z,yaw,slope,y:heightAt(x,z)}
+  })
+  let revision=-1
+  const visible:typeof gaps=[]
+  function syncWood(){
+    if(!woods||revision===woods.day.woodRevision)return
+    const {woodland,woodRevision}=woods.day
+    revision=woodRevision
+    visible.length=0
+    for(const gap of gaps){
+      const stage=woodland.falls[gap.id]?.stage
+      gap.top.disabled=stage!=='fallen'
+      gap.log.disabled=stage!=='log'
+      if(!gap.top.disabled||!gap.log.disabled)visible.push(gap)
+    }
+    for(const site of brush.keys())site.disabled=!!records[site.id]
+  }
+
   // The standing deadwood opens the same small sightline around the player
   // as the surrounding live forest. Only upward-facing surfaces collect snow.
   const mat=new T.MeshLambertMaterial({vertexColors:true})
@@ -85,7 +120,9 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
   for(const [name,build] of Object.entries(models)){
     const g=new T.Group()
     build(g)
-    const mesh=new T.InstancedMesh((g.children[0] as T.Mesh).geometry,mat,name==='chip'?10:name==='log'?circles.length*2:roots.length)
+    const capacity=name==='chip'?10:name==='log'?circles.length*2+gaps.length:
+      name==='windfall'?gaps.length:roots.length
+    const mesh=new T.InstancedMesh((g.children[0] as T.Mesh).geometry,mat,capacity)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0
     mesh.castShadow=mesh.receiveShadow=true
@@ -115,6 +152,7 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       site.disabled=calendar.day<first||calendar.day>last||!!records[site.id]
   }
   function advance(dt:number){
+    syncWood()
     ripen()
     now+=dt
     for(let i=falling.length-1;i>=0;i--){
@@ -160,12 +198,36 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       refresh(root)
     }
     checked=0
+    revision=-1
+    syncWood()
     ripen()
   }
+  function chip(site:Site,yaw:number,height:number){
+    splinters.time=now;splinters.angle=yaw
+    splinters.x=site.x-.23*cos(yaw);splinters.z=site.z+.23*sin(yaw)
+    splinters.y=heightAt(site.x,site.z)+height
+  }
   function hit(site:Site,yaw:number){
-    if(site.disabled)return
-    const {x,z,id,kind}=site
-    if(kind!=='tree'&&kind!=='trunk'){site.disabled=true;records[id]=1;return}
+    if(site.disabled)return false
+    const {x,z,id,kind,windfall}=site
+    if(woods&&windfall!==undefined){
+      const {day}=woods
+      const fall=day.woodland.falls[windfall]
+      if(fall?.stage!==(kind==='windfall'?'fallen':'log'))return false
+      fall.stage=kind==='windfall'?'log':'spent'
+      fall.at=Math.floor(day.body.minutes)
+      day.woodRevision++
+      syncWood()
+      return true
+    }
+    if(kind!=='tree'&&kind!=='trunk'){
+      site.disabled=true;records[id]=1
+      if(woods&&kind==='branches'){
+        woods.day.woodland.brush[brush.get(site)!]=Math.floor(woods.day.body.minutes)
+        woods.day.woodRevision++
+      }
+      return true
+    }
     const root=roots.find(r=>r.site===site)!
     const stage=records[id]=(records[id]||0)+1
     splinters.time=now;splinters.angle=yaw
@@ -174,13 +236,15 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       root.hitTime=now
       records[id+'-yaw']=yaw
       if(stage===3){
-        const {angle,side}=landing(site,yaw,open,heightAt)
+        const clear=(u:number,v:number)=>open(u,v)&&!visible.some(p=>Math.hypot(p.x-u,p.z-v)<1.45)
+        const {angle,side}=landing(site,yaw,clear,heightAt)
         falling.push(root)
         records[id+'-side']=side
         records[id+'-yaw']=angle
       }
     }
     refresh(root)
+    return true
   }
   restore()
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),bounds=new T.Sphere()
@@ -190,6 +254,16 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     wet.value.set(e.snow,e.wetness)
     traveller.value.copy(pos);traveller.value.y+=1.1
     for(const m of groups)m.count=0
+    syncWood()
+    for(const {top,log,x,y,z,yaw,slope} of visible){
+      if(camera){
+        bounds.center.set(x,y+.2,z)
+        bounds.radius=1.5
+        if(!frustum.intersectsSphere(bounds))continue
+      }else if((pos.x-x)**2+(pos.z-z)**2>16*16)continue
+      if(!top.disabled)put('windfall',x,y,z,yaw,0,slope)
+      else if(log!==held)put('log',x,y+.123,z,yaw,0,slope)
+    }
     for(const root of roots){
       const {site,logs,spin,y,pitch,roll}=root
       const {x,z}=root.center
@@ -203,7 +277,8 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
           put('bush',x,y,z,spin)
           if(!site.disabled)put('fruit',x,y,z,spin)
         }else if(!site.disabled&&held!==site){
-          put(site.kind==='branches'?'sticks':'mushrooms',x,y,z,spin,
+          const renewed=site.kind==='branches'&&woods?.day.woodland.brush[brush.get(site)!]!==undefined
+          put(renewed?'brush':site.kind==='branches'?'sticks':'mushrooms',x,y,z,spin,
             pitch*cos(spin)-roll*sin(spin),roll*cos(spin)+pitch*sin(spin))
         }
         continue
@@ -247,5 +322,5 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       m.instanceMatrix.needsUpdate=true
     }
   }
-  return {sites,circles,hit,restore,advance,update}
+  return {sites,circles,hit,chip,restore,syncWood,advance,update}
 }

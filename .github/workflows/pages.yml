@@ -35,6 +35,7 @@ jobs:
           node tests/wildlife.mjs
           node tests/trapline.mjs
           node tests/larder.mjs
+          node tests/woodland.mjs
       - name: Verify animation poses, handoffs and catalog
         run: |
           node tests/director.mjs
@@ -88,3 +89,4 @@ jobs:
           node tests/hunting.mjs
           node tests/trapping.mjs
           node tests/provisions.mjs
+          node tests/windfalls.mjs

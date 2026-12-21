@@ -9,7 +9,7 @@ import type {Day} from '../survival/day'
 import {crossingProps} from './props'
 import {crossingForest} from './forest'
 import {crossingWater} from './water'
-import {bridgeZ,fordZ,bank,floor,patches,span,floodsAt,waterY,underRoof} from './land'
+import {bridgeZ,fordZ,bank,floor,patches,snags,span,floodsAt,waterY,underRoof} from './land'
 
 export const homeTrail={x:23,z:-.82,yaw:Math.PI/2}
 export const arrival={x:-25,z:3,yaw:Math.PI/2}
@@ -54,9 +54,8 @@ export function crossingScene(day:Day,w:ReturnType<typeof world>){
   // lean-to. Serials share the home harvest ledger across both regions.
   const wild=resources(scene,(x,z)=>passable(x,z)&&campOpen(day.camps,'crossing',x,z),day.stores.records,[
     ...patches.map(([k,x,z,id])=>[k,id,x,z,id*.92] as const),
-    ['tree',1100,-21,-.25,.66],['tree',1101,-7.25,-20.25,2.43],
-    ['tree',1102,16.5,-2.75,3.87],['tree',1103,19,-13,4.12]
-  ],floor,day.env)
+    ...snags
+  ],floor,day.env,{day,region:'crossing'})
   solids.push(...wild.circles)
   const sites=[...fixtures,...wild.sites]
   function water():Site|undefined{

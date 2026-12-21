@@ -93,7 +93,8 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Keeping fish','Clean your catch in the satchel with a knife. Roast it over a fire or smoke up to three at once outdoors. Feed the fire first. Smoked trout keeps for about twelve days in mild weather.'],
       ['Preserving','On a well-fed outdoor fire, smoke venison, hare or cleaned trout. Dry berries and chanterelles before the season ends in autumn. Dried berries also bait a box trap. Older ingredients give a shorter keeping time.'],
       ['Winter stores','Use the larder between the bed and hearth. Select food in the chest and choose Put by, or store food from the satchel. Cold slows spoilage. Winter stores estimates how many days of ready food you have.'],
-      ['Firewood','Gather loose sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, shoulder one log and split it at the block by the cabin.'],
+      ['Firewood','Gather sticks for tinder and kindling. Chop bare, broken trees three times. Cut the trunk, then split each log on the spot or carry it to the block. Felled trees stay down.'],
+      ['Windfalls','Try the woods beyond the bend west of home. Look for fallen spruce with a pale, jagged end. Trim it with your hatchet for one log. Wind and heavy snow bring down more wood over time. Four billets and kindling cover a night at the hearth.'],
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. At the fork, follow the rising trail for the bridge or the low trail for the ford.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']

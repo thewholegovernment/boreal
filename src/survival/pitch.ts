@@ -80,7 +80,7 @@ export function pitches(day:Day,pos:Position,ground:Ground,style:Style):Pitch[]{
     if(bed&&!valid(x,z))return
     const blocked=(p:Position,margin:number)=>distance(p,ring)<margin+1.16||bed&&distance(p,at)<margin+1.92
     for(const s of sites){
-      if(blocked(s,s.kind==='fire'?4.4:s.kind==='door'||s.kind==='journey'?3:s.kind==='tree'?1.42:.47))return
+      if(blocked(s,s.kind==='fire'?4.4:s.kind==='door'||s.kind==='journey'?3:s.kind==='tree'||s.windfall?1.42:.47))return
     }
     if(camps.some(c=>blocked(ringAt(c),4.4)||blocked(c,3))||drops.some(d=>blocked(d,.66)))return
     if(!away&&blocked({x:-4,z:-3},4.65))return

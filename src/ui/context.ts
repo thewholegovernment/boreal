@@ -15,7 +15,7 @@ import {pool} from '../survival/fishing'
 import {message,$,mobile} from '../input'
 import './context.css'
 
-const glyph:Record<Site['kind'],string>={larder:'larder',run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
+const glyph:Record<Site['kind'],string>={larder:'larder',run:'snare',hideFrame:'hideFrame',tracks:'tracks',animal:'deer',carcass:'deer',fish:'rod',bundle:'wood',haul:'log',tree:'axe',windfall:'axe',branches:'branches',mushrooms:'mushroom',berries:'berry',
   log:'log',trunk:'axe',fire:'fire',chest:'chest',bed:'bed',bench:'bench',pile:'wood',rack:'wood',
   journey:'trail',door:'door',exit:'door',water:'thirst',block:'axe'}
 const verbs:Record<string,string>={
@@ -82,6 +82,7 @@ function detail(site:Site,day:Day){
   if(site.id==='ford')return day.reach.level>=floodsAt?'Ford flooded':'Ford'
   const {fuel,embers}=site.camp?.fire??day.fire
   if(site.kind==='fire')return fuel?(fuel<14?'Dying fire':fuel<60?'Kindling':Math.round(fuel/60)+' h fuel'):(embers?'Embers':'Unlit')
+  if(site.kind==='windfall')return 'One log'
   if(site.kind==='tree'){
     const hits=day.stores.records[site.id]||0
     return hits?hits+' of 3 cuts':''

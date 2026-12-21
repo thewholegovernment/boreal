@@ -54,7 +54,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   scene.add(hide.root)
   const room=interior()
   const land=navigation(w.circles,w.stones,w.lodge.obstacles)
-  const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records,undefined,floor,env)
+  const wild=resources(scene,(x,z)=>land.open(x,z)&&campOpen(day.camps,'home',x,z),stores.records,undefined,floor,env,{day,region:'home'})
   trailSign(scene,23,floor(23,-2.1),-2.1)
   let remote:ReturnType<typeof crossingScene>|undefined
   function crossing(){return remote??=crossingScene(day,w)}
@@ -168,7 +168,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let insulation=stores.insulation
   const tools=activities(day,{
     wild:hunt.choices,
-    harvest:site=>{(day.away?crossing().wild:wild).hit(site,root.rotation.y);w.invalidate()},
+    harvest:site=>{
+      const taken=(day.away?crossing().wild:wild).hit(site,root.rotation.y)
+      w.invalidate()
+      return taken
+    },
     open:screen=>events.open(screen),enter:inside=>relocate(inside)
   })
   function cancel(silent=false){
@@ -196,7 +200,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       region.scene.add(root)
       region.wild.restore()
       region.conditions()
-    }else (inside?room.scene:scene).add(root)
+    }else{
+      if(!inside)wild.syncWood()
+      const destination=inside?room.scene:scene
+      destination.add(root)
+    }
     refreshSites();reset()
     document.body.classList.toggle('indoors',inside)
     events.changed()
@@ -217,7 +225,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       if(s.disabled||stores.pack.log&&s.kind!=='block')continue
       if(s.run&&!stores.pack.snare&&!stores.pack.boxTrap&&!atRun(day,s.run))continue
       const bridge=s.id==='fish-bridge'&&stores.pack.rod&&pos.x<12.1
-      const r=s.run?2.48:s.kind==='hideFrame'?2.05:s.kind==='fish'?(bridge?4.1:3.25):s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
+      const r=s.run?2.48:s.kind==='hideFrame'?2.05:s.kind==='fish'?(bridge?4.1:3.25):s.kind==='journey'?2.7:day.inside?1.72:s.kind==='tree'||s.kind==='windfall'?2.42:s.kind==='door'||s.kind==='fire'||s.kind==='block'?2.1:1.66
       if(Math.abs(s.x-pos.x)<r&&Math.hypot(s.x-pos.x,s.z-pos.z)<r)sites.push(s)
     }
     if(stores.pack.log&&!sites.length)sites.push({kind:'haul',id:'carried',x:pos.x,z:pos.z})
@@ -302,6 +310,10 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     motion.start({
       action:support?'settled-'+support:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
       onEvent:(cue,cycle)=>{
+        if(site&&site.windfall&&cue.name==='wood-impact'){
+          const area=day.away?crossing().wild:wild
+          area.chip(site,root.rotation.y,choice.height!)
+        }
         if(choice.cue===cue.name&&cycle+1===(choice.repeats??1))commit()
       },
       onComplete:()=>{
@@ -377,7 +389,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       fishing.step(dt)
     }else if(current?.minutes&&(active!=='labor'||current.timed)&&!committed){
       const roasting=current.cue==='check roast'
-      const horizon=roasting?.64:current.id==='boil'?.79:current.id==='hew'?(3+.578)/4:1
+      const swings=current.repeats??1
+      const horizon=roasting?.64:current.id==='boil'?.79:current.clip==='trim'?(swings-1+.578)/swings:1
       const travel=current.id==='travel'
       const next=Math.min(1,travel?fraction+dt/3.6:(motion.progress+dt*motion.rate)/horizon)
       const cost=Math.max(0,(next-fraction)*current.minutes)
