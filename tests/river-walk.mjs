@@ -14,7 +14,7 @@ const {outputFiles}=await build({
     import {windfallSites} from './src/survival/windfallSites'
     import {offset} from './src/survival/camp'
     import {outerPatches} from './src/crossing/outlands'
-    const here=s=>s.region==='crossing'
+    const here=s=>s.region==='crossing'&&Math.abs(s.x??s.path[0][0])<=104&&Math.abs(s.z??s.path[0][1])<=104
     const points=[...runs,...banks].filter(here).map(s=>[s.id,s.x,s.z])
     for(const [,x,z,id] of outerPatches)points.push([id,x,z])
     for(const s of windfallSites.filter(here))for(const d of [-.854,-.48,0]){

@@ -12,7 +12,7 @@ export async function riverReach(page,sites){
       let n=0,core=0
       const index=(i,j)=>i+half+(j+half)*width
       function visit(k){
-        if(mark[k])return
+        if(k<0||k>=mark.length||mark[k])return
         const x=(k%width-half)/2,z=(Math.floor(k/width)-half)/2
         mark[k]=1
         if(!open(x,z))return
@@ -23,7 +23,9 @@ export async function riverReach(page,sites){
       visit(index(-50,6))
       for(let i=0;i<n;i++){
         const k=queue[i]
-        visit(k+1);visit(k-1);visit(k+width);visit(k-width)
+        if(k%width<width-1)visit(k+1)
+        if(k%width>0)visit(k-1)
+        visit(k+width);visit(k-width)
       }
       areas.push({connected:n/4,portage:core/4})
       function reachable(x,z){

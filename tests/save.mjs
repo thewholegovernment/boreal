@@ -291,7 +291,7 @@ rejectsEdits(withCamp,[
   p=>p.camps[1].stock.knife=1,
   p=>p.camps[1].stock.bread=1.5,
   p=>p.camps[0].ring=false,
-  p=>p.camps[0].z=109,
+  p=>p.camps[0].z=1201,
   p=>p.camps[0].cover=false,
   p=>p.camps[0].bed=false,
   p=>p.reach.landing.bedroll=1,
@@ -790,9 +790,9 @@ rejectsEdits(extended,[
   p=>p.stores.pack.rod=1,
   p=>p.reach.winterPost.shot=-1,
   p=>p.freshness.at(-2).berries=[],
-  p=>p.position.x=105,
-  p=>p.drops[0].x=-105,
-  p=>p.camps[0].z=105
+  p=>p.position.x=1001,
+  p=>p.drops[0].x=-1001,
+  p=>p.camps[0].z=1201
 ])
 // Upgrade a journey with a real High Water camp, partially depleted
 // wintering post and perishable queues. Never seed East Hollow twice.
