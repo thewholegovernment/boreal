@@ -36,9 +36,18 @@ The expanded basin stays in the saved `crossing` region. The portage retains its
 
 Alderwick’s `folk/roster.ts` derives household routines from the date, with variants for frozen ground, ice and storms. `folk/lanes.ts` builds a shortest path table over the settlement’s own footpaths on first use. Each walker in `folk/routine.ts` keeps two endpoints and metres travelled along that link. Normal walking uses elapsed seconds. A large clock change, a new visit or a load reconstructs each current leg using the standard 0.45 in-game minutes per second. Walkers can turn around during storms. The roster and gestures use no save slots.
 
-`folk/index.ts` checks the view and cutaway before posing a resident. `figureArt.ts` batches each outfit on a 14-joint skeleton. In `figure.ts`, arms solve to grips on the tool and the walk cycle follows distance. Work poses, sound cues and forge sparks sample a common clock with rests between bouts. `ui/context.ts` offers greetings only when no survival action has priority. Use `play.crossing().outer?.residents()` in the test harness to inspect the last render.
+`folk/index.ts` checks the view and cutaway before posing a resident. `figureArt.ts` batches each outfit on a 14-joint skeleton. In `figure.ts`, arms solve to grips on the tool and the walk cycle follows distance. Work poses, sound cues and forge sparks sample a common clock with rests between bouts. `ui/context.ts` offers a greeting within 2.55 m of a stationary resident in the same room. It appends Talk after existing choices when a survival interaction has priority. Use `play.crossing().outer?.residents()` in the test harness to inspect the last render.
 
 `ui/atlas.ts` previews the path found by `high/roads.ts`. Matching vertices form junctions. Estimates sample the climb and current walking speed. Rising water adds drag on the flats, especially off the tread. `high/walk.ts` steers ordinary movement at 1× or 3×, with manual steering, a new danger or a blocked path ending assistance. Travel keeps spending time and supplies. The separate sign journey between home and the portage retains its own risk check.
+
+### Conversations in Alderwick
+
+The field kit opens a paused folio. Only the nearest stationary speaker is eligible. On selection, project their position through the last camera matrix to place the panel. A first greeting lets the traveller turn at rest. Movement cancels the turn. `folk/talk.ts` builds four pairs of questions and answers once per visit. A visit samples the village roll once. The UI keeps the follow-up on the same button and uses the modal keyboard and touch handlers.
+
+- Add a resident to `folk/roster.ts`, then supply a short introduction and personal exchange in `voices.ts` and a link to a neighbour in `neighbour.ts`. Extend the public stop descriptions for new destinations. Update the roster tests.
+- Keep shared reports in `tidings.ts`. Use the same source as the gameplay action. For example, Mill bend calls `pool`, and Portage uses `plan`, the atlas estimate and the same `trailMinutes` as the western sign. Avoid forecasting a guaranteed arrival.
+- Put an encounter tied to an activity in `moments.ts`. Check both workers have reached the right place for a shared exchange. A shelter diversion can put someone in the right room at the wrong time.
+- Save v12 keeps only the last topic and elapsed survival minute per full resident name in `Day.conversations`. The first conversation records an introduction. Asking a question updates the entry and leaving invokes the existing save path. Continue backs up v11 and starts its conversations empty. Migrate the keys explicitly if a resident or topic is renamed. Never persist rendered answers or a snapshot of the weather.
 
 ## Portable camps
 

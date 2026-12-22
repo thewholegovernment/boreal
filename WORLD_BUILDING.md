@@ -32,6 +32,8 @@ Edit `src/high/roads.ts` for assisted trails. Share exact junction coordinates a
 
 Alderwick occupies the west bank around (350, 980). Edit `src/high/villageRoads.ts` for building footprints and side lanes. The landing reaches east from (380, 990). Keep both public doorways open from the south and check the inn bed at (350.6, 968.3). The 15 buildings include nine homes counting the detached farm. [Nine households](docs/inhabitants) share them. The farm supplies produce, the waterfront moves freight, and people from the mill and forge meet under the crescent after work. Pine Bank remains the place to trade.
 
+[Local knowledge](docs/conversations) should survive a walk to the place described. Recheck the wharf route to Mill bend, gauge colours, the timber bridge, the sign at Portage and the lean-to at Mirror Ponds after moving a landmark. Keep individual memories close to a resident’s craft, household and regular haunts. A direction to another person should leave room for them to have moved on.
+
 Use the cottage thresholds from `high/villageRoads.ts` and put walking links in `folk/lanes.ts`. Test the whole link, including the last step into a field, against the baked fences and trees. Keep public aisles open. Add timed departures in `folk/roster.ts`, leaving enough time to carry a load on foot. Reserve a distinct place to stand during bad weather. Check quiet hours as well as the busy crossing around the well.
 
 ## Beyond the paths

@@ -2,7 +2,7 @@
 
 ## The Human Frontier
 
-[Alderwick’s first households](docs/inhabitants) have daily work, walks, greetings and places to meet after dark. Follow a worker from home to a shift and back, try an arrival during bad weather and test how well people can be recognized on a phone. A useful next step would be short, situational conversations about the road, weather and who is still at work. Keep them optional and grounded in what each person could know.
+[Alderwick’s first households](docs/inhabitants) have daily work, walks, greetings and places to meet after dark. Follow a worker from home to a shift and back, try an arrival during bad weather and test how well people can be recognized on a phone. [Situational conversations](docs/conversations) now let travellers ask about the road, the river and who is still at work. Try returning in a second season or when a familiar face has taken shelter. A field journal could preserve selected directions in the speaker’s own words, with the date heard so an old river report never masquerades as current news.
 
 ## The Changing Wilderness
 

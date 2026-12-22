@@ -27,6 +27,7 @@ Boreal generates its meshes, textures and effects in the browser. High Water bui
 - [Costume cuts](src/folk/figureArt.ts), [articulated poses](src/folk/figure.ts) and [tools](src/folk/figureTools.ts) include aprons, wool wraps, straw hats, kerchiefs, a basket, a saw, a ledger, a cup, cloth and thread.
 - [Worksites](src/folk/worksites.ts) include an anvil, trestles, a partly built gate, a splitting block, a turned furrow and a fish basket. [Work sounds](src/living/audioVoices.ts) use original synthesized strokes, rasp and loaded footsteps.
 - [Daily walks](src/folk/roster.ts) and [gallery](docs/inhabitants) cover the working waterfront, farm and inn.
+- [Portraits](src/folk/likeness.ts) use original SVG profiles, hatching and a [shared palette](src/folk/palette.ts) for 22 residents. Only the current speaker’s SVG enters the folio. See the [conversation gallery](docs/conversations).
 
 ### Outer basin and Alderwick
 

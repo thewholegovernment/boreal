@@ -28,6 +28,8 @@ At Alderwick, split rails and worked soil precede the farm. Keep the lane centre
 
 Use aprons, headwear, sleeve colour and gait to make [neighbours](docs/inhabitants) recognizable before a greeting. Keep the woodsman’s ivory shirt and rust waistcoat distinct. Dress for cold outdoors. Watch hand contact on the first stroke after a pause and keep the work visible from both ends of the lane. Frame it with existing foliage and gaps. Let the lane empty with a squall and draw the eye back to light at the inn.
 
+In [conversation](docs/conversations), let the village remain in frame. Place the speaker’s likeness beside their name and cut it from the same coat, hair and hat colours as the figure. Keep turns brief enough to read on a short screen. A gold follow-up takes the place of the question it belongs to. No overhead text or permanent markers.
+
 ## Composing a playable view
 
 Use a fixed orthographic view from the southeast, roughly 40° below horizontal and 24° east of south. A vertical span near 15 metres gives room for the next bend while keeping hands, boots and shoulder movement visible. Shallower views let tall crowns cover too much trail. Steeper views flatten the cabin façade and foreshorten the figure. Judge new assets at gameplay zoom before inspecting them up close.

@@ -10,7 +10,7 @@ A good way to meet the village is to visit the forge just west of the green in t
 
 From the High Water portage open **River sketch → Alderwick → Freight road**. Pack for a long walk. The road ends on the green. Follow the cargo barrels east to the water. The mill is upstream from the dock. The crescent over the red porch identifies the inn, where the pallets and benches still work.
 
-When someone has stopped, approach and tap **Greet** or press **E**. The prompt shows their occupation. Their name appears briefly as they acknowledge you. If the bed, water or another action has priority, move a pace to one side. Residents leave the trail clear for the player. They can look over, nod or wave. There are no speech menus or quests. Trade remains at Pine Bank.
+When someone has stopped, approach and tap **Greet** or press **E**. The prompt shows their occupation. Their name appears briefly as they acknowledge you. Choose [**Talk**](../conversations) with the same control to ask a question. Near a bench or bed, look for Talk in the list of actions. Residents leave the trail clear for the player. They can look over, nod or wave. Trade remains at Pine Bank.
 
 For a quick look use **Menu → Developer → Survival simulation** and pick **Alderwick · Workday**, **Alderwick · Supper** or **Alderwick · Thunderstorm**. Choose **Apply** and close Developer. These scenarios reset conditions and change the current journey and its autosave. The destination **Basin · Alderwick** under **Travel** preserves your current time and weather.
 
@@ -78,7 +78,7 @@ Watch the green thin out as the light fails. Around seven the smith and sawyer c
 
 The date sets departure offsets and an extra delivery every third day. Heavy precipitation and high wind send workers to shelter. A clearing front brings them back on foot. Snow and ice suspend hoeing and open-water fishing. Time away, sleep and loading reconstruct the current leg at the normal walking rate. A person may be a little further along after reloading during a detour or using a custom clock speed.
 
-The households have stable identities. Personal memories, conversations, payment, personal inventories and production are outside this pass. Potters run errands and work around their homes. There is no pottery wheel. Private houses have working doors for residents, with no playable rooms behind them. Tools appear at the start of a job and are put away at the transition. People sidestep where space permits and may overlap in close quarters. They cannot trap the player against a wall.
+The households have stable identities. Each resident remembers the last subject you discussed. Payment, personal inventories and production remain outside this pass. Potters run errands and work around their homes. There is no pottery wheel. Private houses have working doors for residents, with no playable rooms behind them. Tools appear at the start of a job and are put away at the transition. People sidestep where space permits and may overlap in close quarters. They cannot trap the player against a wall.
 
 ## Checks
 
