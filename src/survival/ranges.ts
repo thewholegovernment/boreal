@@ -6,6 +6,8 @@ export type Range={
   region:Region
   species:'deer'|'hare'
   buck:boolean
+  herd?:string
+  drink?:boolean // Last stop is a low bank with open water ahead.
   path:[number,number][]
 }
 
@@ -56,5 +58,22 @@ export const ranges:Range[]=[
     path:[[26,40],[22,41],[20,45],[21,49],[19,54],[19,58],[17,63]]},
   {id:'lodge',region:'crossing',species:'hare',buck:false,
     path:[[-24,41],[-21,45],[-22,48],[-26,51],[-27,56],[-23,59]]},
-  ...game
+  ...game,
+  // Small family groups use adjacent runs through the *existing* timber.
+  // Keep these out of the terrain worker's reserved clearings, so adding
+  // a run cannot move a tree, harvested resource or previously pitched tent.
+  {id:'thistle',region:'crossing',species:'deer',buck:false,herd:'albion',
+    path:[[-410,209],[-406,210.8],[-401,212],[-397.5,213.8],[-393,214.3]]},
+  {id:'flax',region:'crossing',species:'deer',buck:false,herd:'albion',
+    path:[[-406,212.6],[-403,214.3],[-398,215.8],[-392,216.4],[-388,215.3]]},
+  {id:'paperbark',region:'crossing',species:'deer',buck:false,herd:'vale-east',
+    path:[[433,175],[439,176],[445,179],[450,179.5],[454,181]]},
+  {id:'catkin',region:'crossing',species:'deer',buck:false,herd:'vale-east',
+    path:[[431,176.8],[439,178.6],[444,181],[449,182.3],[454,184]]},
+  {id:'shingle',region:'crossing',species:'deer',buck:false,herd:'shingle',drink:true,
+    path:[[100,-389],[95,-389.7],[90,-391],[85,-391.4],[81,-393],[79.86,-393]]},
+  {id:'pebble',region:'crossing',species:'deer',buck:false,herd:'shingle',drink:true,
+    path:[[98,-385],[93,-386],[88.6,-389],[86,-389.6],[82.8,-390.7],[80.7,-391]]},
+  {id:'mirror',region:'crossing',species:'deer',buck:true,drink:true,
+    path:[[-609,-614],[-614,-613],[-619,-615],[-621,-616],[-623.76,-616]]}
 ]

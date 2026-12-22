@@ -156,7 +156,8 @@ export function signs(){
         if(!fallen.children.length)onGround(fallen,r,day.air.winter)
         fallen.rotation.y=dressing?.quarry===r?dressing.stand!.yaw:fallYaw(a)
       }else{
-        live.update(time+r.index*1.91,a.distance,a.speed,a.alert,day.air.winter)
+        const drinking=r.range.drink&&day.air.ice<.23&&r.length-a.s<.08&&!a.flight.length
+        live.update(time+r.index*1.91,a.distance,a.speed,a.alert,day.air.winter,drinking,a.bed)
         const z=cos(v.yaw)*.31,x=sin(v.yaw)*.31
         const slope=atan2(height(a.x-x,a.z-z)-height(a.x+x,a.z+z),.62)
         live.root.rotation.set(slope*(1-drop),v.yaw,-drop*PI/2,'YXZ')

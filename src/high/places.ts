@@ -26,6 +26,7 @@ export const game:Range[]=[
   ...warrens.map(({id,x,z}):Range=>({region,id,species:'hare',buck:false,
     path:[[x-5,z+2],[x-2,z+1],[x,z+.6],[x+3,z],[x+5,z-2]]})),
   ...feeding.map(([id,x,z],i):Range=>({region,id,species:'deer',buck:i%3===0,
+    herd:id==='albion'||id==='vale-east'?id:undefined,
     path:[[x-9,z-3],[x-4,z-2],[x,z+1],[x+3,z+2],[x+7,z+5]]}))
 ]
 // A pair of widely separated candidates per 24 m cell. Stable identities

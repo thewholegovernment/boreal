@@ -1,8 +1,8 @@
 import {east,south} from '../survey/land'
-import {game} from '../high/places'
+import {ranges,type Range} from './ranges'
+import {smooth} from '../land'
 import type {Environment} from '../environment'
 import type {Position,Stand} from './sites'
-import type {Range} from './ranges'
 
 export interface Track extends Stand {age:number,dash:boolean}
 export interface Animal extends Stand {
@@ -20,11 +20,12 @@ export interface Animal extends Stand {
   cleared:boolean
   tracks:Track[]
   flight:Position[]
+  bed?:number // 0 standing through 1 folded down. Absent in earlier saves.
 }
 export type Wildlife=Record<string,Animal>
 const {hypot,sin,cos,atan2,min,max,abs,PI}=Math
 const trackLimit=14
-const remote=new Set(game.map(r=>r.id))
+const remote=new Set(ranges.filter(r=>Math.abs(r.path[0][0])>108||Math.abs(r.path[0][1])>108).map(r=>r.id))
 const validPoint=(id:string,p:Position)=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&
   (remote.has(id)?abs(p.x)<=east&&abs(p.z)<=south:abs(p.x)<=108&&abs(p.z)<=108)
 const positive=(n:number)=>Number.isFinite(n)&&n>=0
@@ -36,6 +37,7 @@ export function validWildlife(value:unknown){
     /^[a-z][a-z0-9-]{0,38}$/.test(id)&&id!=='constructor'&&validPoint(id,a)&&
     Number.isFinite(a.yaw)&&positive(a.s)&&abs(a.dir)===1&&typeof a.dir==='number'&&
     positive(a.alert)&&a.alert<=1&&positive(a.wait)&&positive(a.flee)&&positive(a.seen)&&
+    (a.bed===undefined||positive(a.bed)&&a.bed<=1)&&
     positive(a.distance)&&positive(a.speed)&&(a.down===-1||positive(a.down))&&
     typeof a.cleared==='boolean'&&(!a.cleared||a.down>=0)&&
     Array.isArray(a.tracks)&&a.tracks.length<=trackLimit&&a.tracks.every(p=>
@@ -59,16 +61,30 @@ export function route(range:Range,index:number){
   }
   const deer=range.species==='deer'
   const spacing=deer?1.18:.86
-  function birth(now:number):Animal{
-    const s=length*(index===0?.573:.53)
+  // The first end of the run is the quiet retreat, the other end open
+  // browse or water. Stagger individuals without splitting a family up.
+  function feeding(air:Environment){
+    const stagger=.19*sin(index*9.21+air.day*.32)
+    const h=air.hour+stagger
+    const dawn=min(abs(h-air.sunrise-.42),abs(h-air.sunset+.42))
+    const storm=max(air.rain,air.snowfall,air.wind*.8)
+    const browse=smooth(3.5,.6,dawn)*(1-smooth(.39,.85,storm))
+    if(range.drink&&air.ice<.23&&browse>.84)return 1
+    const midday=air.daylight>.8?smooth(2.55,.84,abs(h-12.6)):0
+    return max(.05,.49-.33*midday+.35*browse-.31*storm+.11*sin(index*.97+h*2.14+air.day*.3))
+  }
+  function birth(now:number,air?:Environment):Animal{
+    const retreat=air&&deer&&index!==0&&(range.drink||range.herd&&range.herd!==range.id||feeding(air)<.27)
+    const s=length*(index===0?.573:retreat?feeding(air):.53)
     const tracks:Track[]=[]
     for(let k=trackLimit;k>0;k--){
       if(k*spacing<s)tracks.push({...point(s-k*spacing),age:k*.73,dash:false})
     }
-    return {...point(s),s,dir:1,alert:0,wait:index===0?62:8+index%7*3,flee:0,speed:0,distance:0,
+    const bed=retreat&&s<.29*length&&index%4!==0?1:0
+    return {...point(s),s,dir:1,alert:0,wait:index===0?62:bed?31:8+index%7*3,bed,flee:0,speed:0,distance:0,
       down:-1,cleared:false,seen:now,tracks,flight:[]}
   }
-  return {range,deer,point,spacing,length,birth,index}
+  return {range,deer,point,spacing,length,birth,index,feeding}
 }
 export type Route=ReturnType<typeof route>
 export type Passable=(x:number,z:number)=>boolean
@@ -132,6 +148,32 @@ function follow(r:Route,a:Animal,d:number,dt:number,open:Passable){
   print(r,a,false)
 }
 
+// The remote terrain window has no collision mesh. Only advance along
+// surveyed feeding lines there. Do not move animals into the player's view
+// in one step, and never synthesize a shortcut across a flight path.
+function distant(r:Route,a:Animal,air:Environment,elapsed:number,p:Position){
+  if(!r.deer||a.flight.length||a.flee||!Number.isFinite(air.hour))return false
+  const goal=r.feeding(air)*r.length
+  const dir=goal>a.s?1:-1
+  const distance=min(elapsed*.23,abs(goal-a.s))
+  const start=a.s,steps=min(trackLimit,Math.ceil(distance/r.spacing))
+  for(let i=steps;i>0;i--){
+    const moved=distance-(i-1)*r.spacing
+    const s=start+dir*moved,point=r.point(s,dir)
+    if(hypot(point.x-p.x,point.z-p.z)<24)break
+    a.x=point.x;a.z=point.z;a.yaw=point.yaw;a.dir=dir
+    const old=a.tracks.at(-1)
+    print(r,a,false)
+    const last=a.tracks.at(-1)
+    if(last&&last!==old)last.age=(i-1)*3.3
+    a.distance+=abs(a.s-s);a.s=s
+  }
+  a.alert=a.speed=0
+  a.bed=goal<r.length*.27&&a.s<r.length*.34&&r.index%4!==0?1:0
+  a.wait=a.bed?28:2+r.index%6
+  return true
+}
+
 // Long rests and unloaded habitats use the same survival clock. Resolve
 // only the last section of sign, even after months away from this bank.
 function forage(r:Route,a:Animal,minutes:number,open:Passable){
@@ -160,7 +202,10 @@ export function advanceAnimal(r:Route,a:Animal,now:number,air:Environment,dt:num
     a.tracks.length=n
   }
   if(a.down>=0)return
-  if(elapsed>5)forage(r,a,elapsed,open)
+  if(elapsed>5){
+    if(hypot(a.x-player.x,a.z-player.z)>24&&distant(r,a,air,elapsed,player))return
+    forage(r,a,elapsed,open)
+  }
   const dx=a.x-player.x,dz=a.z-player.z,d=hypot(dx,dz)
   if(d<17&&!a.flee){
     const approach=(dx*sin(a.yaw)+dz*cos(a.yaw))/max(.01,d)
@@ -173,6 +218,15 @@ export function advanceAnimal(r:Route,a:Animal,now:number,air:Environment,dt:num
     if(a.alert>=1)alarm(a,r.deer)
   }else if(!a.flee)a.alert=max(0,a.alert-dt*.4)
 
+  // Fold down under cover at midday. Leave a lookout in the group.
+  // Stand first, then launch into flight even on a sudden gun report.
+  if(r.deer){
+    const bed=a.bed??0
+    const settle=!a.flee&&a.alert<.12&&a.wait>1.6&&a.s<r.length*.34&&
+      !a.flight.length&&r.index%4!==0&&r.feeding(air)<.27
+    a.bed=settle?min(1,bed+dt*.72):max(0,bed-dt*(a.alert>.12||a.flee?3.9:1.05))
+    if(a.bed){a.wait=max(0,a.wait-dt);a.speed=0;return}
+  }
   if(a.flee){
     const prev=a.flight.at(-1)
     if(a.flee===flightTime(r.deer)||!prev||hypot(a.x-prev.x,a.z-prev.z)>.91||!open(a.x+.24*sin(a.yaw),a.z+.24*cos(a.yaw))){
@@ -207,8 +261,19 @@ export function advanceAnimal(r:Route,a:Animal,now:number,air:Environment,dt:num
     a.wait=max(0,a.wait-dt);a.speed=0
     return
   }
+  // Commit to a direction between browsing pauses. Animals that fled
+  // first retrace their real escape turns, even at the change of watch.
+  if(r.deer&&!a.flight.length&&!a.speed&&Number.isFinite(air.hour)){
+    const feeding=r.feeding(air)
+    const gap=feeding*r.length-a.s
+    if(feeding===1&&gap<.06){a.wait=4;return}
+    if(abs(gap)>r.length*.093||feeding===1)a.dir=gap>0?1:-1
+  }
   const stride=r.deer?4.6:2.8,old=Math.floor(a.distance/stride)
   a.speed=r.deer?.56:.47
   follow(r,a,a.speed*dt,dt,open)
-  if(Math.floor(a.distance/stride)!==old)a.wait=4+(old*3+r.index)%8
+  if(Math.floor(a.distance/stride)!==old){
+    const rest=r.deer&&Number.isFinite(air.hour)&&r.feeding(air)<.27
+    a.wait=(4+(old*3+r.index)%8)*(rest?2.3:1)
+  }
 }

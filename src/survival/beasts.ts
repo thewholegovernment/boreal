@@ -169,7 +169,7 @@ function limb(bones:T.Bone[],index:number,hare:boolean){
   const {walk:walking,run:running}=gait(hare)
   const contact=hare?.174:.186,plant=hare?.353:.627
   const rest=hare?(fore?-.017:.007)+side*.006:side*(fore?-.049:.058)
-  return (height:number,pitch:number,distance:number,move:number,run:number)=>{
+  return (height:number,pitch:number,distance:number,move:number,run:number,bed:number)=>{
     const walk=(1+distance/walking-walkStart)%1
     const gallop=(1+distance/running-runStart)%1
     const lift=move*clearance(walk,plant),tuck=clearance(gallop,contact)
@@ -177,7 +177,7 @@ function limb(bones:T.Bone[],index:number,hare:boolean){
     // drop as it takes the load of a stride.
     const shoulder=!hare&&fore?.043*(1-move):0
     const hipY=height-sin(pitch)*anchor+shoulder,hipZ=cos(pitch)*anchor
-    const z=base+mix(mix(rest,stride(walk,walking,plant),move),stride(gallop,running,contact),run)
+    const z=mix(base+mix(mix(rest,stride(walk,walking,plant),move),stride(gallop,running,contact),run),anchor+(fore?-.062:.065),bed)
     const y=(hare?.02:.052)+mix(lift*(hare?.041:.101),tuck*(hare?.105:.255),run)
     const span=hypot(hipY-y,hipZ-z)
     const reach=max(.0001,min(span,a+h+c-.001))
@@ -185,7 +185,7 @@ function limb(bones:T.Bone[],index:number,hare:boolean){
     const soleY=hipY-reach*cos(aim),soleZ=hipZ-reach*sin(aim)
     const limit=Math.acos(max(-1,min(1,(reach*reach+c*c-(a+h-.0001)**2)/(2*reach*c))))
     const fold=fore?.23+run*tuck*.93:hare?1.31-.73*run:.35+run*tuck*.65
-    const joint=aim+(fore?1:-1)*min(fold,limit)
+    const joint=mix(aim+(fore?1:-1)*min(fold,limit),(fore?1:-1)*1.5,bed)
     const ankleY=soleY+c*cos(joint),ankleZ=soleZ+c*sin(joint)
     const dy=hipY-ankleY,dz=ankleZ-hipZ,r=hypot(dy,dz)
     const upper=atan2(dy,dz)+(fore?1:-1)*Math.acos(max(-1,min(1,(r*r+a*a-h*h)/(2*r*a))))
@@ -219,28 +219,29 @@ export function beast(species:Species,buck:boolean){
   left.position.set(hare?-.029:-.067,hare?.041:.062,hare?-.004:-.014)
   right.position.copy(left.position);right.position.x*=-1
 
-  function update(time:number,distance:number,speed:number,alert:number,winter:number){
+  function update(time:number,distance:number,speed:number,alert:number,winter:number,drinking=false,bed=0){
     const run=smooth(speed,.86,hare?3.4:4.1),move=smooth(speed,0,.35)
     const t=time*(hare?1.42:1),breath=sin(t*3.18)
     const listen=smooth(cos(.417*t-2.45),.46,.91)
+    const sip=drinking?(1-move)*(1-alert)*(1-listen):0
     const attention=max(listen,alert,run)
-    const look=max(attention,.69*move)
+    const look=max(attention,.69*move,bed*(.73+.08*sin(.86*t)))
     const walk=distance*tau/stride.walk
     const gallop=distance*tau/stride.run
     const bob=hare?.014*(1-cos(walk-1.56)):.012*sin(2*walk)
     const bound=hare?.047*(1-cos(gallop-1.56))-.017:.058*cos(2*gallop+1.45)+.044*cos(gallop+.74)
-    const height=(hare?.137:.752)+(hare?.024:.01)*look+mix(bob*move,bound,run)
+    const height=(hare?.137:.752-.502*bed)+(hare?.024:.01)*look+mix(bob*move,bound,run)
     const arch=hare?.27*cos(gallop-.59):.158*cos(gallop-1.12)
     const pitch=(hare?.082:.043)*(1-look)+mix(move*(hare?.071*cos(walk-.59):.019*sin(walk)),arch,run)
     body.position.y=height
-    body.rotation.x=pitch
+    body.rotation.x=pitch+.099*sip
     body.scale.x=1+.024*breath
-    const nibble=(1-look)*(.019*cos(8.81*t)+.016*sin(4.3*t))
+    const nibble=(1-look)*(.019*cos(8.81*t)+.016*sin(4.3*t))*(1-.71*sip)
     const neckTilt=mix(mix(hare?.67:1.149,hare?-.99:-1.08,look),-.413+.106*sin(gallop),run)
-    neck.rotation.x=neckTilt-pitch+nibble
+    neck.rotation.x=neckTilt-pitch+nibble+.097*sip
     const scan=.52*sin(1.4*t)+.269*sin(2.57*t)
     head.rotation.set(mix(hare?.99:1.022,.16,look)-neckTilt+nibble,
-      scan*(.24+.74*attention)*(1-.83*run),.055*sin(t*3.11))
+      scan*(.24+.74*attention)*(1-.83*run)*(1-.84*sip),.055*sin(t*3.11))
     const pricked=.46*attention-.17*run
     const sweep=(hare?-1.26:-1.14)-pricked-run*.85-(1-look)*(hare?1.63:1.28)
     const fan=(hare?.209:.72)-.124*attention
@@ -250,7 +251,7 @@ export function beast(species:Species,buck:boolean){
     const flag=max(run,alert)
     tail.rotation.set(PI+mix(hare?.53:-.88,1.063,flag)+.137*sin(5*t+gallop),
       .14*sin(3*t)+.29*flick,0)
-    for(const leg of legs)leg(height,pitch,distance,move,run)
+    for(const leg of legs)leg(height,pitch,distance,move,run,bed)
     mesh.morphTargetInfluences![0]=winter
   }
   update(0,0,0,0,0)

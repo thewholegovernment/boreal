@@ -1,4 +1,4 @@
-import {impact} from '../sound'
+import {impact,wildlifeCall} from '../sound'
 import type {Request} from '../animation/types'
 import type {Day} from './day'
 import type {Choice} from './activities'
@@ -56,13 +56,14 @@ type Hooks={
   open:Passable
   turn:(yaw:number)=>void
   fall:(id:string)=>void
+  shot?:()=>void
 }
 
 // A short line through the same collision footprints used for walking.
 // Keep a little clearance on either side for the stock and the barrel.
-export function sight(p:Position,to:Position,open:Passable,height:Hooks['height'],deer:boolean){
+export function sight(p:Position,to:Position,open:Passable,height:Hooks['height'],deer:boolean,bed=0){
   const d=distance(p,to)
-  const eye=height(p.x,p.z)+1.46,body=height(to.x,to.z)+(deer?.77:.16)
+  const eye=height(p.x,p.z)+1.46,body=height(to.x,to.z)+(deer?.77-.502*bed:.16)
   const pitch=atan2(body-eye,d)
   if(abs(pitch)>.5||d<1.88)return false
   const steps=Math.ceil(d/.16)
@@ -78,7 +79,7 @@ export function hunting(day:Day,p:Position,h:Hooks){
   let stalking=false,stage:Stage='idle',target:Animal|undefined,quarry:Route|undefined
   let pitch=0,timer=0,clear=false,settle=0,committed=false,accurate=false
   let reading:{name:string,yaw:number,remaining:number,origin:Position}|undefined
-  const state=(r:Route)=>day.wildlife[r.range.id]??=r.birth(body.minutes)
+  const state=(r:Route)=>day.wildlife[r.range.id]??=r.birth(body.minutes,day.env)
   const local=(r:Route)=>r.range.region===day.region
   function reset(){
     stalking=false;reading=undefined;stop()
@@ -93,7 +94,7 @@ export function hunting(day:Day,p:Position,h:Hooks){
   function visible(r:Route,a:Animal){
     const e=day.air
     const range=(r.deer?10.6:8.8)*(1-.49*e.fog-.23*e.snowfall)*(.65+.35*e.daylight)
-    return a.down<0&&distance(p,a)<=range&&sight(p,a,h.open,h.height,r.deer)
+    return a.down<0&&distance(p,a)<=range&&sight(p,a,h.open,h.height,r.deer,a.bed)
   }
   function find(sites:Site[]){
     if(day.inside||stores.pack.log)return
@@ -131,7 +132,9 @@ export function hunting(day:Day,p:Position,h:Hooks){
       }}]
     }
     const watch:Choice={id:'watch',name:'Observe',clip:'track-horizon',cue:'focus',effect(){
-      return gameName(r)+' · '+(a.flee?'Fleeing':a.alert>.32?'Alert':a.speed?'Moving':'Feeding')
+      const drinking=r.range.drink&&r.length-a.s<.08&&!a.flight.length&&day.air.ice<.23
+      return gameName(r)+' · '+(a.flee?'Fleeing':a.alert>.32?'Alert':a.speed?'Moving':
+        (a.bed??0)>.5?'Bedded':drinking?'Drinking':'Feeding')
     }}
     if(!stores.pack.gun)return [watch]
     if(!stores.loaded)return [reloadGun(day),watch]
@@ -184,6 +187,7 @@ export function hunting(day:Day,p:Position,h:Hooks){
     committed=true
     stores.loaded=false
     impact(true)
+    h.shot?.()
     const hit=accurate&&visible(quarry,target)&&!target.flee
     if(hit){
       target.down=body.minutes;target.speed=0;target.alert=0
@@ -220,19 +224,30 @@ export function hunting(day:Day,p:Position,h:Hooks){
       if(a.down>=0){
         if(a.tracks.length)advanceAnimal(r,a,now,day.air,dt,p,0,true,h.open)
         if(d>19&&now-a.down>=recoveryMinutes(r)){
-          const fresh=r.birth(now)
+          const fresh=r.birth(now,day.env)
           if(distance(p,fresh)>19&&h.open(fresh.x,fresh.z))day.wildlife[r.range.id]=fresh
         }
         continue
       }
       if(d>24&&!a.flee&&now-a.seen<6)continue
-      advanceAnimal(r,a,now,day.air,dt,p,loud?5:speed,stalking&&!loud,h.open)
+      const fleeing=a.flee>0
+      advanceAnimal(r,a,now,d>24?day.env:day.air,dt,p,loud?5:speed,stalking&&!loud,h.open)
+      if(!fleeing&&a.flee){
+        wildlifeCall(r.deer?'hoof':'rustle',a.x,a.z)
+        // A white flag tail carries alarm to the next animal before it
+        // catches the player's scent. No relay to unrelated ranges.
+        if(r.range.herd)for(const other of routes){
+          if(other===r||other.range.herd!==r.range.herd)continue
+          const b=state(other)
+          if(!b.flee&&b.down<0&&distance(a,b)<10)alarm(b,true)
+        }
+      }
     }
     if((stage==='raise'||stage==='aim')&&quarry&&target){
       const d=distance(p,target)
       if(d>13||target.flee){h.notify('It bolted');lower();return}
       h.turn(atan2(target.x-p.x,target.z-p.z)+atan2(.2,d))
-      pitch=atan2(h.height(target.x,target.z)-h.height(p.x,p.z)+(quarry.deer?-.69:-1.3),d)
+      pitch=atan2(h.height(target.x,target.z)-h.height(p.x,p.z)+(quarry.deer?-.69-.502*(target.bed??0):-1.3),d)
       if(stage==='aim'){
         timer+=dt
         clear=visible(quarry,target)
