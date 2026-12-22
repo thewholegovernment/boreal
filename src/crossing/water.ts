@@ -187,8 +187,8 @@ const channel=waterGLSL+/* glsl */`
 // Store the shore and wake fields on a fixed strip. Water level, opacity,
 // exposed stone crowns and stream speed then change without rebuilding meshes.
 function* reaches(scene:T.Scene,obstacles:Obstacle[],material:T.Material){
-  for(let a=-161;a<150;a+=12){
-    yield .28+.72*(a+161)/312
+  for(let a=-120;a<120;a+=12){
+    yield .28+.72*(a+120)/240
     const nearby=obstacles.filter(o=>o.z>=a-6&&o.z<=a+18)
     const shore:number[]=[]
     const geometry=waterGrid(48,64,(u,v)=>{

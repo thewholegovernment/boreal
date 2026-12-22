@@ -1,3 +1,4 @@
+import * as high from '../high/land'
 import {smooth,mix,clamp} from '../land'
 import {roads,portage,circuits,type Line} from './roads'
 import {outerSnags,outerPatches} from './outlands'
@@ -5,11 +6,10 @@ import {postRoof} from './postPlan'
 export {roads}
 
 const {abs,sin,cos,hypot,exp,max,min}=Math
-export const extent=104
 export const bridgeZ=-18,fordZ=1,deck=.98,span=10.6
 export const narrowsZ=-94,logZ=79,logDeck=1.04
 export const waterY=(level:number)=>-.05+level*.67
-export const floodsAt=.62
+export const floodsAt=high.closedAt
 export const lake=(z:number)=>smooth(-90,-69,z)*smooth(-37,-62,z)
 export const flats=(z:number)=>smooth(23,45,z)*smooth(73,53,z)
 export const fordDistance=(z:number)=>min(abs(z-fordZ),abs(z-narrowsZ))
@@ -20,15 +20,17 @@ const oldX=(z:number)=>bend(z)*(.64*sin(z*.42)+1.15*sin(z*.19)+.48*cos(z*.84))
 const oldWidth=(z:number)=>4.1+bend(z)*(.7+.64*cos(z*.31)+.35*sin(z*.72))
 export const oldBank=(x:number,z:number)=>abs(x-oldX(z))-oldWidth(z)
 export function riverX(z:number){
+  if(abs(z)>104)return mix(oldX(z)+2.7*sin(z*.23)+1.18*sin(z*.08),high.channel(z),smooth(104,119,abs(z)))
   const outer=smooth(29,45,abs(z))
   const shift=outer*(2.7*sin(z*.23)+1.18*sin(z*.08))
   return smooth(2,9,min(abs(z-logZ),abs(z-narrowsZ)))*(oldX(z)+shift)
 }
 export function halfWidth(z:number){
+  if(abs(z)>104)return mix(oldWidth(z),high.width(z),smooth(104,119,abs(z)))
   const reach=oldWidth(z)+lake(z)*(15+1.8*cos(z*.41))+flats(z)*(7.4+1.55*sin(z*.63))
   return mix(3.3,mix(4.1,reach,smooth(2,7,abs(z-narrowsZ))),smooth(2,7,abs(z-logZ)))
 }
-export const bank=(x:number,z:number)=>abs(x-riverX(z))-halfWidth(z)
+export const bank=(x:number,z:number)=>high.radius(x,z)>=120?high.bank(x,z):abs(x-riverX(z))-halfWidth(z)
 
 // Bin the painted trails so brush and camp probes skip distant bends.
 function footpaths(lines:Line[]){
@@ -55,7 +57,9 @@ function footpaths(lines:Line[]){
     return Math.sqrt(d)
   }
 }
-export const trail=footpaths(roads),oldTrail=footpaths(portage)
+const innerTrail=footpaths(roads)
+export const trail=(x:number,z:number)=>min(innerTrail(x,z),high.track(x,z))
+export const oldTrail=footpaths(portage)
 export const postRoad=footpaths([circuits.heights,circuits.ridge,circuits.vale])
 
 // Keep harvest IDs stable when moving the trail or adding new timber.
@@ -94,7 +98,7 @@ export const campShelves=[
 ] as const
 function uplands(x:number,z:number,d:number,base:number){
   // A low wet valley to the south, exposed shoulders east and west,
-  // and a broken rim that closes the scene beyond the last trail.
+  // opening onto a longer, continuous valley.
   const escarpment=9.65*crest(x,z)+6.7*exp(-(((x-57)/16)**2+((z-48)/17)**2))
   const north=5.6*exp(-(((x-62)/25)**2+((z+72)/20)**2))
   const west=4.8*exp(-(((x+54)/17)**2+((z+21)/29)**2))+3.1*burn(x,z)
@@ -107,11 +111,11 @@ function uplands(x:number,z:number,d:number,base:number){
     if(abs(u-x)<10&&abs(v-z)<10)h=mix(h,y,smooth(9.5,3.4,hypot(x-u,z-v)))
   }
   const rim=max(abs(x)+1.6*sin(.26*z),abs(z)+1.74*sin(.22*x))
-  // Keep the near lip below the oblique view across the southern bridge.
-  const back=smooth(96,110,rim)*13*smooth(0,8,d)+smooth(104,113,rim)*6*smooth(0,1.4,d)
-  return h+mix(back,5.6*smooth(98,103,rim)*smooth(0,5,d),smooth(85,95,max(x,z)))
+  // Feather the hand-painted landing into the streamed benches.
+  return rim<95?h:mix(h,high.height(x,z),smooth(95,118,rim))
 }
 export function ground(x:number,z:number,legacy=false){
+  if(!legacy&&high.radius(x,z)>=120)return high.height(x,z)
   const d=legacy?oldBank(x,z):bank(x,z)
   const ford=1-smooth(1.55,3.6,fordDistance(z))
   const shore=mix(.62-bankGrade(d),-.135+.027*sin(3.4*x+z)+.82*smooth(-2.05,.15,d),ford)
@@ -135,6 +139,7 @@ function bankGrade(d:number){
 }
 export const onLogs=(x:number,z:number)=>abs(z-logZ)<=1.02&&abs(x)<=4.7
 export function floor(x:number,z:number){
+  if(high.radius(x,z)>=120)return high.walkHeight(x,z)
   if(onLogs(x,z))return logDeck
   return abs(z-bridgeZ)<=1.24&&abs(x)<=span/2?deck:ground(x,z)
 }

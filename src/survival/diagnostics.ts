@@ -2,6 +2,7 @@ import {newWoodland} from './woodland'
 import {windfallSites} from './windfallSites'
 import {$,field} from '../input'
 import {applyPreset} from '../presets'
+import {stops} from '../high/roads'
 import {riverState} from '../crossing/basin'
 import {bridgeZ,fordZ} from '../crossing/land'
 import {homeTrail} from '../crossing/scene'
@@ -86,6 +87,7 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     ['Long Lake',-27,-63],['Narrows',-5,-94],['Beaver lodge',-17.6,44.8],
     ['Log bridge',0,79],['Old Burn',-74,-52],['White Meadow',-68,28]
   ] as const)destinations[place]=()=>play.relocate(false,{x,z},Math.PI,'crossing')
+  for(const [name,[x,z]] of Object.entries(stops))destinations['Basin · '+name]=()=>play.relocate(false,{x,z},0,'crossing')
   for(const run of runs)destinations['Run · '+run.name]=()=>play.relocate(false,run,run.yaw,run.region)
   for(const bank of banks)destinations['Fish · '+bank.name]=()=>play.relocate(false,bank,bank.yaw,bank.region)
   for(const r of routes){
@@ -190,7 +192,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     day.line.sets.length=0
     day.fishing={};day.wildlife={};play.hunt.reset()
     play.wild.restore()
-    if(day.away)play.crossing().wild.restore()
+    if(day.away){
+      play.crossing().wild.restore()
+      play.crossing().outer?.supplies.restore()
+    }
     result('Resources restored · Placed traps returned to the cabin chest.')
   }
   $('inspectSave').onclick=()=>{
@@ -223,7 +228,9 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     for(const k of flags)field(k).checked=body[k]
     const {x,z}=play.root.position
     const pantry=stockReport(day,stores.larder)
+    const stream=day.away&&play.crossing().outer?.stream
     $('diagnosis').textContent=[
+      ...(stream?['Tiles '+stream.count+' · Built '+stream.built+' · Peak attach '+stream.maxUpload.toFixed(1)+' ms · Altitude '+Math.round(play.root.position.y)+' m']:[]),
       [body.thermal,body.danger].filter(Boolean).join(' · '),
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
       'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',

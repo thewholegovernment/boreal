@@ -336,7 +336,7 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
 
 // Instanced camera-facing quads. A dense scatter of short ballistic droplets
 // and a few much slower, diffusing puffs share the same emitter.
-function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
+export function spray(x:number,y:number,z:number,uniforms:Record<string,T.IUniform>) {
   const mat = new T.ShaderMaterial({
     // Clone Three's fog bindings only. Keep the live water uniforms shared.
     uniforms: {...T.UniformsUtils.clone(T.UniformsLib.fog), ...uniforms},

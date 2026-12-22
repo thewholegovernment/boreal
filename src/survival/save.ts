@@ -1,5 +1,6 @@
+import {radius,passTerrain} from '../high/land'
 import {weatherNames} from '../climate'
-import {extent} from '../crossing/land'
+import {east,south} from '../survey/land'
 import {newReach,postStores} from '../crossing/basin'
 import {newExpedition,stations,gameURL} from './expedition'
 import {Day} from './day'
@@ -54,8 +55,8 @@ function validDates(page:Page,stocks:Stock[],legacy=false){
 }
 
 function within(region:Camp['region'],{x,z}:Pick<Camp,'x'|'z'>){
-  const bound=region==='home'?108:region==='crossing'?extent:-1
-  return Math.max(Math.abs(x),Math.abs(z))<=bound
+  return region==='crossing'?Math.abs(x)<=east&&Math.abs(z)<=south:
+    region==='home'&&Math.max(Math.abs(x),Math.abs(z))<=108
 }
 // The arrays need their own entry schema even when a new journey is empty.
 function placements(shape:Camp|Drop,value:unknown,max:number){
@@ -338,7 +339,12 @@ export function journal(day:Day, play?:Play){
     const p=page.position
     // Resolve the destination before touching the current journey.
     if(play&&p.region==='crossing'){
-      if(!play.crossing().passable(p.x,p.z,page.reach.level,true))Object.assign(p,{x:-25,z:3,yaw:Math.PI/2})
+      // On a cold start the stream still belongs to the title screen.
+      // Validate against the same deterministic terrain without requiring
+      // its resident mesh or the previous player's ford retreat direction.
+      const open=radius(p.x,p.z)>=120?passTerrain(p.x,p.z,page.reach.level,p)
+        :play.crossing().passable(p.x,p.z,page.reach.level,true)
+      if(!open)Object.assign(p,{x:-25,z:3,yaw:Math.PI/2})
     }else if(play&&!(p.inside?play.room:play.nav).open(p.x,p.z)){
       Object.assign(p,p.inside?play.room.spawn:{x:0,z:1})
     }

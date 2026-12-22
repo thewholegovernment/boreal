@@ -25,6 +25,7 @@ export function landscape(scene:T.Scene,limit:number){
   const grow=undergrowth(scene,[],mat=>{plants=mat})
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const details=new Set<T.Mesh>()
+  const reaches=new Set<T.Mesh>()
   function attach(t:Tile){
     const meshes:T.Mesh[]=[]
     const k=key(t.i,t.j)
@@ -34,6 +35,7 @@ export function landscape(scene:T.Scene,limit:number){
       g.boundingBox=new T.Box3(new T.Vector3(x,y,z),new T.Vector3(u,v,w)).expandByScalar(.4)
       g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
       if(!shadow)details.add(m)
+      if(mat===water)reaches.add(m)
       m.matrixAutoUpdate=false
       m.castShadow=shadow;m.receiveShadow=true
       meshes.push(m)
@@ -74,10 +76,14 @@ export function landscape(scene:T.Scene,limit:number){
     canopies.replace(k,t.trees)
     return ()=>{
       canopies.replace(k)
-      for(const m of meshes){details.delete(m);scene.remove(m);m.geometry.dispose()}
+      for(const m of meshes){details.delete(m);reaches.delete(m);scene.remove(m);m.geometry.dispose()}
     }
   }
-  function render(t:number,p:T.Vector3,camera:T.OrthographicCamera,e:Environment,q:Quality){
+  function render(t:number,p:T.Vector3,camera:T.OrthographicCamera,e:Environment,q:Quality,level?:number){
+    if(level!==undefined)for(const m of reaches){
+      m.position.y=level*.48
+      m.updateMatrix()
+    }
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     for(const m of details)m.visible=frustum.intersectsBox(m.geometry.boundingBox!)
     canopies(t,p,camera,e)

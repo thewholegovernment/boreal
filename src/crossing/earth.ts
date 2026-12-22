@@ -155,6 +155,7 @@ function* sculpt(scene:T.Scene,mat:T.Material,span:number){
   const tile=new T.PlaneGeometry(10,10,divisions,divisions)
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
     if(!j)yield .91+.09*i/cols
+    if(i<2||j<2||i>=cols-2||j>=rows-2)continue
     const g=new T.BufferGeometry().setIndex(tile.index)
     const p=tile.attributes.position.clone(),uv=tile.attributes.uv.clone(),normal=tile.attributes.normal.clone()
     for(let k=0;k<p.count;k++){

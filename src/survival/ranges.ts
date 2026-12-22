@@ -1,3 +1,4 @@
+import {game} from '../high/places'
 import type {Region} from '../crossing/basin'
 
 export type Range={
@@ -54,5 +55,6 @@ export const ranges:Range[]=[
   {id:'marsh',region:'crossing',species:'deer',buck:false,
     path:[[26,40],[22,41],[20,45],[21,49],[19,54],[19,58],[17,63]]},
   {id:'lodge',region:'crossing',species:'hare',buck:false,
-    path:[[-24,41],[-21,45],[-22,48],[-26,51],[-27,56],[-23,59]]}
+    path:[[-24,41],[-21,45],[-22,48],[-26,51],[-27,56],[-23,59]]},
+  ...game
 ]

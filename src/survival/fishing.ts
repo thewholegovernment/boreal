@@ -15,7 +15,7 @@ export function fishingSites(region:Region):Site[]{
 }
 
 export function floatHeight(day:Day,bank:FishingBank){
-  if(day.away)return waterY(day.reach.level)
+  if(day.away)return Math.max(Math.abs(bank.x),Math.abs(bank.z))>120?day.reach.level*.48:waterY(day.reach.level)
   const point=offset(bank,-.2,2)
   return waterLevel(point.x,point.z)
 }

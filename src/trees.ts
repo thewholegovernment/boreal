@@ -5,7 +5,7 @@ import type { Environment } from './environment'
 export type Tree = {
   x:number; y:number; z:number
   kind: 'pine' | 'fir' | 'birch' | 'aspen' | 'snag'
-  height:number; seed:number
+  height:number; seed:number; darkening?:number
 }
 
 const V = T.Vector3
@@ -454,7 +454,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
       dummy.rotation.y=rand()*6.28
       dummy.updateMatrix()
       const transform=dummy.matrix.clone()
-      const light=.84+.36*rand()
+      const light=(.84+.36*rand())*(1-(tree.darkening??0))
       const color=new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light)
       const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.58*s)
       return {transform,color,bounds}

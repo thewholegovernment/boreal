@@ -2,6 +2,7 @@ import {clamp,mix,smooth,forecast} from '../climate'
 import type {Environment} from '../environment'
 import type {Fire} from '../survival/sim'
 import {emptyStock} from '../survival/supplies'
+import {deep,overlook,meadow,radius} from '../high/land'
 import {crest,floodsAt} from './land'
 
 export type Region='home'|'crossing'
@@ -42,6 +43,7 @@ export function upland(home:Environment,local:Environment){
 // the wooded lee. The catchment, remote provisions and timber retain the
 // regional forecast. The same wind factor applies to unattended field fires.
 export function exposure(x:number,z:number){
+  if(radius(x,z)>120)return Math.min(1,overlook(x,z)*1.35+.36*meadow(x,z))-.68*deep(x,z)
   if(x<26)return 0
   const ridge=smooth(.23,.88,crest(x,z))
   const vale=smooth(35,10,Math.hypot(x-56,z-19))

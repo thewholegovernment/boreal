@@ -1,3 +1,5 @@
+import {walker} from './high/walk'
+import {radius} from './high/land'
 import {enableSound,listen,quiet} from './sound'
 import './style.css'
 import type {Lab} from './animation/lab'
@@ -38,7 +40,11 @@ function boot(){
  const player=w.player.root.position,center=new T.Vector3(),velocity=new T.Vector2()
  const focus=new T.Vector3(),offset=new T.Vector3()
  const marks=new Map<string,{p:T.Vector3,zoom:number,pitch:number}>()
- let fixedPitch=40,guard=0
+ const arriving=document.createElement('div')
+ arriving.id='arriving';arriving.hidden=true;arriving.role='status'
+ main.append(arriving)
+ const walk=play?walker(main,day,play,player):undefined
+ let fixedPitch=40,guard=0,vistaOpen=0
  let elapsed=0,zoom=1,goalZoom=1,quality:Quality=mobile?'balanced':'high'
  let count=0,reached=false,returned=false,debug:T.LineSegments|undefined
  const free=field('free')
@@ -61,7 +67,7 @@ function boot(){
    $('collect').hidden=true
  }
  function reset(){
-   zoom=goalZoom=1;free.checked=false;velocity.set(0,0)
+   walk?.cancel();vistaOpen=0;guard=0;zoom=goalZoom=1;free.checked=false;velocity.set(0,0)
    focus.copy(player);center.copy(target())
  }
  function jump(key:keyof typeof landmarks){
@@ -150,8 +156,17 @@ function boot(){
  }
  function step(dt:number){
    if(!legacy&&(!$('panel').hidden||s.cause||ui?.paused)){ui?.update();return}
+   if(day.away&&play&&!play.crossing().ready(false,!!play.active))return
+   const n=walk?.pace??1
+   for(let k=0;k<n;k++){
+     advance(dt)
+     if(!walk?.active||s.cause)break
+   }
+ }
+ function advance(dt:number){
    elapsed+=dt
    const v=input.direction().rotateAround(origin,-yaw)
+   if(!free.checked)walk?.steer(dt,v)
    if(!legacy&&!free.checked){
      if(!s.canRun||day.inside||day.stores.pack.log)v.clampLength(0,2.25)
      if(day.wading>.03)v.clampLength(0,1.55)
@@ -162,9 +177,9 @@ function boot(){
    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
    if(free.checked){
      if(v.lengthSq()){
-     focus.x=clamp(focus.x+v.x*dt*3,-101,101)
-     focus.z=clamp(focus.z+v.y*dt*3,-101,101)
-     focus.y=(day.away?riverFloor:floor)(focus.x,focus.z)+1.3
+       focus.x=clamp(focus.x+v.x*dt*3,day.away?player.x-18:-101,day.away?player.x+18:101)
+       focus.z=clamp(focus.z+v.y*dt*3,day.away?player.z-18:-101,day.away?player.z+18:101)
+       focus.y=(day.away?riverFloor:floor)(focus.x,focus.z)+1.3
      }
    } else {
      if(play)play.move(dt,velocity)
@@ -179,7 +194,15 @@ function boot(){
        const rise=floor(player.x+.407*d,player.z+.914*d)-player.y
        steep=Math.max(steep,rise/d)
      }
-     const required=clamp(Math.atan(steep)*180/Math.PI+3,0,69)
+     let drop=0
+     if(day.away&&radius(player.x,player.z)>100){
+       for(let d=1;d<=32;d+=1.3){
+         steep=Math.max(steep,(riverFloor(player.x+.407*d,player.z+.914*d)-player.y)/d)
+         if(d<22)drop=Math.max(drop,player.y-riverFloor(player.x-.407*d,player.z-.914*d),player.y-riverFloor(player.x-d,player.z))
+       }
+     }
+     vistaOpen=dt?T.MathUtils.damp(vistaOpen,smooth(7,23,drop),2.3,dt):smooth(7,23,drop)
+     const required=clamp(Math.atan(steep)*180/Math.PI+(day.away?6:3),0,day.away?76:69)
      guard=dt?T.MathUtils.damp(guard,required,required>guard?10:3,dt):required
      if(legacy&&!reached&&Math.hypot(player.x-14,player.z-27)<2.65){
        reached=true;hud();message('Lookout reached · Return to the cabin')
@@ -201,10 +224,10 @@ function boot(){
    }
  }
  const origin=new T.Vector2()
- function vistaFactor(){return free.checked||day.away?0:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
+ function vistaFactor(){return free.checked?0:day.away?vistaOpen*.67:smooth(11,2,Math.hypot(player.x-14,player.z-27))}
  function pitch(){
    const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
-   return day.inside?40:free.checked?fixedPitch:day.away?40:Math.max(guard,40-6*vistaFactor()+15*climb)
+   return day.inside?40:free.checked?fixedPitch:day.away?Math.max(40,guard):Math.max(guard,40-6*vistaFactor()+15*climb)
  }
  function draw(){
    const aspect=innerWidth/innerHeight
@@ -224,6 +247,14 @@ function boot(){
    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:119})
    camera.lookAt(point);camera.updateProjectionMatrix();camera.updateMatrixWorld()
    refresh();inspect?.()
+   const waiting=!title&&day.away&&play&&!play.crossing().ready(false,!!play.active)
+   if(waiting){
+     const label=play?.crossing().outer?.stream.error?'Trail unavailable · Reload to try again':'High Water · Finding the trail…'
+     if(arriving.textContent!==label)arriving.textContent=label
+     arriving.hidden=false
+     return
+   }
+   if(!arriving.hidden)arriving.hidden=true
    if(title){
      w.player.root.visible=false
      w.render(elapsed,evening,camera,point,quality)
@@ -284,7 +315,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{day,play,player,ui,saves,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{day,play,walk,player,ui,saves,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)

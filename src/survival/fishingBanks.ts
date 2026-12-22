@@ -1,3 +1,4 @@
+import {pools} from '../high/places'
 import type {Region} from '../crossing/basin'
 
 // Coordinates are the angler's stance. Yaw turns local +Z towards the
@@ -18,3 +19,4 @@ export const banks:FishingBank[]=[
   {id:'beaver',name:'Beaver flats',region:'crossing',x:-14.78,z:50,yaw:1.19},
   {id:'rushes',name:'Rush bend',region:'crossing',x:8.78,z:50,yaw:-.89}
 ]
+for(const [id,name,x,z,yaw] of pools)banks.push({id,name,x,z,yaw,region:'crossing'})

@@ -81,6 +81,10 @@ function precipitation(scene:T.Scene,flakes:boolean,remote:boolean,height:typeof
         float warm=(1.-smoothstep(.45,3.2,distance(p,vec3(13.,2.8,-12.3))))*(.94-.8*daylight);
         if(p.y<10.4+.5*(p.z+36.6) && abs(p.x-76.15)<2.85 && abs(p.z+38.525)<1.925)alpha=0.;
         if(p.y<4.2 && abs(p.x-11.)<2.1 && abs(p.z+14.)<1.6)alpha=0.;
+        // Snow and rain run off the inn, store and the pond lean-to.
+        if(abs(p.x-354.)<5.5 && abs(p.z-970.)<4.35 && p.y<7.)alpha=0.;
+        if(abs(p.x-368.5)<5.2 && abs(p.z-977.)<3.98 && p.y<7.)alpha=0.;
+        if(abs(p.x+608.2)<1.93 && abs(p.z+628.55)<1.5 && p.y<5.)alpha=0.;
         #else
         float fire=1.-smoothstep(.72,4.1,distance(p,vec3(3.,1.1,1.7)));
         float lamp=1.-smoothstep(.5,3.6,distance(p,vec3(-3.1,2.,-1.)));
@@ -228,7 +232,7 @@ function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
 
 // Breath and blowing powder use the same soft, wind-stretched brush.
 // A breath leaves the head when exhaled and stays in the air behind a runner.
-function vapour(scene:T.Scene,floor:typeof homeLand.floor){
+function vapour(scene:T.Scene,floor:typeof homeLand.floor,bankAt?:typeof homeLand.bank){
   const rand=rng(13278)
   const wisps=Array.from({length:54},()=>({x:rand()*40,z:rand()*40,speed:.63+.54*rand(),alt:rand()}))
   const puffs=Array.from({length:7},()=>({
@@ -277,7 +281,9 @@ function vapour(scene:T.Scene,floor:typeof homeLand.floor){
     const cold=smooth(4,-9,e.temperature)
     u.wind.value.set(e.windX,e.windZ)
     u.sun.value=e.daylight
-    const groundFog=smooth(.15,.8,e.fog)*(1-e.wind)*(1-e.rain)
+    const dawn=Math.abs(e.hour-e.sunrise)
+    const bankMist=bankAt&&dawn<2?.34*smooth(2,.34,dawn)*smooth(23,0,bankAt(center.x,center.z))*(1-e.ice):0
+    const groundFog=Math.max(bankMist,smooth(.15,.8,e.fog))*(1-e.wind)*(1-e.rain)
     if(storm>.01 || groundFog>.01){
       drift.addScaledVector(u.wind.value,dt*(1.9+7.6*storm))
       const limit=q==='high'?54:q==='balanced'?34:18
@@ -330,7 +336,7 @@ type WeatherLand=typeof homeLand
 export function weather(scene:T.Scene,land=homeLand){
   const rain=precipitation(scene,false,land!==homeLand,land.floor)
   const snow=precipitation(scene,true,land!==homeLand,land.floor)
-  const mist=vapour(scene,land.floor)
+  const mist=vapour(scene,land.floor,land===homeLand?undefined:land.bank)
   const footprints=tracks(scene,land)
   let previous=0
   return (t:number,e:Environment,player:T.Group,camera:T.OrthographicCamera,center:T.Vector3,q:Quality,camps?:Camp[],fire?:Camp)=>{

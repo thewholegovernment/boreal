@@ -140,3 +140,18 @@
 }
 .survival #hud .forecast .behindCloud {position:absolute;left:51%;top:-8%;height:57%;color:#efcc87}
 .survival #hud .forecast>.glyph {position:relative}
+
+#halt{
+  position:absolute;pointer-events:auto;top:calc(var(--t) + 56px);left:50%;transform:translateX(-50%);
+  font:16px Georgia,serif;color:#f6dea8;min-height:44px;padding:6px 20px;
+  border:0;border-block:1px solid #d4b37a94;border-radius:0;box-shadow:none;
+  background:linear-gradient(90deg,#13231ed1,#111f1af7,#13231ed1);white-space:nowrap
+}
+.managing #halt{display:none}
+@media(max-width:565px){#halt{top:calc(var(--t) + 110px)}}
+#arriving{
+  position:absolute;inset:0;display:grid;place-items:center;color:#edddbb;
+  font:18px Georgia,serif;background:#17251fa8;pointer-events:none;
+  animation:arrival .2s ease .12s backwards
+}
+@keyframes arrival{from{opacity:0}}

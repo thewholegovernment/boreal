@@ -1,0 +1,89 @@
+.river-chart.atlas .chart-map{mask-image:linear-gradient(transparent,#000 4%,#000 96%,transparent)}
+.atlas-captions g{cursor:pointer;pointer-events:visiblePainted}
+.atlas-captions g:hover,.atlas-captions .chosen{fill:#952b17}
+.river-chart.atlas .chart-edge{padding:2% 7%;justify-content:space-evenly}
+.river-chart.atlas h2{letter-spacing:.045em;margin-right:14%;font-size:1.45em}
+.river-chart.atlas h3{margin:.15em 0;font-size:1.16em}
+.atlas-page,.atlas-walk{display:flex;align-items:center;width:100%;justify-content:space-between}
+.atlas-page{border-block:1px solid var(--edge)}
+.atlas-page button{flex:none}
+.river-chart .atlas-page button:hover,.atlas-index button:hover,.atlas-index button[aria-pressed=true]{color:#a53817}
+.atlas-journey{display:grid;width:100%;gap:.4em}
+.river-chart .atlas-destination{
+  display:flex;gap:.35em;justify-content:space-between;width:100%;font-size:1.19em;
+  padding:0 .48em;border-radius:0;color:#f7edcf;
+  background:var(--fibres),linear-gradient(98deg,#253327,#384a30 50%,#233a30);
+  clip-path:polygon(.4% 3%,41% 0,100% 2%,99% 30%,100% 97%,54% 99%,1% 96%,0 43%)
+}
+.river-chart .atlas-destination i{font-style:normal;color:#e8c184}
+.river-chart .atlas-destination:hover{filter:brightness(1.23)}
+.river-chart .atlas-destination svg{width:1.1em;color:#e8c184}
+.atlas-distance{font-variant-numeric:tabular-nums}
+.atlas-distance em{display:block;color:#5d472a;font-size:.92em}
+.river-chart .atlas-walk button{
+  width:50%;font-size:1.09em;border-radius:0;letter-spacing:.02em;
+  background:linear-gradient(90deg,transparent,#c4954740,transparent);color:#562b12
+}
+.river-chart .atlas-walk button+button{border-left:1px solid var(--edge)}
+.river-chart .atlas-walk button:disabled{opacity:.45;cursor:default}
+.river-chart .atlas-walk button:enabled:hover{background:#9851201b}
+.atlas-index{
+  display:flex;flex-direction:column;position:absolute;inset:3% 1.8% 3% 66%;
+  background:var(--leaf);padding:.6em;border-left:1px solid var(--edge);text-align:center;
+}
+.atlas-index>button,.atlas-index div button{width:100%;border-radius:0}
+.atlas-index>button{border-top:1px solid var(--edge);font-style:italic}
+.atlas-index div{min-height:0;overflow:auto;scrollbar-color:#966f40 transparent;scrollbar-width:thin}
+.atlas-index div,.atlas-index div *{touch-action:pan-y}
+.atlas-index div button[aria-pressed=true]{background:linear-gradient(90deg,transparent,#bc733841,transparent)}
+@media(max-height:510px),(max-width:785px) {
+  .river-chart.atlas .chart-edge{padding:0 4.7%}
+  .river-chart.atlas h2{font-size:1.32em;margin-right:20%}
+  .river-chart.atlas h3{font-size:1.05em}
+  .atlas-journey{gap:.23em}
+  .river-chart .atlas-destination{font-size:1.11em}
+  .atlas-index{padding:.2em .6em}
+}
+@media(max-height:340px),(max-height:370px) and (max-width:660px) {
+  .river-chart .atlas-note{display:none}
+  .river-chart .atlas-page button{min-height:40px}
+}
+@media(max-aspect-ratio:13/10) {
+  .river-chart.atlas{
+    --h:min(1050px,calc(100dvh - 2 * max(var(--t),var(--b)) - 12px),188vw);
+    font-size:clamp(14px,min(2.55dvh,4.4vw),21px)
+  }
+  .atlas-captions text{font-size:24px}
+  .river-chart.atlas .chart-edge{border:0;padding:0 3% 1%;gap:.28em}
+  .atlas-page{width:100%}
+  .river-chart .atlas-page h3{font-size:1.2em}
+  .river-chart .atlas-index{inset:3%;padding:1em}
+  .atlas-index div{flex:1}
+  .atlas-index button{font-size:1.14em}
+  .river-chart .atlas-journey{row-gap:.45em}
+  .river-chart .atlas-destination{font-size:1.18em;padding-inline:1em}
+  .river-chart button[data-local]{min-height:40px}
+}
+@media(max-aspect-ratio:13/10) and (max-height:615px){
+  .river-chart .atlas-note{display:none}
+}
+.atlas-way{display:flex;justify-content:center}
+.river-chart .atlas-way button{flex:1;color:#644126;font-size:.96em;min-height:40px;white-space:nowrap;border-radius:0}
+.river-chart .atlas-way [aria-pressed=true]{
+  background:linear-gradient(90deg,transparent,#8a471431,transparent);
+  color:#7d280f;text-decoration:underline;text-decoration-color:#983711a3;text-underline-offset:.35em
+}
+.river-chart .atlas-way button+button{border-left:1px solid var(--edge)}
+@media(min-aspect-ratio:13/10) and (max-height:400px) {
+  .river-chart.atlas .chart-edge{padding:0 4%}
+  .river-chart.atlas .atlas-journey{gap:0}
+  .river-chart.atlas .atlas-distance{margin:.14em 0}
+  .river-chart.atlas h2{font-size:1.2em;margin:.15em 22% .4em 0}
+  .river-chart.atlas .atlas-page{border:0}
+  .river-chart.atlas .atlas-way button{min-height:40px}
+  .river-chart.atlas .atlas-note{margin:.06em 0 .2em;line-height:1.16}
+  .river-chart.atlas button[data-local]{font-size:1em;min-height:40px}
+}
+@media(max-aspect-ratio:13/10){
+  .river-chart.atlas .chart-ink{width:106%;left:-3%}
+}

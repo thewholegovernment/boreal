@@ -30,7 +30,7 @@ type Handlers={
 }
 
 export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers){
-  if(screen==='chart')return riverChart(el,day.reach.level,h.back)
+  if(screen==='chart')return riverChart(el,day,h.back,h.close)
   const pane=document.createElement('section')
   pane.className='wood-menu menu-'+screen
   el.append(pane)
@@ -103,7 +103,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Windfalls','Try the woods beyond the bend west of home. Look for fallen spruce with a pale, jagged end. Trim it with your hatchet for one log. Wind and heavy snow bring down more wood over time. Four billets and kindling cover a night at the hearth.'],
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['Pine Bank','Take the path west behind the hide frame. At the bend follow blue cloth past the old pines. The trader buys skins for powder and ball, and smoked trout or dried berries for hardtack.'],
-      ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings.'],
+      ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings. On the regional map, select a name and walk from a nearby trail. At 3× the clock speeds up too. Steer to stop following. Choose Portage to return to the cabin trail.'],
       ['East Hollow','Pause near your cabin and choose Overnight expedition. Take a bedroll and canvas, fill your canteen and prepare to walk back. The stone rings hold caches between trips.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']
     ]
@@ -137,10 +137,12 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     choice('Toggle fullscreen',()=>$('full').click())
     back()
   }else if(screen==='sleep'){
-    title((day.inBedroll?day.sheltered?'Canvas shelter':'Open bedroll':day.away?'Trail shelter':'Cabin')+'  ·  '+clock(day.env.hour),'Sleep')
+    const lodging=day.away&&!day.inBedroll&&day.observer&&Math.abs(day.observer.z)>500?
+      day.observer.z>0?'Alderwick inn':'Mirror Ponds lean-to':''
+    title((lodging||(day.inBedroll?day.sheltered?'Canvas shelter':'Open bedroll':day.away?'Trail shelter':'Cabin'))+'  ·  '+clock(day.env.hour),'Sleep')
     const {fuel}=day.fire
     const warmth=!day.inside?Math.round(day.air.temperature)+'°C outside':Math.round(day.body.indoorTemp)+'°C indoors'
-    paragraph((!day.inside?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth)
+    paragraph(lodging?'Under cover · '+warmth:(!day.inside?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth)
     let hours=8
     const control=document.createElement('div')
     control.className='rest-hours'

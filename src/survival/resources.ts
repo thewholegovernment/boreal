@@ -44,32 +44,35 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean,heightAt
 
 export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger,
                           placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor,calendar?:Environment,
-                          woods?:{day:Day,region:Region}){
+                          woods?:{day:Day,region:Region},capacityLimit=0){
   const sites:Site[]=[],circles:Circle[]=[],roots:Root[]=[]
   // Nearby patches ripen on different dates. Keep the starting September
   // foraging walk intact. A bare bush remains a landmark in winter.
   const patches:{site:Site,first:number,last:number}[]=[]
   const brush=new Map<Site,number>()
-  const serials=new Set<number>()
-  for(const [kind,serial,x,z,spin] of placements){
-    if(!Number.isSafeInteger(serial)||serial<0||serials.has(serial))throw Error('Invalid harvest serial '+serial)
-    serials.add(serial)
-    const tree=kind==='tree'
-    const id=kind+'-'+serial
-    const site:Site={kind,id,x,z}
-    const logs:Site[]=tree?['a','b'].map(s=>({id:id+'-'+s,kind:'log',x,z,disabled:true})):[]
-    const center={x,z,r:.26}
-    if(tree)circles.push(center)
-    if(kind==='branches')brush.set(site,serial)
-    sites.push(site,...logs)
-    if(kind==='berries'||kind==='mushrooms'){
-      const early=kind==='mushrooms'
-      patches.push({site,first:(early?158:181)+(serial*13)%31,last:(early?269:277)+(serial*17)%23})
+  function populate(rows:readonly HarvestPlacement[]){
+    const serials=new Set<number>()
+    for(const [kind,serial,x,z,spin] of rows){
+      if(!Number.isSafeInteger(serial)||serial<0||serials.has(serial))throw Error('Invalid harvest serial '+serial)
+      serials.add(serial)
+      const tree=kind==='tree'
+      const id=kind+'-'+serial
+      const site:Site={kind,id,x,z}
+      const logs:Site[]=tree?['a','b'].map(s=>({id:id+'-'+s,kind:'log',x,z,disabled:true})):[]
+      const center={x,z,r:.26}
+      if(tree)circles.push(center)
+      if(kind==='branches')brush.set(site,serial)
+      sites.push(site,...logs)
+      if(kind==='berries'||kind==='mushrooms'){
+        const early=kind==='mushrooms'
+        patches.push({site,first:(early?158:181)+(serial*13)%31,last:(early?269:277)+(serial*17)%23})
+      }
+      const pitch=atan2(heightAt(x,z-.4)-heightAt(x,z+.4),.8)
+      const roll=atan2(heightAt(x+.4,z)-heightAt(x-.4,z),.8)
+      roots.push({site,center,logs,spin,hitTime:-Infinity,y:heightAt(x,z),pitch,roll})
     }
-    const pitch=atan2(heightAt(x,z-.4)-heightAt(x,z+.4),.8)
-    const roll=atan2(heightAt(x+.4,z)-heightAt(x-.4,z),.8)
-    roots.push({site,center,logs,spin,hitTime:-Infinity,y:heightAt(x,z),pitch,roll})
   }
+  populate(placements)
   // Only a handful of these locations hold wood at once. Keep the same
   // interaction objects for the life of the scene and draw just the active ones.
   const gaps=windfallSites.filter(p=>p.region===woods?.region).map(p=>{
@@ -122,7 +125,7 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     build(g)
     const capacity=name==='chip'?10:name==='log'?circles.length*2+gaps.length:
       name==='windfall'?gaps.length:roots.length
-    const mesh=new T.InstancedMesh((g.children[0] as T.Mesh).geometry,mat,capacity)
+    const mesh=new T.InstancedMesh((g.children[0] as T.Mesh).geometry,mat,Math.max(capacity,capacityLimit))
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0
     mesh.castShadow=mesh.receiveShadow=true
@@ -322,5 +325,14 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       m.instanceMatrix.needsUpdate=true
     }
   }
-  return {sites,circles,hit,chip,restore,syncWood,advance,update}
+  // The outer basin retains the instanced meshes while exchanging
+  // the nearby logical sites. A felled tree is rebuilt from its ledger.
+  function replace(rows:readonly HarvestPlacement[]){
+    if(woods||rows.length*2>capacityLimit)throw Error('Harvest window capacity exceeded')
+    sites.length=roots.length=patches.length=circles.length=0
+    brush.clear()
+    populate(rows)
+    restore()
+  }
+  return {replace,sites,circles,hit,chip,restore,syncWood,advance,update}
 }

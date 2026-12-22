@@ -1,3 +1,4 @@
+import {warrens} from '../high/places'
 import type {Region} from '../crossing/basin'
 import type {Stand} from './sites'
 
@@ -23,5 +24,6 @@ export const runs:Run[]=[
   {id:'burn',region:'crossing',name:'Old Burn',hint:'Among the blackened snags on the west loop, close to the berry thicket.',x:-71.2,z:-52,yaw:-1.57},
   {id:'narrows',region:'crossing',name:'Lake head',hint:'Below the Narrows on the east shore, where the trail swings inland.',x:26,z:-79,yaw:1.57},
   {id:'vale',region:'crossing',name:'Birch Vale',hint:'In the pale stand where the lower post road turns north.',x:54,z:17.2,yaw:Math.PI},
-  {id:'lodge',region:'crossing',name:'Beaver flats',hint:'On the west bank, just downstream of the beaver lodge.',x:-22.6,z:48.7,yaw:1}
+  {id:'lodge',region:'crossing',name:'Beaver flats',hint:'On the west bank, just downstream of the beaver lodge.',x:-22.6,z:48.7,yaw:1},
+  ...warrens
 ]

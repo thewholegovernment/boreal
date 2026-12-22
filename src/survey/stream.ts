@@ -20,14 +20,16 @@ export class Stream {
   evicted=0
   discarded=0
   maxUpload=0
-  constructor(private load:Load,private attach:(t:Tile)=>()=>void){}
+  constructor(private load:Load,private attach:(t:Tile)=>()=>void,
+    private skip=(_i:number,_j:number)=>false){}
   get count(){return this.active.size}
-  get full(){return this.count===limit}
+  get full(){return this.wanted.size>0&&this.count===this.wanted.size}
   focus(x:number,z:number){
     if(Math.abs(x-this.cx*side)<=side*.5+2&&Math.abs(z-this.cz*side)<=side*.5+2)return
     this.cx=Math.round(x/side);this.cz=Math.round(z/side)
     this.wanted.clear();this.queue.length=0
     for(let i=this.cx-radius;i<this.cx+radius;i++)for(let j=this.cz-radius;j<this.cz+radius;j++){
+      if(this.skip(i,j))continue
       const k=key(i,j)
       this.wanted.add(k)
       if(!this.active.has(k))this.queue.push({i,j})
@@ -63,7 +65,7 @@ export class Stream {
   ready(x:number,z:number){
     if(this.full)return true
     for(let i=tile(x-44);i<=tile(x+44);i++)for(let j=tile(z-44);j<=tile(z+44);j++)
-      if(!this.active.has(key(i,j)))return false
+      if(!this.skip(i,j)&&!this.active.has(key(i,j)))return false
     return true
   }
   floor=(x:number,z:number)=>{
@@ -77,8 +79,12 @@ export class Stream {
     const dx=this.floor(x+.27,z)-this.floor(x-.27,z)
     const dz=this.floor(x,z+.27)-this.floor(x,z-.27)
     if(dx*dx+dz*dz>(.54*.705)**2)return false
+    return this.clear(x,z)
+  }
+  clear(x:number,z:number){
     // Adjacent owners may have roots, slabs or talus across this edge.
     for(let i=tile(x-4);i<=tile(x+4);i++)for(let j=tile(z-4);j<=tile(z+4);j++){
+      if(this.skip(i,j))continue
       const t=this.active.get(key(i,j))
       if(!t)return false
       for(const c of t.data.solids)if((x-c.x)**2+(z-c.z)**2<(c.r+.23)**2)return false
@@ -96,12 +102,12 @@ export class Stream {
   }
 }
 
-export function tileSource(){
+export function tileSource(makeWorker=()=>new Worker(new URL('./worker.ts',import.meta.url),{type:'module'}),generate=build){
   let worker:Worker|undefined
-  try{worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})}catch{}
+  try{worker=makeWorker()}catch{}
   async function fallback({i,j}:Address){
     await new Promise(requestAnimationFrame)
-    return build(i,j)
+    return generate(i,j)
   }
   // Only one outstanding job, including during jumps. Older browsers and
   // WebViews that reject module workers build one tile per animation frame.

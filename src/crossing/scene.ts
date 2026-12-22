@@ -10,7 +10,9 @@ import {crossingProps} from './props'
 import {stage} from './build'
 import {crossingForest} from './forest'
 import {crossingWater} from './water'
-import {extent,bridgeZ,fordZ,fordDistance,narrowsZ,logZ,onLogs,riverX,halfWidth,bank,floor,patches,snags,span,floodsAt,waterY,underRoof} from './land'
+import {basin,distant,slopeSpeed} from '../high/basin'
+import {radius,crossing} from '../high/land'
+import {bridgeZ,fordZ,fordDistance,narrowsZ,logZ,onLogs,riverX,halfWidth,bank,floor,patches,snags,span,floodsAt,waterY,underRoof} from './land'
 
 export const homeTrail={x:23,z:-.82,yaw:Math.PI/2}
 export const arrival={x:-25,z:3,yaw:Math.PI/2}
@@ -22,7 +24,7 @@ const fixtures:Site[]=[
   stop('fork',-12.1,-.45),stop('landing',8,6),stop('winterPost',76,-38),camp,
   {kind:'bed',id:'bedroll',...shelterBed,stand:shelterBed}
 ]
-const onBridge=(x:number,z:number)=>onLogs(x,z)||Math.abs(z-bridgeZ)<1&&Math.abs(x)<=span/2
+const onBridge=(x:number,z:number)=>crossing(x,z)||onLogs(x,z)||Math.abs(z-bridgeZ)<1&&Math.abs(x)<=span/2
 const inFord=(x:number,z:number)=>fordDistance(z)<=1.16&&Math.abs(x)<4.16
 
 export function* crossingScene(day:Day,w:ReturnType<typeof world>){
@@ -33,6 +35,9 @@ export function* crossingScene(day:Day,w:ReturnType<typeof world>){
   const props=crossingProps(scene)
   yield .98
   const reveal=cutaway(props.cutaway)
+  const oldGround=new T.Group()
+  oldGround.add(...scene.children)
+  scene.add(oldGround)
   const sky=air(scene)
   const rain=weather(scene,{floor,bank,onBridge})
   const player=w.player.root
@@ -53,7 +58,7 @@ export function* crossingScene(day:Day,w:ReturnType<typeof world>){
   }
   include(forest.circles)
   function passable(x:number,z:number,level=day.reach.level,escape=false){
-    if(Math.max(Math.abs(x),Math.abs(z))>extent)return false
+    if(radius(x,z)>=120)return outer?.passable(x,z,level)??false
     if(Math.max(Math.abs(x),Math.abs(z))>95){
       const slope=Math.hypot(floor(x+.15,z)-floor(x-.15,z),floor(x,z+.15)-floor(x,z-.15))
       if(slope>.32)return false
@@ -80,8 +85,16 @@ export function* crossingScene(day:Day,w:ReturnType<typeof world>){
     ...snags
   ],floor,day.env,{day,region:'crossing'})
   include(wild.circles)
+  let outer:ReturnType<typeof basin>|undefined
   const sites=[...fixtures,...wild.sites]
+  function ready(reset=false,working=false){
+    if(!distant(p))return true
+    outer??=basin(scene,day,p,(x,z)=>passable(x,z)&&campOpen(day.camps,'crossing',x,z))
+    outer.focus(reset,working)
+    return radius(p.x,p.z)<109||outer.stream.ready(p.x,p.z)
+  }
   function water():Site|undefined{
+    if(radius(p.x,p.z)>=120)return outer?.water()
     const a=Math.abs(p.x),s=Math.sign(p.x)||1
     if(fordDistance(p.z)>1.7){
       // Long walks must not depend on the central gravel bar for water.
@@ -99,6 +112,7 @@ export function* crossingScene(day:Day,w:ReturnType<typeof world>){
   }
   function move(dx:number,dz:number,clear?:(x:number,z:number)=>boolean){
     if(!dx&&!dz)return
+    if(radius(p.x,p.z)>120){const scale=slopeSpeed(p.x,p.z,dx,dz,day.reach.level);dx*=scale;dz*=scale}
     // A rising river must never trap someone mid-wade. Even after a
     // reload, a step back towards the nearer bank is always permitted.
     const step=(x:number,z:number)=>(!clear||clear(x,z))&&passable(x,z,day.reach.level,
@@ -109,19 +123,26 @@ export function* crossingScene(day:Day,w:ReturnType<typeof world>){
     p.y=floor(p.x,p.z)
   }
   function conditions(){
-    day.wading=inFord(p.x,p.z)?Math.max(0,waterY(day.reach.level)-p.y):0
-    day.sheltered=underRoof(p.x,p.z)
+    day.wading=radius(p.x,p.z)>=120?Math.max(0,day.reach.level*.48-p.y)
+      :inFord(p.x,p.z)?Math.max(0,waterY(day.reach.level)-p.y):0
+    day.sheltered=underRoof(p.x,p.z)||!!outer?.roof(p.x,p.z)
   }
   function render(t:number,camera:T.OrthographicCamera,center:T.Vector3,q:Quality,held?:Site){
     const e=day.air
     w.light.update(t,e,center,scene)
-    props.render(t,e,day.reach.fire,p)
-    reveal(p,camera)
-    forest.render(t,e,camera,p,q)
-    river(t,e,day.reach.level,p)
+    oldGround.visible=radius(p.x,p.z)<182
+    if(oldGround.visible){
+      props.render(t,e,day.reach.fire,p)
+      reveal(p,camera)
+      forest.render(t,e,camera,p,q)
+      river(t,e,day.reach.level,p)
+    }
+    outer?.render(t,camera,q,held)
     sky(t,center,e)
     rain(t,e,player,camera,center,q,day.camps,day.nearCamp)
     wild.update(t,e,p,held,camera)
   }
-  return {scene,wild,trees:forest.trees,render,move,passable,sites,water,conditions}
+  return {scene,wild,render,move,passable,sites,water,conditions,ready,
+    get trees(){return outer?[...forest.trees,...outer.trees()]:forest.trees},
+    get outer(){return outer}}
 }

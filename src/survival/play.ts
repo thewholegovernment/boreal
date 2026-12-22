@@ -1,3 +1,4 @@
+import {east,south} from '../survey/land'
 import {impact} from '../sound'
 import * as T from 'three'
 import {floor} from '../land'
@@ -5,7 +6,7 @@ import {navigation} from '../travel'
 import {pineBank} from './pineBank'
 import {prepare} from '../crossing/build'
 import {crossingScene,homeTrail,arrival,camp} from '../crossing/scene'
-import {floor as riverFloor,fordZ,narrowsZ,fordDistance,underRoof} from '../crossing/land'
+import {floor as riverFloor,fordZ,narrowsZ,fordDistance,underRoof,floodsAt} from '../crossing/land'
 import {trailSign} from '../crossing/sign'
 import {riverState,type Region} from '../crossing/basin'
 import type {Quality,world} from '../world'
@@ -88,7 +89,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     return clear(x,z)&&(day.away?crossing().passable(x,z):nav.open(x,z))
   }
   function terrain(){
-    return {open,height:surface(),trees:day.away?crossing().trees:w.trees,sites:fixed()}
+    const extra=day.away&&crossing().outer?.sites
+    return {open,height:surface(),trees:day.away?crossing().trees:w.trees,sites:extra?[...fixed(),...extra]:fixed()}
   }
   function scout(style:Style){return pitches(day,pos,terrain(),style)}
   function showPitch(c?:Camp){
@@ -119,7 +121,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const previous=day.nearCamp
     day.nearCamp=undefined
     day.inBedroll=false
-    day.sheltered=day.away&&underRoof(pos.x,pos.z)
+    day.sheltered=day.away&&(underRoof(pos.x,pos.z)||!!crossing().outer?.roof(pos.x,pos.z))
     for(const s of fieldSites){
       if(!s.camp)continue
       if(s.kind==='fire'){
@@ -174,7 +176,9 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   const tools=activities(day,{
     wild:hunt.choices,
     harvest:site=>{
-      const taken=(day.away?crossing().wild:wild).hit(site,root.rotation.y)
+      const outer=day.away?crossing().outer:undefined
+      const area=outer?.supplies.sites.includes(site)?outer.supplies:day.away?crossing().wild:wild
+      const taken=area.hit(site,root.rotation.y)
       w.invalidate()
       return taken
     },
@@ -204,6 +208,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const region=crossing()
       region.scene.add(root)
       region.wild.restore()
+      region.ready(true)
       region.conditions()
     }else{
       if(!inside)wild.syncWood()
@@ -226,7 +231,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const priority=s.run?3.8:s.kind==='carcass'?6:s.kind==='animal'?14:s.print&&hunt.stalking?2:angling?(stores.equipped.rod||s.id==='fish-bridge'?4.6:1.35):0
       return Math.hypot(dx,dz)-(tending?.75:priority)-.14*(Math.sin(root.rotation.y)*dx+Math.cos(root.rotation.y)*dz)
     }
-    for(const s of sitesHere()){
+    for(const group of [sitesHere(),day.away?crossing().outer?.sites??[]:[]])for(const s of group){
       if(s.disabled||stores.pack.log&&s.kind!=='block')continue
       if(s.run&&!stores.pack.snare&&!stores.pack.boxTrap&&!atRun(day,s.run))continue
       const bridge=s.id==='fish-bridge'&&stores.pack.rod&&pos.x<12.1
@@ -379,7 +384,12 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       const region=crossing()
       region.conditions()
       region.wild.advance(dt)
-      const ford=Math.abs(pos.x)<8&&fordDistance(pos.z)<2.3?
+      region.outer?.supplies.advance(dt)
+      const bar=Math.abs(pos.x-166)<14&&Math.abs(pos.z-516)<3
+      const ford=Math.abs(pos.x)>east-.5||Math.abs(pos.z)>south-.5?'Edge of High Water':
+        bar?(day.reach.level>=floodsAt?'Road flooded · Cross downstream at Sawyers’ Bridge':
+          day.reach.level>.36?'Drowned road · Expect wet clothes':'Drowned road · Ford open'):
+        Math.abs(pos.x)<8&&fordDistance(pos.z)<2.3?
         (pos.z<(narrowsZ+fordZ)/2?'Narrows · '+riverState(day.reach.level,true):'Ford · '+riverState(day.reach.level)):''
       if(ford&&ford!==lastFord)message(ford)
       lastFord=ford
@@ -416,7 +426,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       }else if(travel&&next===1){
         if(day.away)relocate(false,homeTrail,-pi/2)
         else relocate(false,arrival,arrival.yaw,'crossing')
-        message(day.away?'High Water · Follow the ochre marks':'Cabin woods · West across the bridge')
+        message(day.away?'High Water · Open the river sketch to follow a trail':'Cabin woods · West across the bridge')
       }
     }else day.advance(dt,active)
     if(body.cause){cancel(true);return}
@@ -472,5 +482,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},
     get progress(){return request?.id==='aim'?hunt.progress:request?.id==='fish'?fishing.progress:phase==='rise'?1:phase==='work'?request?.id==='travel'?fraction:motion.progress:0},
-    get elapsed(){return elapsed}, get sites(){return sitesHere()}}
+    get elapsed(){return elapsed}, get sites(){
+      const extra=day.away&&crossing().outer?.sites
+      return extra?[...sitesHere(),...extra]:sitesHere()
+    }}
 }

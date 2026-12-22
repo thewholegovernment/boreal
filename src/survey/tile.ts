@@ -5,6 +5,7 @@ import {shape,type Rock} from '../rocks'
 import {buttress,ledges} from './ledges'
 import type {Tree} from '../trees'
 import {bank,channel,clearings,fen,height,path,res,scar,seed,side,stride,width} from './land'
+import {contactShade,packTile,sampler,spacing,stoneBatch,surface,type Solid} from './surface'
 
 const {abs,cos,sin,min,max,hypot,floor}=Math
 const places=Object.values(clearings)
@@ -22,38 +23,16 @@ for(const [start,end,near] of [[22,34,0],[35,49,0],[56,73,0],[81,89,0],[40,57,1]
     fins.push({x,z,y:toe-.22,h:h+.22,rx:1.49+1.04*r(),rz:1.43+.72*r(),seed:seed(start,floor(x*10))})
   }
 }
-const spacing=side/res
-// Two metres of surrounding ground supply the same light and shade to
-// adjoining tiles, even when the other tile has yet to be requested.
-const border=4,pitch=stride+2*border
-const vertices=stride**2
-type Solid={x:number,z:number,r:number}
-export type Tile=ReturnType<typeof build>
 
-// Match the mesh diagonal exactly, even at negative coordinates. Both the
-// worker (roots, ledges) and simulation (soles, collisions) use this surface.
-export function sample(pos:Float32Array,x:number,z:number){
-  const u=(x-pos[0])/spacing,v=(z-pos[2])/spacing,i=floor(u),j=floor(v)
-  if(i<0||j<0||i>=res||j>=res)return height(x,z)
-  const a=u-i,b=v-j,k=3*(i+stride*j)+1
-  const ne=pos[k+3],sw=pos[k+stride*3]
-  return a+b<=1?(1-a-b)*pos[k]+a*ne+b*sw:
-    (a+b-1)*pos[k+stride*3+3]+(1-b)*ne+(1-a)*sw
-}
+const habitat={height,bank,channel,track:(x:number,z:number)=>z-path(x),scar,fen}
+export const sample=sampler(height)
+export type {Tile} from './surface'
 
 // Independent seeds per planting cell. Evaluate a halo around each tile
 // so the shadow of a trunk owned by the next tile reaches across the seam.
 function plant(x0:number,z0:number,shade:Float32Array){
   const trees:Tree[]=[],rocks:Rock[]=[],solids:Solid[]=[]
-  function contact(x:number,z:number,r:number,amount:number){
-    const u=(x-x0)/spacing,v=(z-z0)/spacing,w=r/spacing
-    for(let j=max(0,Math.ceil(v-w));j<=min(res,v+w);j++){
-      for(let i=max(0,Math.ceil(u-w));i<=min(res,u+w);i++){
-        const d=((i-u)**2+(j-v)**2)/(w*w)
-        if(d<1)shade[i+stride*j]+=amount*(1-d)**2
-      }
-    }
-  }
+  const contact=contactShade(x0,z0,shade)
   for(const fin of fins){
     const {x,z,rx}=fin
     if(x<x0-4||x>x0+side+4||z<z0-4||z>z0+side+4)continue
@@ -189,55 +168,15 @@ function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:
       b.tuft([a,floorAt(a,c)-.037,c],.78+.58*rand(),false,n===1?0xb09a4b:0x909437)
     }
   }
-  return {pos:new Float32Array(b.pos),col:new Uint8Array(b.col),nor:new Int8Array(b.nor),
-    wt:new Uint8Array(b.wt),growth:new Int8Array(b.growth),idx:b.wt.length<65536?new Uint16Array(b.idx):new Uint32Array(b.idx)}
-}
-
-// Compute extents off the render thread. The plants alone can have
-// tens of thousands of vertices in one stand.
-function bounds(pos:Float32Array){
-  let l=Infinity,r=-Infinity,a=Infinity,b=-Infinity,u=Infinity,v=-Infinity
-  for(let k=0;k<pos.length;k+=3){
-    l=min(l,pos[k]);r=max(r,pos[k])
-    a=min(a,pos[k+1]);b=max(b,pos[k+1])
-    u=min(u,pos[k+2]);v=max(v,pos[k+2])
-  }
-  return [l,a,u,r,b,v] as const
+  return b
 }
 
 export function build(i:number,j:number){
   const x0=i*side,z0=j*side
-  const heights=new Float32Array(pitch*pitch),pos=new Float32Array(vertices*3)
-  const relief=new Int8Array(vertices)
-  const normal=new Float32Array(pos.length),cover=new Float32Array(vertices*4)
-  const field=new Float32Array(vertices*4),shade=new Float32Array(vertices)
+  const grid=surface(i,j,habitat)
+  const {pos,normal,relief,shade}=grid
   const {trees,rocks,solids}=plant(x0,z0,shade)
-  let wet=false
-  // Border normals use the same central difference on both sides.
-  for(let v=-border;v<stride+border;v++)for(let u=-border;u<stride+border;u++){
-    heights[(v+border)*pitch+u+border]=height(x0+u*spacing,z0+v*spacing)
-  }
-  // A plane has zero relief whatever its inclination. Positive curvature
-  // catches skylight at a crest. Negative curvature marks a sheltered foot.
-  const convexity=(m:number,r:number)=>4*heights[m]-heights[m-r]-heights[m+r]-heights[m-pitch*r]-heights[m+pitch*r]
-  for(let v=0;v<stride;v++)for(let u=0;u<stride;u++){
-    const k=v*stride+u,m=(v+border)*pitch+u+border,x=x0+u*spacing,z=z0+v*spacing,y=heights[m]
-    const dx=heights[m-1]-heights[m+1],dz=heights[m-pitch]-heights[m+pitch]
-    const n=1/hypot(dx,2*spacing,dz)
-    const bend=(.69*convexity(m,2)+.47*convexity(m,4))*n
-    relief[k]=Math.round(127*max(-1,min(1,bend)))
-    pos[3*k]=x;pos[3*k+1]=y;pos[3*k+2]=z
-    normal[3*k]=dx*n;normal[3*k+1]=2*spacing*n;normal[3*k+2]=dz*n
-    const d=bank(x,z)
-    cover[4*k]=z-path(x)
-    cover[4*k+1]=min(1,shade[k])
-    cover[4*k+2]=scar(x,z)
-    cover[4*k+3]=fen(x,z)
-    if(y<.1)wet=true
-    field[4*k]=-y;field[4*k+1]=-d;field[4*k+2]=max(.08,-d)
-    field[4*k+3]=x-channel(z)
-  }
-  const batch={positions:[] as number[],normals:[] as number[],colors:[] as number[],weather:[] as number[]}
+  const batch=stoneBatch()
   const floorAt=(x:number,z:number)=>sample(pos,x,z)
   for(const r of rocks){
     if(fins.includes(r))solids.push(...buttress(r,batch,floorAt))
@@ -268,9 +207,5 @@ export function build(i:number,j:number){
     }
   }
   for(const t of trees)t.y=floorAt(t.x,t.z)-.117
-  const stone={pos:new Float32Array(batch.positions),normal:new Float32Array(batch.normals),
-    color:new Float32Array(batch.colors),weather:new Float32Array(batch.weather)}
-  const brush=understory(i,j,floorAt,trees,normal,relief)
-  const boxes={ground:bounds(pos),rock:bounds(stone.pos),plant:bounds(brush.pos)}
-  return {i,j,pos,normal,relief,cover,field:wet?field:undefined,stone,brush,trees,solids,boxes}
+  return packTile(grid,trees,solids,batch,understory(i,j,floorAt,trees,normal,relief))
 }

@@ -35,8 +35,13 @@ export function earthPaint(texture:T.Texture){
       float winter=terrainSeason.z;
       vec3 soil=mix(vec3(.19,.174,.055),vec3(.25,.31,.062),grass);
       soil=mix(soil,vec3(.25,.193,.095),.67*high);
-      soil=mix(soil,vec3(.139,.192,.064),habitat.w);
-      soil=mix(soil,vec3(.134,.094,.064),habitat.z*.92);
+      // Split the two signed habitat channels into four pigments.
+      // The pale meadow follows windrows, birch duff runs moss green.
+      float swath=smoothstep(.23,.78,matting.b+.37*fleck+.19*grit);
+      soil=mix(soil,mix(vec3(.272,.282,.075),vec3(.422,.356,.119),swath),max(0.,-habitat.z));
+      soil=mix(soil,mix(vec3(.115,.196,.041),vec3(.29,.327,.067),grass),max(0.,-habitat.w));
+      soil=mix(soil,vec3(.139,.192,.064),max(0.,habitat.w));
+      soil=mix(soil,vec3(.134,.094,.064),max(0.,habitat.z)*.92);
       soil*=mix(vec3(1.),vec3(.89,1.24,1.13),terrainSeason.x);
       soil*=mix(vec3(1.),vec3(1.32,.74,.56),terrainSeason.y);
       soil*=mix(vec3(1.),vec3(.94,.7,.63),winter);

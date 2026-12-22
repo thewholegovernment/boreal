@@ -4,15 +4,17 @@ import {rng} from '../land'
 import {fibres} from './book'
 import {icon} from './icons'
 import './chart.css'
+import {atlas} from './atlas'
+import type {Day} from '../survival/day'
 
 // One folded sketch and five enlargements. Drawing from the same banks and
 // centrelines as the ground keeps both sides of a crossing in register.
 const places={
   home:[-26,2,'Cabin trail'],fork:[-11,1,'Fork cache'],bridge:[0,-18,'Bridge'],ford:[0,1,'Ford'],
-  hut:[11,-14,'Lean-to'],boat:[8,6,'Canoe landing'],narrows:[0,-94,'Narrows'],lake:[0,-65,'Long Lake'],
-  post:[76,-38,'Wintering post'],sisters:[46,-12,'Three Sisters'],vale:[55,18,'Birch Vale'],
-  lodge:[-14,44,'Beaver lodge'],flats:[0,48,'Beaver flats'],log:[0,79,'Log bridge'],
-  meadow:[-68,28,'White Meadow'],burn:[-74,-52,'Old Burn']
+  hut:[11,-14,'Lean-to'],boat:[8,6,'Canoe landing'],narrows:[0,-94,'Narrows'],lake:[0,-65,'South bay'],
+  post:[76,-38,'Wintering post'],sisters:[46,-12,'Lower stair'],vale:[55,18,'Birch path'],
+  lodge:[-14,44,'Beaver lodge'],flats:[0,48,'Upper flats'],log:[0,79,'Log bridge'],
+  meadow:[-68,28,'Meadow gate'],burn:[-74,-52,'Burn edge']
 } as const
 type Place=keyof typeof places
 type View={
@@ -23,23 +25,23 @@ type View={
 }
 const views:View[]=[
   {title:'The river country',centre:[0,-6,2.6],
-    note:'Cross the cabin bridge. Take the ochre trail east. Dashes mark faint paths. Turn the page for a closer look.',
+    note:'The ochre sign east of home leads here. Plan longer walks on the regional map.',
     labels:[['home',-62,-17],['bridge',-52,-29],['ford',-42,26],['lake',-103,0],['narrows',73,-8],
       ['post',-8,-36],['sisters',7,29],['vale',46,33],['flats',-115,10],['log',-75,24],['meadow',-9,36],['burn',-9,-37]]},
   {title:'At the fork',centre:[-4,-8,10],
     note:'Leave weight in the west cache. The rising path leads to the bridge. On the far bank, the lean-to has a bedroll and a fire ring.',
     labels:[['home',18,-32],['fork',-35,33],['bridge',16,-34],['ford',-18,47],['hut',63,-5],['boat',42,34]]},
   {title:'Long Lake',centre:[0,-60,5.6],
-    note:'Walk either shore from the bridge. If rain closes the Narrows, retrace your bank to the bridge. Climb east past the nets for the post.',
+    note:'Walk either shore to the Narrows. If rain closes the Narrows, retrace your bank to the bridge. Climb east past the nets for the post.',
     labels:[['narrows',79,-12],['lake',0,0],['bridge',-65,-15],['hut',67,-10]]},
   {title:'Wintering post',centre:[45,-22,4.6],
-    note:'Take the windy ridge or the longer path through Birch Vale. Five charges of powder and ball were left at the post.',
+    note:'Take the windy ridge or the longer birch path. Five charges of powder and ball were left at the post.',
     labels:[['post',23,-35],['sisters',-23,-41],['vale',0,38],['ford',-29,32],['hut',31,-32],['boat',41,38]]},
   {title:'Beaver flats',centre:[0,46,5],
     note:'From the canoe head downstream. Cross on the logs. Come back along the west bank past the beaver lodge.',
     labels:[['lodge',-75,-15],['flats',103,6],['log',-79,20],['boat',82,-32],['fork',-66,29]]},
   {title:'Old Burn',centre:[-52,-18,4.5],
-    note:'West of the cabin trail, turn north at White Meadow. Look for hare tracks near the ruined chimney. Follow the lake shore back.',
+    note:'West of the cabin trail, turn north at the meadow. Look for hare tracks near the ruined chimney. Follow the lake shore back.',
     labels:[['home',-42,-30],['burn',3,-40],['meadow',0,36],['lake',-115,-3],['bridge',-56,-20]]}
 ]
 
@@ -155,19 +157,29 @@ function sketch(view:View,flood:boolean){
   </svg>`
 }
 
-export function riverChart(el:HTMLElement,level:number,back:()=>void){
-  const sheet=document.createElement('section'),flood=level>=floodsAt
-  sheet.className='river-chart'
+export function riverChart(el:HTMLElement,day:Day,back:()=>void,close:()=>void){
+  const sheet=document.createElement('section')
   sheet.style.setProperty('--fibres',fibres())
+  el.append(sheet)
+  const regional=()=>atlas(sheet,day,rose(),local,back,close)
+  const local=()=>sketchbook(sheet,day.reach.level,regional,back)
+  if(day.away)regional()
+  else local()
+}
+
+function sketchbook(sheet:HTMLElement,level:number,regional:()=>void,back:()=>void){
+  const flood=level>=floodsAt
+  sheet.className='river-chart'
   sheet.innerHTML=`<div class="chart-map"></div><div class="chart-edge">
     <h2>High Water</h2>
     <div class="chart-reading ${flood?'flood':''}">${flood?'Fords flooded':level>=.36?'Deep fords':'Fords open'}</div>
-    <p>${flood?'Use the timber bridge or the log bridge downstream.':'Watch the red bands at both fords. Turn back if they disappear.'}</p>
+    <p>${flood?'Use the timber bridge or the log bridge downstream.':'Only cross when you can see the red bands.'}</p>
     <div class="chart-notes" aria-live="polite"><h3></h3><p></p></div>
     <div class="chart-turn"><button data-prev aria-label="Previous sketch">${icon('left')}</button><span></span>
       <button data-next aria-label="Next sketch">${icon('right')}</button></div>
+    <button data-basin>Regional map ${icon('right')}</button>
     </div><button class="chart-close" aria-label="Close sketch">${icon('close')}</button>`
-  el.append(sheet)
+  sheet.querySelector<HTMLButtonElement>('[data-basin]')!.onclick=regional
   let page=0
   function turn(step:number){
     page=(page+step+views.length)%views.length

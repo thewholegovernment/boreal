@@ -1,3 +1,5 @@
+import {east,south} from '../survey/land'
+import {game} from '../high/places'
 import type {Environment} from '../environment'
 import type {Position,Stand} from './sites'
 import type {Range} from './ranges'
@@ -22,21 +24,23 @@ export interface Animal extends Stand {
 export type Wildlife=Record<string,Animal>
 const {hypot,sin,cos,atan2,min,max,abs,PI}=Math
 const trackLimit=14
-const validPoint=(p:Position)=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&abs(p.x)<=108&&abs(p.z)<=108
+const remote=new Set(game.map(r=>r.id))
+const validPoint=(id:string,p:Position)=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&
+  (remote.has(id)?abs(p.x)<=east&&abs(p.z)<=south:abs(p.x)<=108&&abs(p.z)<=108)
 const positive=(n:number)=>Number.isFinite(n)&&n>=0
 
 export function validWildlife(value:unknown){
   if(!value||typeof value!=='object'||Array.isArray(value))return false
   const entries=Object.entries(value as Wildlife)
   return entries.length<=64&&entries.every(([id,a])=>
-    /^[a-z][a-z0-9-]{0,38}$/.test(id)&&id!=='constructor'&&validPoint(a)&&
+    /^[a-z][a-z0-9-]{0,38}$/.test(id)&&id!=='constructor'&&validPoint(id,a)&&
     Number.isFinite(a.yaw)&&positive(a.s)&&abs(a.dir)===1&&typeof a.dir==='number'&&
     positive(a.alert)&&a.alert<=1&&positive(a.wait)&&positive(a.flee)&&positive(a.seen)&&
     positive(a.distance)&&positive(a.speed)&&(a.down===-1||positive(a.down))&&
     typeof a.cleared==='boolean'&&(!a.cleared||a.down>=0)&&
     Array.isArray(a.tracks)&&a.tracks.length<=trackLimit&&a.tracks.every(p=>
-      validPoint(p)&&positive(p.age)&&Number.isFinite(p.yaw)&&typeof p.dash==='boolean')&&
-    Array.isArray(a.flight)&&a.flight.length<=64&&a.flight.every(validPoint))
+      validPoint(id,p)&&positive(p.age)&&Number.isFinite(p.yaw)&&typeof p.dash==='boolean')&&
+    Array.isArray(a.flight)&&a.flight.length<=64&&a.flight.every(p=>validPoint(id,p)))
 }
 
 export function route(range:Range,index:number){

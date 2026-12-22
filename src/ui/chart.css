@@ -24,6 +24,7 @@
 .river-chart .chart-ink{position:absolute;width:100%;height:100%;stroke:none;display:block;text-anchor:middle}
 .chart-edge{
   display:flex;flex-direction:column;justify-content:space-around;align-items:center;
+  min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;
   position:relative;padding:4% 10% 1.5%;text-align:center;border-left:1px solid var(--edge);
   background:linear-gradient(90deg,#57301622,transparent 8%);
 }
@@ -38,7 +39,7 @@
   content:'';width:.45em;height:.45em;background:currentColor;transform:rotate(45deg)
 }
 .river-chart .flood{color:#982c16}
-.chart-notes{border-top:1px solid var(--edge);padding-top:.27em;margin-top:.54em;min-height:8.1em}
+.chart-notes{border-top:1px solid var(--edge);padding-top:.27em;margin-top:.54em}
 .river-chart button{border:0;background:none;box-shadow:none;color:var(--pine);width:46px;padding:0}
 .chart-turn{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:12em;color:var(--rust)}
 .chart-turn button:hover{color:var(--rust)}
@@ -52,14 +53,12 @@
 @media(max-height:400px),(max-width:785px){
   .chart-edge{padding:2% 6% 1%}
   .river-chart h2{font-size:1.43em;margin-right:14%}
-  .chart-notes{min-height:7.6em}
 }
 @media(max-height:350px),(max-width:665px){
   .river-chart{font-size:13px;line-height:1.16;grid-template-columns:minmax(0,1fr) 34%}
   .chart-edge{padding:2% 5% 1%}
   .river-chart .chart-close{right:1.35%;height:49px}
   .river-chart h2{margin-right:24%}
-  .chart-notes{min-height:7.9em}
   .chart-labels{font-size:23px}
 }
 @media(max-aspect-ratio:13/10){
@@ -72,5 +71,18 @@
   .chart-edge{border-left:none;border-top:1px solid var(--edge);background:none;padding:1% 7%}
   .chart-edge h2{display:none}
   .chart-labels{font-size:24px}
-  .chart-notes{min-height:6em}
+}
+
+.river-chart button[data-basin],.river-chart button[data-local] {
+  width:100%;color:var(--rust);letter-spacing:.02em;font-style:italic;
+  border-top:1px solid var(--edge);border-radius:0;font-size:1.12em
+}
+.river-chart button[data-basin]:hover,.river-chart button[data-local]:hover{color:#351d04}
+.river-chart button[data-basin] svg{width:1.1em}
+.chart-edge,.chart-edge *{touch-action:pan-y}
+@media(max-height:380px) and (orientation:landscape) {
+  .river-chart:not(.atlas) .chart-reading{margin:.08em 0;font-size:.8em}
+  .river-chart:not(.atlas) .chart-notes{margin-top:.15em;padding-top:.07em}
+  .river-chart:not(.atlas) p{margin:.2em auto}
+  .river-chart button[data-basin]{min-height:40px}
 }

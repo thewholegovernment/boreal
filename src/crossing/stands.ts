@@ -34,7 +34,7 @@ export function* valley(trees:Tree[],stones:Rock[],circles:Circle[]){
   const views:View[]=[[76,-36,7],[-17.6,44.8,3],[0,79,5],[0,-94,5],[46,-12,4],[-80,-49,3.6],[22.3,-66,2.6]]
   const protectedSites:View[]=campShelves.map(([x,z])=>[x,z,3.7])
   protectedSites.push([-80,-49,3.18],[22.3,-66,2.2])
-  for(const b of banks)if(b.region==='crossing'&&core(b.x,b.z)>0){
+  for(const b of banks)if(b.region==='crossing'&&core(b.x,b.z)>0&&Math.max(abs(b.x),abs(b.z))<120){
     protectedSites.push([b.x,b.z,2.6])
     const fly=offset(b,-.2,2)
     views.push([fly.x,fly.z,3.1])
@@ -54,7 +54,7 @@ export function* valley(trees:Tree[],stones:Rock[],circles:Circle[]){
     }
   }
   for(const line of Object.values(circuits))protectPath(line,false)
-  for(const range of ranges)if(range.region==='crossing'&&core(...range.path[0])>1)protectPath(range.path,true)
+  for(const range of ranges)if(range.region==='crossing'&&core(...range.path[0])>1&&Math.max(...range.path[0].map(abs))<120)protectPath(range.path,true)
   const clear=(x:number,z:number,r:number)=>!reserved(x,z)&&trail(x,z)>1.24+r&&
     !protectedSites.some(([u,v,w])=>abs(u-x)<w+r&&abs(v-z)<w+r&&(u-x)**2+(v-z)**2<(w+r)**2)
 
