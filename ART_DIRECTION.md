@@ -26,6 +26,8 @@ The [High Water studies](docs/high-water/research.md) favour a sequence of nearb
 
 At Alderwick, split rails and worked soil precede the farm. Keep the lane centre quiet and put stacked boards, barrels and carts along its edges. A crescent over a red porch identifies the inn. A strapped bale on green identifies the store. Check that both doors read in portrait and that a traveller can see the route back to the green after the cutaway closes. Preserve the distinction between the working waterfront and the weathered ruins at Wintering Post.
 
+Use aprons, headwear, sleeve colour and gait to make [neighbours](docs/inhabitants) recognizable before a greeting. Keep the woodsman’s ivory shirt and rust waistcoat distinct. Dress for cold outdoors. Watch hand contact on the first stroke after a pause and keep the work visible from both ends of the lane. Frame it with existing foliage and gaps. Let the lane empty with a squall and draw the eye back to light at the inn.
+
 ## Composing a playable view
 
 Use a fixed orthographic view from the southeast, roughly 40° below horizontal and 24° east of south. A vertical span near 15 metres gives room for the next bend while keeping hands, boots and shoulder movement visible. Shallower views let tall crowns cover too much trail. Steeper views flatten the cabin façade and foreshorten the figure. Judge new assets at gameplay zoom before inspecting them up close.

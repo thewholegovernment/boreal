@@ -1,5 +1,9 @@
 # Milestone review
 
+## The Human Frontier
+
+[Alderwick’s first households](docs/inhabitants) have daily work, walks, greetings and places to meet after dark. Follow a worker from home to a shift and back, try an arrival during bad weather and test how well people can be recognized on a phone. A useful next step would be short, situational conversations about the road, weather and who is still at work. Keep them optional and grounded in what each person could know.
+
 ## The Changing Wilderness
 
 [Matched revisits and test report](docs/changing-wilderness) cover storm damage, rain pools, muddy tracks, driftwood, second fruiting and aging cut sites. Next, observe an unassisted crossing after a flood. Check whether the gauge, reeds and dry wood communicate different water levels, and how often a returning player notices a changed clearing. Measure storm travel on a physical phone before increasing density.
@@ -10,7 +14,7 @@
 
 ## High Water regional expansion
 
-The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront establish a place for future activity. Trading remains at Pine Bank.
+The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront now have working residents. Trading remains at Pine Bank.
 
 Next, observe a first visit and an unassisted return in worsening weather. Compare food, water, shelter choices and wrong turns on the low road and the freight road. Check draw time, memory and first approach to the settlement on physical phones. Track whether the stove, mill or cargo suggest actions that the game cannot offer yet. The relevant regression checks are `tests/high-walk.mjs`, `tests/high-camp.mjs` and `tests/high-inn.mjs`.
 

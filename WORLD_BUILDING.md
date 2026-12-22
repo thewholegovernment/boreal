@@ -30,7 +30,9 @@ Use [the basin plan](docs/high-water/plan.md) for the design intent and `src/hig
 
 Edit `src/high/roads.ts` for assisted trails. Share exact junction coordinates and check the atlas in both directions. The regional overview, north and south sheets and Alderwick street plan sit alongside the original portage sketches. Reserve casting space, animal runs and pitches through `src/high/places.ts`. Preserve the serial assigned to each harvest candidate even when a neighbour fails its habitat check.
 
-Alderwick occupies the west bank around (350, 980). Edit `src/high/villageRoads.ts` for building footprints and side lanes. The landing reaches east from (380, 990). Keep both public doorways open from the south and check the inn bed at (350.6, 968.3). The 15 buildings include nine homes counting the detached farm. Three people per home would put the village at 27 future residents. Pine Bank remains the inhabited trading location. Alderwick has no inhabitants or commerce.
+Alderwick occupies the west bank around (350, 980). Edit `src/high/villageRoads.ts` for building footprints and side lanes. The landing reaches east from (380, 990). Keep both public doorways open from the south and check the inn bed at (350.6, 968.3). The 15 buildings include nine homes counting the detached farm. [Nine households](docs/inhabitants) share them. The farm supplies produce, the waterfront moves freight, and people from the mill and forge meet under the crescent after work. Pine Bank remains the place to trade.
+
+Use the cottage thresholds from `high/villageRoads.ts` and put walking links in `folk/lanes.ts`. Test the whole link, including the last step into a field, against the baked fences and trees. Keep public aisles open. Add timed departures in `folk/roster.ts`, leaving enough time to carry a load on foot. Reserve a distinct place to stand during bad weather. Check quiet hours as well as the busy crossing around the well.
 
 ## Beyond the paths
 

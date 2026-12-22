@@ -22,6 +22,12 @@ Boreal generates its meshes, textures and effects in the browser. High Water bui
 - [Long Lake](src/crossing/net.ts) has a net on forked uprights and a woven creel. [Beaver flats](src/crossing/southern.ts) adds gnawed stumps, a lodge and a lashed timber crossing.
 - [River sketch](src/ui/chart.ts) draws the banks, trail network, compass rose and landmark stamps on the field journal paper. See the [regional gallery](docs/river-country).
 
+### People of Alderwick
+
+- [Costume cuts](src/folk/figureArt.ts), [articulated poses](src/folk/figure.ts) and [tools](src/folk/figureTools.ts) include aprons, wool wraps, straw hats, kerchiefs, a basket, a saw, a ledger, a cup, cloth and thread.
+- [Worksites](src/folk/worksites.ts) include an anvil, trestles, a partly built gate, a splitting block, a turned furrow and a fish basket. [Work sounds](src/living/audioVoices.ts) use original synthesized strokes, rasp and loaded footsteps.
+- [Daily walks](src/folk/roster.ts) and [gallery](docs/inhabitants) cover the working waterfront, farm and inn.
+
 ### Outer basin and Alderwick
 
 - [Ground and stands](src/high/tile.ts), [ledges](src/high/ledges.ts) and [brush](src/high/brush.ts) share the survey's seasonal materials. [Waterworks](src/high/waterworks.ts) supplies the cascade, broken stone and bridge timbers.

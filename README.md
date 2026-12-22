@@ -2,6 +2,8 @@
 
 [**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [The Living Wilderness](docs/living-wilderness) · [High Water basin, atlas and gallery](docs/high-water) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
 
+[**The people of Alderwick**](docs/inhabitants) · Listen for the forge west of the green. Follow the sound of a handsaw to the mill, greet the workers or call at the crescent inn around seven in the evening. All 22 villagers have homes and daily routines. For a quick visit, use **Menu → Developer → Survival simulation → Alderwick · Workday → Apply**. Developer scenarios change your current game and autosave.
+
 [**The Changing Wilderness**](docs/changing-wilderness) · Revisit a familiar trail after a storm. Look for broken boughs and your own boot marks in wet ground. When the High Water ford reopens, search the dark line of reeds on the west bank for driftwood. A patch of chanterelles you harvested last week may fruit again after a good soaking.
 
 [**A night in East Hollow**](docs/expedition) · Pause near your cabin and choose **Overnight expedition**. Pack provisions, walk the streamed valley and bring hides back over the ridge. Your survival save follows you.

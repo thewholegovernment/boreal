@@ -34,6 +34,10 @@ The expanded basin stays in the saved `crossing` region. The portage retains its
 
 `high/village.ts` builds Alderwick in parcels on approach. A jump into town completes outstanding parcels before collision checks. The street plan feeds terrain painting and the atlas. House walls, props and fences have their own 8 m collision index. The inn and store use the outdoor scene and shelter checks. Their roofs and near walls lift at the entrances. The bed and benches use ordinary rest actions.
 
+Alderwick’s `folk/roster.ts` derives household routines from the date, with variants for frozen ground, ice and storms. `folk/lanes.ts` builds a shortest path table over the settlement’s own footpaths on first use. Each walker in `folk/routine.ts` keeps two endpoints and metres travelled along that link. Normal walking uses elapsed seconds. A large clock change, a new visit or a load reconstructs each current leg using the standard 0.45 in-game minutes per second. Walkers can turn around during storms. The roster and gestures use no save slots.
+
+`folk/index.ts` checks the view and cutaway before posing a resident. `figureArt.ts` batches each outfit on a 14-joint skeleton. In `figure.ts`, arms solve to grips on the tool and the walk cycle follows distance. Work poses, sound cues and forge sparks sample a common clock with rests between bouts. `ui/context.ts` offers greetings only when no survival action has priority. Use `play.crossing().outer?.residents()` in the test harness to inspect the last render.
+
 `ui/atlas.ts` previews the path found by `high/roads.ts`. Matching vertices form junctions. Estimates sample the climb and current walking speed. Rising water adds drag on the flats, especially off the tread. `high/walk.ts` steers ordinary movement at 1× or 3×, with manual steering, a new danger or a blocked path ending assistance. Travel keeps spending time and supplies. The separate sign journey between home and the portage retains its own risk check.
 
 ## Portable camps
