@@ -1,5 +1,9 @@
 # Milestone review
 
+## The Living Wilderness
+
+[Field notes, gallery and checks](docs/living-wilderness) cover deer routines and family groups, woodland and water encounters, spatial audio, seasonal movement and restrained sightlines. Test on a physical phone during a long crossing, including muted play. Review the interval between sightings away from familiar banks before adding more species.
+
 ## High Water regional expansion
 
 The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront establish a place for future activity. Trading remains at Pine Bank.

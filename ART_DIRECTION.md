@@ -4,6 +4,12 @@ The cabin should feel small in the woods and generous when you come home. A pair
 
 The fictional northern frontier draws on eighteenth-century North American materials and woodland traditions. Use the cut of a shirt, split timber, hand tools and the snowshoes by the cabin to establish time and place. Leave specific historical events and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream.
 
+## Life at the edge of the frame
+
+Let movement draw the eye briefly. A red squirrel can be lost among the boughs, and a bird can be heard before it is seen. Keep the gap between incidents. Use existing paths and open water to stage encounters. Never add fades or markers for animals.
+
+Keep cuttable deadwood, bare winter branches, signs, stores, low stones and forage solid. An occasional crossing of the silhouette by a branch is acceptable. Reserve a close, tall opening for substantial foliage or architecture directly in front of the player. Compare [the same viewpoints across seasons](docs/living-wilderness).
+
 ## Reading the crossing
 
 Use the low red stripe on each water gauge as a working mark. The pale scores above it stay visible even in a flood. Exposed gravel, white seams around the stones and the muted trail should guide a crossing without a permanent marker. Reserve ochre for the longer trail between regions and keep the old red cairns on the lookout climb. Frame the lean-to with the warm pool around the fire and the much dimmer lantern at the eave. The bedroll stays readable through the roof cutaway. Check [both river states and the winter shelter](docs/crossing) at gameplay zoom.

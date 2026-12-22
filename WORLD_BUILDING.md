@@ -1,5 +1,9 @@
 # Building the woodland
 
+## Wildlife passages
+
+When placing an animal, walk its approach at normal zoom. Leave room for the watcher as well as the animal. Use [swimming courses](src/living/waterCourses.ts) for sheltered coves and pools. Check the outer ellipse including a trailing companion, and keep an exit above open water. For [feeding runs](src/survival/ranges.ts), test adjacent paths in both water states with `node tests/high-ecology.mjs`. Drinking runs end on a shallow bank facing open water. Append stable IDs without changing existing terrain reservations. The current saves allow 64 persistent animals across both regions and 59 are assigned.
+
 ## The cabin walk
 
 The origin sits outside the cabin. The watercourse enters from the north, drops into a pool near (13, −16), passes under the bridge at (16, −1) and bends southwest. Westbound paths lead into mixed woodland. The climbing route leaves the far bridge landing, winds east and doubles back to the ridge at (14, 27). The overlook and cabin deliberately share a camera sightline. Red cloth on stone cairns identifies the ascent in both directions.

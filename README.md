@@ -1,12 +1,14 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [High Water basin, atlas and gallery](docs/high-water) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [The Living Wilderness](docs/living-wilderness) · [High Water basin, atlas and gallery](docs/high-water) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
 
 [**A night in East Hollow**](docs/expedition) · Pause near your cabin and choose **Overnight expedition**. Pack provisions, walk the streamed valley and bring hides back over the ridge. Your survival save follows you.
 
 [**Try the streaming terrain survey**](https://thewholegovernment.github.io/boreal/?survey) · [Walk the whole trail from the west](https://thewholegovernment.github.io/boreal/?survey&station=Western%20Spruce) · [Elevation and landscape gallery](docs/survey)
 
 The free survey explores the same 4.8 km² valley. Follow the trail up The Stair, turn back toward Gravel Ford or explore off the path. Survey cairns, jumps and weather controls stay separate from survival play.
+
+Listen for a woodpecker beside the cabin, walk quietly to the pool below the falls, or watch White Meadow from the old stonework. Try Long Lake's eastern shingle just after sunrise. Daylight, weather and the noise of your approach matter. The deer and hares still leave tracks you can follow. Other wildlife is here to observe.
 
 After entering the world, open **Settings → Sound** to cycle through Medium, Full, Off and Soft. Your browser remembers the level across journeys. Menus fall quiet and background tabs suspend audio.
 

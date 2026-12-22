@@ -161,6 +161,15 @@ The survival world clears a corridor around pineRoute.ts before meshing. pineBan
 
 src/sound.ts unlocks Web Audio from user input during survival play. Wind, foliage, rain, water and fire share a three-second stereo noise buffer. Independent filters follow the current region, shelter and fire distance at roughly 10 Hz. Travel distance drives footsteps. Wood impacts and gun reports use animation cues. Sound runs on real time during accelerated activities and never changes simulation state. Test the production preview with URL set to its root and node tests/sound.mjs to meter the browser output and exercise the saved touch setting.
 
+### The Living Wilderness
+
+The survival controller owns [one exterior group](src/living/index.ts). It uses the current floor, collision tests and cached local trees. An eight-metre move refreshes the sample. Relocation, the title and the animation lab detach it. Animal poses advance on the action clock. Seasonal and habitat decisions use the existing Day. The shot and wood impact cues carry through to the next render. Wildlife never asks for camera movement or additional cutaways.
+
+- [Land](src/living/woods.ts) uses a bounded set of rigs. A weak map in [trees](src/trees.ts) pairs each visible stand's instances with the actual stem profile for climbing and perching.
+- [Water](src/living/water.ts) shares one wake pass and a pool-aware trout with the fishing grounds. [Air](src/living/air.ts) batches seasonal debris and insects. Shared wind pressure moves grass and branches in both colour and shadow passes.
+- [Huntable animals](src/survival/wildlife.ts) keep the existing range IDs and saved track history. Each new run has a unique ID. The optional bed fraction defaults to standing on old saves and adjusts the shot line with the body. Off-screen deer advance on surveyed runs. A fleeing animal has to retrace its actual turns.
+- [Sound](src/living/audioField.ts) pans on the camera's right axis. Nearby events retain their world position as the listener moves. One worker synthesizes the short mono voices after unlock, with a time-sliced fallback. The continuous beds, volume control and mute state still belong to [the mixer](src/sound.ts).
+
 ## Separate terrain trials
 
 The free survey and East Hollow expedition retain their own watershed. The main High Water basin uses the shared streaming machinery with its own geography and ordinary camp siting.
