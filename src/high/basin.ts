@@ -28,7 +28,7 @@ export function basin(scene:T.Scene,day:Day,p:T.Vector3,open:(x:number,z:number)
   const old=relics(scene),river=waterworks(scene)
   let town:ReturnType<typeof village>|undefined
   // Seven cells on each axis at two harvests and up to two logs per site.
-  const supplies=resources(scene,open,day.stores.records,[],floor,day.env,undefined,196)
+  const supplies=resources(scene,open,day.stores.records,[],floor,day.env,{day,region:'crossing'},196)
   let lastI=Infinity,lastJ=Infinity
   const sites:Site[]=[]
   function focus(reset=false,working=false){

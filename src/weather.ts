@@ -156,7 +156,7 @@ function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
   const count=92
   const stamps=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
   const axes=new T.InstancedBufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
-  const u={wear:{value:0},depth:{value:0},sun:{value:0}}
+  const u={wear:{value:0},depth:{value:0},sun:{value:0},mud:{value:0}}
   const mesh=batch(scene,new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:u,
     vertexShader:/* glsl */`
@@ -176,7 +176,7 @@ function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
     fragmentShader:/* glsl */`
       varying float strength;
       varying vec2 sole;
-      uniform float sun;
+      uniform float sun,mud;
       void main(){
         vec2 toe=(sole-vec2(0.,.36))*vec2(1.19,1.89);
         vec2 heel=(sole+vec2(0.,.51))*vec2(1.39,2.93);
@@ -184,7 +184,9 @@ function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
         float hollow=1.-smoothstep(.34,1.12,d);
         float lip=smoothstep(.72,1.08,d)*(1.-smoothstep(1.08,1.53,d));
         vec3 cold=mix(vec3(.02,.037,.073),vec3(.093,.132,.19),sun);
-        gl_FragColor=vec4(mix(cold,vec3(.67,.79,.91)*(.21+.79*sun),lip),
+        vec3 snow=mix(cold,vec3(.67,.79,.91)*(.21+.79*sun),lip);
+        vec3 clay=mix(vec3(.012,.006,.003),vec3(.25,.154,.064)*sun,lip);
+        gl_FragColor=vec4(mix(snow,clay,mud),
           strength*(.63*hollow+.28*lip));
         #include <colorspace_fragment>
       }`
@@ -194,14 +196,18 @@ function tracks(scene:T.Scene,{floor,bank,onBridge}:WeatherLand){
   mesh.geometry.instanceCount=0
   const footprint=new T.Vector3(),previous=new T.Vector3()
   const planted=[false,false]
-  let i=0,last=-100
+  let i=0,last=-100,previousMode=false
   return (dt:number,e:Environment,player:T.Group)=>{
-    u.wear.value+=dt*(1+4*e.snowfall+2*e.wind*e.wind)
-    u.depth.value=smooth(.11,.66,e.snow)
+    const mud=e.snow<.11
+    u.mud.value=mud?1:0
+    u.wear.value+=dt*(1+4*e.snowfall+2*e.wind*e.wind+(mud?1.2+e.rain*4:0))
+    u.depth.value=mud?smooth(.12,.71,e.pools)*smooth(0,5,e.temperature)*.84:smooth(.11,.66,e.snow)
     u.sun.value=e.daylight
     const travel=player.position.distanceToSquared(previous)
     previous.copy(player.position)
-    if(u.depth.value===0){
+    const reset=previousMode!==mud||travel>4
+    previousMode=mud
+    if(u.depth.value===0||reset){
       mesh.geometry.instanceCount=0
       i=0
       planted.fill(false)

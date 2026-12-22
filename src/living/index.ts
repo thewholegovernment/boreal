@@ -1,3 +1,5 @@
+import {bankView} from '../changing/bankArt'
+import {stormView} from '../changing/stormView'
 import * as T from 'three'
 import type {Day} from '../survival/day'
 import type {Quality} from '../world'
@@ -17,9 +19,11 @@ export function wilderness(day:Day,player:T.Vector3,trees:()=>readonly Tree[],op
   const frame:Frame={day,player,trees:[],open,height,call:wildlifeCall,reset:true,
     speed:0,t:0,dt:0,shot:false,chop:false,casting:false,quality:'balanced'}
   let x=Infinity,z=Infinity,shot=false,chop=false
-  const updates=[woodsLife(root),waterLife(root),airLife(root),hawk(root)]
+  const banks=bankView(root)
+  const updates=[banks.draw,stormView(root),woodsLife(root),waterLife(root),airLife(root),hawk(root)]
   function reset(){
     if(frame.reset)return
+    banks.reset()
     root.removeFromParent()
     frame.reset=true
     frame.trees=[]
@@ -37,5 +41,5 @@ export function wilderness(day:Day,player:T.Vector3,trees:()=>readonly Tree[],op
     frame.reset=false
     shot=chop=false
   }
-  return {root,draw,reset,report(){shot=true},chop(){chop=true}}
+  return {root,draw,reset,nearby:banks.nearby,report(){shot=true},chop(){chop=true}}
 }

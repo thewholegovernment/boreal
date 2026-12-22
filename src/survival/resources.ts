@@ -9,10 +9,14 @@ import {offset} from './camp'
 import {windfallSites} from './windfallSites'
 import type {Circle} from '../region'
 import {models} from './harvestModels'
+import {secondCrop} from '../changing/history'
+import {markCut} from '../changing/cuts'
+import {cutModels} from '../changing/cutsArt'
 
 const {cos,sin,PI,atan2}=Math
 const fallSeconds=1.68
-type Root={site:Site,center:Circle,logs:Site[],spin:number,hitTime:number,y:number,pitch:number,roll:number}
+type Root={site:Site,center:Circle,logs:Site[],spin:number,hitTime:number,y:number,pitch:number,roll:number,
+  shoot?:{x:number,y:number,z:number}}
 type Ledger=Record<string,number>
 
 // The forest is dense. Test the full run of a falling trunk and reserve a
@@ -44,7 +48,10 @@ function landing(site:Site,yaw:number,open:(x:number,z:number)=>boolean,heightAt
 
 export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,records:Ledger,
                           placements:readonly HarvestPlacement[]=homeHarvests,heightAt=floor,calendar?:Environment,
-                          woods?:{day:Day,region:Region},capacityLimit=0){
+                          context?:{day:Day,region:Region},capacityLimit=0){
+  // Streamed windows own the same saved patches and stumps as fixed terrain.
+  // Only the fixed stands hold the pre-surveyed windfall clearings.
+  const owner=context?.day,woods=capacityLimit?undefined:context
   const sites:Site[]=[],circles:Circle[]=[],roots:Root[]=[]
   // Nearby patches ripen on different dates. Keep the starting September
   // foraging walk intact. A bare bush remains a landmark in winter.
@@ -114,12 +121,13 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       `)
   }
   const layers:Record<string,T.InstancedMesh>={}
-  for(const [name,build] of Object.entries(models)){
+  for(const [name,build] of Object.entries({...models,...cutModels})){
     const g=new T.Group()
     build(g)
     const capacity=name==='chip'?10:name==='log'?circles.length*2+gaps.length:
       name==='windfall'?gaps.length:roots.length
     const mesh=new T.InstancedMesh((g.children[0] as T.Mesh).geometry,mat,Math.max(capacity,capacityLimit))
+    mesh.name=name
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0
     mesh.castShadow=mesh.receiveShadow=true
@@ -128,6 +136,8 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     scene.add(mesh)
   }
   const groups=Object.values(layers)
+  const neutral=new T.Color(),tint=new T.Color()
+  const fresh=new T.Color(1.13,1.21,1.26),silver=new T.Color(.29,.47,.69)
   const dummy=new T.Object3D(),vertical=new T.Vector3(0,1,0)
   function put(name:string,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,w=1,h=1,twist=0){
     const mesh=layers[name]
@@ -139,14 +149,20 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
 
   let now=0
   const falling:Root[]=[]
-  let checked=0
+  let checked=0,minute=-1
+  const away=context?.region==='crossing'
   function ripen(){
     if(!calendar)return
     const stamp=calendar.year*365+calendar.day
-    if(checked===stamp)return
-    checked=stamp
-    for(const {site,first,last} of patches)
-      site.disabled=calendar.day<first||calendar.day>last||!!records[site.id]
+    const time=owner?Math.floor(owner.body.minutes):0
+    if(checked===stamp&&minute===time)return
+    checked=stamp;minute=time
+    for(const {site,first,last} of patches){
+      const picked=!!records[site.id]
+      const season=calendar.day>=first&&calendar.day<=last
+      site.afterRain=picked&&season&&site.kind==='mushrooms'&&!!owner&&secondCrop(owner,away,site.id)
+      site.disabled=!season||picked&&!site.afterRain
+    }
   }
   function advance(dt:number){
     syncWood()
@@ -181,6 +197,10 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     site.disabled=stage===4
     site.kind='trunk'
     moveSite(site,root,2.12,.854)
+    // New spruce emerges to one side of the fall, clear of both log sites.
+    const side=cos(root.spin)>0?.73:-.73,angle=records[site.id+'-yaw']
+    const x=root.center.x+side*cos(angle),z=root.center.z-side*sin(angle)
+    root.shoot={x,y:heightAt(x,z),z}
     logs.forEach((log,i)=>{
       moveSite(log,root,1.27+i*1.65,.48)
       log.disabled=stage!==4||!!records[log.id]
@@ -205,7 +225,9 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     splinters.y=heightAt(site.x,site.z)+height
   }
   function hit(site:Site,yaw:number){
-    if(site.disabled)return false
+    // A pending cue must not stamp a cut or spend an item on a site
+    // retired by a stream refocus, even if its serial is back in view.
+    if(site.disabled||!sites.includes(site))return false
     const {x,z,id,kind,windfall}=site
     if(woods&&windfall!==undefined){
       const {day}=woods
@@ -218,6 +240,10 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       return true
     }
     if(kind!=='tree'&&kind!=='trunk'){
+      if(owner&&kind==='mushrooms'){
+        if(site.afterRain)delete owner.changes.picked[id]
+        else owner.changes.picked[id]=Math.floor(owner.body.minutes)
+      }
       site.disabled=true;records[id]=1
       if(woods&&kind==='branches'){
         woods.day.woodland.brush[brush.get(site)!]=Math.floor(woods.day.body.minutes)
@@ -233,6 +259,7 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       root.hitTime=now
       records[id+'-yaw']=yaw
       if(stage===3){
+        if(owner)markCut(owner.changes.cuts,id,owner.body.minutes)
         const clear=(u:number,v:number)=>open(u,v)&&!visible.some(p=>Math.hypot(p.x-u,p.z-v)<1.45)
         const {angle,side}=landing(site,yaw,clear,heightAt)
         falling.push(root)
@@ -275,13 +302,34 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
         }else if(!site.disabled&&held!==site){
           const renewed=site.kind==='branches'&&woods?.day.woodland.brush[brush.get(site)!]!==undefined
           put(renewed?'brush':site.kind==='branches'?'sticks':'mushrooms',x,y,z,spin,
-            pitch*cos(spin)-roll*sin(spin),roll*cos(spin)+pitch*sin(spin))
+            pitch*cos(spin)-roll*sin(spin),roll*cos(spin)+pitch*sin(spin),site.afterRain?.72:1,site.afterRain?.78:1)
         }
         continue
       }
       const stage=records[site.id]||0,age=t-root.hitTime
       const angle=stage?records[site.id+'-yaw']:0
       const height=1+.107*cos(spin*3)
+      if(stage>=3&&age>=1.43){
+        // A sparse elapsed-time lookup, only for visible cuts. No ticking
+        // distant clearings or keeping streamed-out roots in memory.
+        const at=owner?.changes.cuts[site.id]
+        const days=owner&&at!==undefined?(owner.body.minutes-at)/1440:Infinity
+        const local=days*(1+.16*sin(spin*11))
+        tint.copy(fresh).lerp(silver,Math.sqrt(smooth(0,25,local)))
+        layers.stump.setColorAt(layers.stump.count,tint)
+        const chips=(1-smooth(2,14,local))*(1-smooth(.18,.6,e.snow))
+        if(chips>.02){
+          layers.slash.setColorAt(layers.slash.count,tint.copy(neutral).lerp(silver,1-chips))
+          put('slash',x,y,z,angle,pitch*cos(angle)-roll*sin(angle),roll*cos(angle)+pitch*sin(angle),1,chips)
+        }
+        const moss=smooth(3,36,local)
+        if(moss>.01)put('moss',x,y,z,spin,0,0,moss,1)
+        const growth=smooth(11,90,local)*(.84+.16*sin(3*spin))
+        if(root.shoot&&growth>.03){
+          const p=root.shoot
+          put('seedling',p.x,p.y,p.z,spin,0,0,growth,growth)
+        }
+      }else layers.stump.setColorAt(layers.stump.count,neutral)
       put('stump',x,y,z,spin)
       if(stage<3){
         const sway=age<.62?.023*sin(age*18)*Math.exp(-age*5):0
@@ -316,12 +364,18 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
       m.instanceMatrix.clearUpdateRanges()
       m.instanceMatrix.addUpdateRange(0,m.count*16)
       m.instanceMatrix.needsUpdate=true
+      if(m.instanceColor){
+        m.instanceColor.clearUpdateRanges()
+        m.instanceColor.addUpdateRange(0,m.count*3)
+        m.instanceColor.needsUpdate=true
+      }
     }
   }
   // The outer basin retains the instanced meshes while exchanging
   // the nearby logical sites. A felled tree is rebuilt from its ledger.
   function replace(rows:readonly HarvestPlacement[]){
     if(woods||rows.length*2>capacityLimit)throw Error('Harvest window capacity exceeded')
+    for(const site of sites)site.disabled=true
     sites.length=roots.length=patches.length=circles.length=0
     brush.clear()
     populate(rows)

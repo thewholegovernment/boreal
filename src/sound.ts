@@ -145,7 +145,10 @@ function createMix(ctx:AudioContext){
       const boards=inside||shoreDistance===undefined&&(day.away?timber(x,z):onBridge(x,z))
       burst(boards?153:225,random(.22,.34),.22)
       if(boards)note(120,78,.041,.15)
-      else burst(day.wading?3100:e.snow>.25?1480:930,day.wading?.14:.081,.28,.018,.026)
+      else if(!day.wading&&e.pools>.2&&e.snow<.11&&e.temperature>0){
+        burst(730,.097,.25,.016,.023)
+        burst(random(1470,2400),.093*e.pools,.17,.063,.022)
+      }else burst(day.wading?3100:e.snow>.25?1480:930,day.wading?.14:.081,.28,.018,.026)
     }
     if(t>thunder&&e.flash>.025){
       thunder=t+6

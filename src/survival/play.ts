@@ -245,6 +245,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(!day.inside&&!stores.pack.log){
       const water=day.away?crossing().water():waterSite(pos)
       if(water)sites.push(water)
+      living.nearby(day,pos,sites)
       hunt.find(sites)
     }
     return sites.sort((a,b)=>score(a)-score(b))

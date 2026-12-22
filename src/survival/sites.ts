@@ -7,6 +7,7 @@ export interface Site extends Position {
   quarry?:import('./wildlife').Route
   print?:import('./wildlife').Track
   windfall?:number
+  afterRain?:boolean
   id:string
   bank?:FishingBank
   camp?:Camp

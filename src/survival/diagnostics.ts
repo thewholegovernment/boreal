@@ -118,8 +118,23 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       f.intensity=state===3 ? .75 : 1
     }
   }
+  // Reproduce a catchment event through the real clock, including stores,
+  // fires and traps, with the player safely waiting inside the cabin.
+  function afterStorm(ford:boolean){
+    applyPreset(env,'storm')
+    env.seek(247);env.setHour(6);env.wetness=1
+    play.relocate(true)
+    day.advance(0,'rest',180)
+    env.setWeather('partly')
+    if(ford)day.advance(0,'rest',420)
+    env.wetness=ford?.46:.86
+    if(ford)play.relocate(false,{x:-4.25,z:1.6},Math.PI/2,'crossing')
+    else play.relocate(false,{x:0,z:1},.65)
+  }
   const scenarios:Record<string,()=>void>={
     'Summer morning':()=>{applyPreset(env,'summer');env.setHour(8);env.temperature=19},
+    'After the gale · +3 h':()=>afterStorm(false),
+    'Receding ford · +10 h':()=>afterStorm(true),
     'Hungry & dehydrated':()=>{applyPreset(env,'summer');body.hunger=90;body.thirst=93},
     'Cold & wet in autumn':()=>{
       applyPreset(env,'mist');env.setWeather('downpour');env.setHour(17.5)
@@ -186,6 +201,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   $('restoreWild').onclick=()=>{
     play.cancel(true)
     for(const id of Object.keys(stores.records))delete stores.records[id]
+    day.changes.cuts={}
+    day.changes.picked={}
     Object.assign(day.woodland,newWoodland(stores.records,body.minutes,day))
     day.woodRevision++
     for(const set of day.line.sets)stores.chest[set.kind]++
@@ -228,6 +245,8 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     for(const k of flags)field(k).checked=body[k]
     const {x,z}=play.root.position
     const pantry=stockReport(day,stores.larder)
+    const land=day.changes[day.region]
+    const ago=(at:number)=>at?((body.minutes-at)/60).toFixed(1)+' h ago':'—'
     const stream=day.away&&play.crossing().outer?.stream
     $('diagnosis').textContent=[
       ...(stream?['Tiles '+stream.count+' · Built '+stream.built+' · Peak attach '+stream.maxUpload.toFixed(1)+' ms · Altitude '+Math.round(play.root.position.y)+' m']:[]),
@@ -235,6 +254,9 @@ export function diagnostics(day:Day,play:Play,save:Journal){
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),
       'Air '+Math.round(day.air.temperature)+'°C · Interior '+Math.round(body.indoorTemp)+'°C',
       'Field camps '+day.camps.length+' · Dropped loads '+day.drops.length+(day.nearCamp?' · Ring '+Math.ceil(day.nearCamp.fire.fuel)+' min':''),
+      'Rain pools '+Math.round(land.pools*100)+'% · Soil '+Math.round(land.soak*100)+'%',
+      'Gale '+ago(land.gale?.at??0)+' · Soaking rain '+ago(land.flush),
+      'River deposits '+ago(day.changes.banks.left)+' · Recent cuts '+Object.keys(day.changes.cuts).length,
       'Uncut windfalls · Woods '+windfallSites.filter(s=>s.region==='home'&&day.woodland.falls[s.id]?.stage==='fallen').length+
         ' · High Water '+windfallSites.filter(s=>s.region==='crossing'&&day.woodland.falls[s.id]?.stage==='fallen').length,
       'Larder '+pantry.ready+' ready · '+pantry.raw+' raw · '+pantry.days.toFixed(1)+' days',

@@ -51,6 +51,26 @@ function grid(w: number, h: number, sample: (u: number, v: number) => number[]) 
   return geo
 }
 
+export const rainRings = /* glsl */`
+  // Short-lived expanding circles on open water. Each staggered impact
+  // stays within its cell so a rain shower needs no particle buffers.
+  float rainRings(vec2 p) {
+    vec2 q=mat2(1.42,-.92,.92,1.42)*p;
+    vec2 cell=floor(q);
+    vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
+    h+=dot(h,h.yzx+19.19);
+    float cycle=seconds*1.82+fract((h.x+h.y)*h.z);
+    float age=fract(cycle);
+    h=fract(h+floor(cycle)*vec3(.701,.832,.515));
+    vec2 r=fract(q)-(.29+.42*h.xy);
+    float radius=length(r);
+    float ring=1.-smoothstep(.019,.059,abs(radius-.213*age));
+    float pin=1.-smoothstep(.0,.071,radius);
+    float strength=(1.-age)*smoothstep(.0,.095,age);
+    return (ring+pin*(1.-age))*strength*smoothstep(h.z,h.z+.19,rainfall*1.15);
+  }
+`
+
 const declarations = /* glsl */`
   uniform sampler2D grain;
   uniform float seconds;
@@ -74,23 +94,7 @@ const declarations = /* glsl */`
   varying vec4 f;
   float brush(vec2 p) {return texture2D(grain, p).r;}
 
-  // Short-lived expanding circles on open water. Each staggered impact
-  // stays within its cell so a rain shower needs no particle buffers.
-  float rainRings(vec2 p) {
-    vec2 q=mat2(1.42,-.92,.92,1.42)*p;
-    vec2 cell=floor(q);
-    vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
-    h+=dot(h,h.yzx+19.19);
-    float cycle=seconds*1.82+fract((h.x+h.y)*h.z);
-    float age=fract(cycle);
-    h=fract(h+floor(cycle)*vec3(.701,.832,.515));
-    vec2 r=fract(q)-(.29+.42*h.xy);
-    float radius=length(r);
-    float ring=1.-smoothstep(.019,.059,abs(radius-.213*age));
-    float pin=1.-smoothstep(.0,.071,radius);
-    float strength=(1.-age)*smoothstep(.0,.095,age);
-    return (ring+pin*(1.-age))*strength*smoothstep(h.z,h.z+.19,rainfall*1.15);
-  }
+  ${rainRings}
 `
 
 const current = /* glsl */`

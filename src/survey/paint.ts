@@ -1,16 +1,18 @@
 import * as T from 'three'
 import type {Environment} from '../environment'
+import {ruts,rainPaint} from '../changing/ruts'
 import {bristles} from '../terrain'
 import {rng} from '../land'
 
 // The pigment, bedding and broken snow line are sampled in world space.
 // Signed trail distance keeps a narrow track sharp on a half-metre grid.
 export function earthPaint(texture:T.Texture){
+  const rain=ruts()
   const grain={value:texture},brush={value:bristles(rng(2026))},weather={value:new T.Vector4()},season={value:new T.Vector4()}
   const material=new T.MeshLambertMaterial()
   material.customProgramCacheKey=()=>'survey-soil'
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{bristle:brush,stones:grain,terrainWeather:weather,terrainSeason:season})
+    Object.assign(s.uniforms,rain.uniforms,{bristle:brush,stones:grain,terrainWeather:weather,terrainSeason:season})
     const vary='varying vec3 land; varying vec4 habitat; varying vec3 face; varying float bend;\n'
     s.vertexShader=vary+'attribute vec4 cover; attribute float relief;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -20,6 +22,7 @@ export function earthPaint(texture:T.Texture){
       habitat=cover;
     `)
     s.fragmentShader=vary+`
+      ${rainPaint}
       uniform sampler2D stones,bristle;
       uniform vec4 terrainWeather,terrainSeason;
     `+s.fragmentShader.replace('#include <color_fragment>',`
@@ -85,11 +88,13 @@ export function earthPaint(texture:T.Texture){
       float edge=crest*smoothstep(.42,.71,up)*(1.-cap);
       vec3 reliefLight=mix(vec3(1.),vec3(.47,.53,.61),foot);
       reliefLight*=1.+cap*(.32-.17*snow)-wall*(.14+.1*crest)-edge*.32;
+      soilColor=rainPaint(soilColor,p,up,grit,trail,shade,snow);
       diffuseColor.rgb=mix(soilColor,drift,snow)*(1.-.58*shade)*reliefLight*
         (.56+.44*up+.32*slope.x+.08*slope.z);
     `)
   }
   function update(e:Environment){
+    rain.update(e)
     weather.value.set(e.snow,e.wetness,e.ice,e.daylight)
     season.value.set(e.spring,e.autumn,e.winter,e.leafFall)
   }

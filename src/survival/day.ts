@@ -1,3 +1,4 @@
+import {newChanges,tendChanges} from '../changing/history'
 import {newExpedition} from './expedition'
 import {newWoodland,tendWoodland} from './woodland'
 import {tendFood} from './larder'
@@ -20,6 +21,7 @@ export class Day {
   readonly upstream=new Environment()
   private readonly nearbyAir=new Environment()
   wildlife:Wildlife={}
+  changes=newChanges()
   woodland=newWoodland()
   woodRevision=0
   line:Line={sets:[],rack:null}
@@ -43,7 +45,9 @@ export class Day {
     return this.away?this.upstream:this.env
   }
   sampleAir(){
+    this.env.pools=this.changes.home.pools
     upland(this.env,this.upstream)
+    this.upstream.pools=this.changes.crossing.pools
     trailAir(this.expedition.out?this.env:this.upstream,this.nearbyAir,this.aspect)
   }
   get storage(){
@@ -77,6 +81,7 @@ export class Day {
       onMinute:now=>{
         if(this.line.rack||this.line.sets.length)
           tendLine(this,now,travelling||this.inside||this.expedition.out?undefined:this.observer)
+        tendChanges(this,now)
         tendFood(this,now)
         if(now%60===0)tendWoodland(this,now,travelling)
       },
@@ -87,8 +92,11 @@ export class Day {
     },minutes)
     // Retain timber and other permanent harvests. Only the year's edible
     // plants can bear again, each at its own opening date in resources.ts.
-    if(year<this.env.year)for(const id of Object.keys(this.stores.records)){
-      if(/^(berries|mushrooms)-[0-9]+$/.test(id))delete this.stores.records[id]
+    if(year<this.env.year){
+      this.changes.picked={}
+      for(const id of Object.keys(this.stores.records)){
+        if(/^(berries|mushrooms)-[0-9]+$/.test(id))delete this.stores.records[id]
+      }
     }
     return elapsed
   }

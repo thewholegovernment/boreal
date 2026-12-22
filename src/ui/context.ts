@@ -78,6 +78,7 @@ function subject(site:Site,day:Day){
   if(site.bank)return site.bank.name
   if(site.drop)return site.drop.item==='log'?'Log':site.drop.item==='wood'?'Firewood':'Kindling'
   if(site.camp)return site.kind==='bed'?site.camp.cover?'Canvas shelter':'Wool bedroll':'Campfire'
+  if(site.id.startsWith('wrack-'))return 'Driftwood'
   if(site.id==='return')return 'Cabin woods'
   if(site.id==='bedroll')return 'Trail shelter'
   if(site.id==='fork')return 'Fork cache'

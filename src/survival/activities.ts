@@ -1,3 +1,4 @@
+import {bankChoice} from '../changing/banks'
 import {barter} from './barter'
 import {lineChoices,frameChoices} from './furwork'
 import {reloadGun} from './hunt'
@@ -75,6 +76,10 @@ export function activities(day:Day,hooks:Hooks){
     if(kind==='haul')return [{id:'drop',name:'Set down log'}]
     const cache:Choice={id:'chest',name:'Open camp cache',effect:()=>{hooks.open('chest');return ''}}
     if(pack.log&&kind!=='block')return []
+    if(kind==='branches'){
+      const salvage=bankChoice(day,site)
+      if(salvage)return [salvage]
+    }
     switch(kind){
       case 'trade':return barter(day)
       case 'run':return lineChoices(day,site.run!)
@@ -123,14 +128,15 @@ export function activities(day:Day,hooks:Hooks){
         return [{id:'place',name:'Place log',reason:pack.log?undefined:'Bring a log',clip:'place-round',cue:'Set down',
           effect:()=>{stores.round=true;pack.log=0;return 'Log on the block'}}]
       case 'berries':case 'branches':case 'mushrooms':{
-        const branch=kind==='branches',n=branch?3:2
-        return [{id:kind,name:branch?'Gather kindling':'Gather',clip:branch?'pick-branches':kind==='berries'?'pick-berries':'pick-mushroom',
+        const branch=kind==='branches',again=site.afterRain,n=branch?3:again?1:2
+        return [{id:kind,name:branch?'Gather kindling':again?'Gather new growth':'Gather',clip:branch?'pick-branches':kind==='berries'?'pick-berries':'pick-mushroom',
           cue:branch?'Lift fork':'pluck',reason:branch&&!stores.fits(n*stores.amount(kind)+stores.amount('tinder'))?'Make room in your satchel':room(kind,n),
           effect:()=>{
-            if(site.disabled)return 'Nothing left to gather'
+            if(site.disabled||site.afterRain!==again)return 'Nothing left to gather'
             if(branch){pack.branches+=n;pack.tinder++}
             else if(!stores.addFood(kind,n,body.minutes))return 'Make room in your pack'
             hit()
+            if(again)return 'Gathered fresh chanterelles after rain'
             return branch?'Gathered 3 sticks and dry tinder':'Gathered '+n+' '+food[kind].name.toLowerCase()
           }}]
       }

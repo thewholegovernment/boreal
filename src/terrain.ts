@@ -1,5 +1,6 @@
 import {road} from './survival/pineRoute'
 import type {Environment} from './environment'
+import {ruts,rainPaint} from './changing/ruts'
 import {cabinShadows} from "./cabin"
 import * as T from 'three'
 import {marsh,smooth,ground,bank,pathDistance,rng} from './land'
@@ -157,15 +158,21 @@ export function bristles(rand:()=>number){
 // Each watershed paints its own land cover. Both use the same eight-metre
 // bristle pattern, wetness and frost response, and sheltered snow deposition.
 export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,span:number,rand:()=>number){
-  const fleck=bristles(rand)
+  const fleck=bristles(rand),rain=ruts()
   const shelter=new T.DataTexture(cover,grid,grid)
   shelter.magFilter=shelter.minFilter=T.LinearFilter
   shelter.needsUpdate=true
   const climate={value:new T.Vector4()},season={value:new T.Vector4()}
   const mat=new T.MeshLambertMaterial({map})
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{fleck:{value:fleck},shelter:{value:shelter},climate,season,textureScale:{value:span/(2*extent)}})
+    s.vertexShader='varying vec3 bankSlope;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      bankSlope=vec3(position.x,normal.y,position.z);
+    `)
+    Object.assign(s.uniforms,rain.uniforms,{fleck:{value:fleck},shelter:{value:shelter},climate,season,textureScale:{value:span/(2*extent)}})
     s.fragmentShader=`
+      ${rainPaint}
+      varying vec3 bankSlope;
       uniform sampler2D fleck,shelter;
       uniform vec4 climate,season;
       uniform float textureScale;
@@ -192,6 +199,7 @@ export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,
       float snow=smoothstep(.04,.21,cold-.05-.65*raised)*smoothstep(.0,.16,climate.x);
       float contact=smoothstep(.005,.12,diffuseColor.r);
       vec3 pack=vec3(.74,.85,.93)*(.59+.32*contact+.16*raised-.25*soil.r-.22*soil.b);
+      earth=rainPaint(earth,bankSlope.xz,bankSlope.y,grit,min(1.,soil.b*4.),soil.r,snow);
       diffuseColor.rgb=mix(earth,pack,snow)*(1.+grit*mix(.76,.35,snow));
     `).replace('#include <opaque_fragment>',`
       outgoingLight+=puddle*(1.-snow)*climate.z*vec3(.027,.036,.043);
@@ -201,6 +209,7 @@ export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,
   return {
     mat,
     update(e:Environment){
+      rain.update(e)
       climate.value.set(e.snow,e.wetness,e.daylight,smooth(1,-4,e.temperature))
       season.value.set(e.spring,e.autumn,e.winter,e.leafFall)
     }

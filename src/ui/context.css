@@ -27,6 +27,10 @@
 #verbs .blocked .glyph{opacity:.5}
 #interact.blocked small{color:#f1b183}
 .survival #message{top:auto;bottom:calc(var(--b) + 100px);font:18px/1.4 Georgia,serif;letter-spacing:.02em;background:linear-gradient(90deg,transparent,#101b17cc 12% 88%,transparent);border:0;box-shadow:none;border-radius:0;padding:7px 50px;z-index:8;white-space:normal;text-align:center;width:max-content;max-width:85vw;text-shadow:1px 1px 2px #010c08}
+/* A receding ford can offer both a crossing notice and a pickup. */
+@media(min-height:541px){
+ .mobile.survival #message{bottom:calc(var(--b) + 164px);font-size:16px;padding:6px 24px}
+}
 #verbs p{font:16px/1.42 Georgia,serif;color:#ded9ba;margin:12px 5px 16px}
 #passage{display:none}
 .journeying main:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#081915ec,#071412bf);animation:settle .55s ease}

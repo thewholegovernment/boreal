@@ -39,7 +39,9 @@ export class Environment {
   ice=0
   snow=0
   wetness=0
+  pools=0 // shallow standing rainwater, sampled from survival history
   private seconds=0
+  get motionTime(){return this.seconds}
   private target?:number
   constructor(){this.seek(this.day)}
   get sunset(){return 12+this.dayLength/2}
