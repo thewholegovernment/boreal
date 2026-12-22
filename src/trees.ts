@@ -1,3 +1,4 @@
+import {gustGLSL} from './living/gust'
 import * as T from 'three'
 import { ground, smooth } from './land'
 import type { Environment } from './environment'
@@ -10,6 +11,26 @@ export type Tree = {
 
 const V = T.Vector3
 const radial = (a:number, r:number, y=0) => new V(Math.cos(a)*r,y,Math.sin(a)*r)
+// Sample the very same ten stem segments as the instanced trunk. Tree keys
+// go away with their tiles. Azimuth is in world space, zero towards +Z.
+type Stem={p:T.Vector3,r:number}[]
+const trunks=new WeakMap<Tree,{stem:Stem,transform:T.Matrix4}>()
+export function barkPoint(tree:Tree,aboveBase:number,azimuth:number,out:T.Vector3){
+  const trunk=trunks.get(tree)
+  let radius=.018*tree.height
+  const dx=Math.sin(azimuth),dz=Math.cos(azimuth)
+  if(trunk){
+    const {stem,transform}=trunk,m=transform.elements
+    const f=T.MathUtils.clamp(aboveBase*100/(tree.height*stem[10].p.y),0,10)
+    const i=Math.min(9,Math.floor(f))
+    out.lerpVectors(stem[i].p,stem[i+1].p,f-i).applyMatrix4(transform)
+    const u=(dx*m[0]+dz*m[2])/(m[0]**2+m[2]**2),v=(dx*m[8]+dz*m[10])/(m[8]**2+m[10]**2)
+    radius=T.MathUtils.lerp(stem[i].r,stem[i+1].r,f-i)/Math.hypot(u,v)
+  }else out.set(tree.x,tree.y+aboveBase,tree.z)
+  out.x+=dx*radius;out.z+=dz*radius
+  return out
+}
+
 function random(s:number) {
   return () => ((s=Math.imul(1664525,s)+1013904223|0)>>>0)/4294967296
 }
@@ -108,7 +129,7 @@ function specimen(kind:Tree['kind'],seed:number) {
   const species=evergreen?1:birch?2:3
   function vertex(p:T.Vector3,n:T.Vector3,c:T.Color,tile:number,u:number,v:number) {
     if(tile>=4){
-      shoot.push(0,0,0,0)
+      shoot.push(snag?-1:evergreen?0:-2,0,0,0)
       bud.push(0,0,0)
     }
     pos.push(p.x,p.y,p.z)
@@ -221,6 +242,7 @@ function specimen(kind:Tree['kind'],seed:number) {
     }
   }
   const geo=new T.BufferGeometry()
+  geo.userData.stem=Array.from({length:11},(_,i)=>({p:stem(top*i/10),r:taper(top*i/10)*1.02}))
   geo.userData.woodCount=idx.length
   for(const [k,values,size] of [['shoot',shoot,4],['bud',bud,3],['position',pos,3],['normal',norm,3],['color',color,3],['uv',uv,2]] as const)
     geo.setAttribute(k,new T.Float32BufferAttribute(values,size))
@@ -303,6 +325,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
   // Shared by color and depth passes. The tree-level offset comes from the
   // seeded instance transform, so batching or a camera move cannot change it.
   const branchInputs=`
+    ${gustGLSL}
     uniform float windTime;
     uniform vec3 breeze;   // XZ direction × speed, strength
     uniform vec4 season;   // leaf coverage, spring, autumn, late summer
@@ -331,7 +354,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
                    dot(instanceMatrix[2].xz,breeze.xy))/instanceMatrix[1].y;
     float sway=.20+.13*sin(windTime*1.36+phase)+.061*sin(windTime*3.3+phase*2.7);
     float flex=clamp(transformed.y*.1,0.,1.);
-    transformed.xz+=gust*flex*flex*sway*(1.-.27*climate.x);
+    transformed.xz+=gust*flex*flex*sway*(1.-.27*climate.x)*pressure(base.xz,breeze.xy,windTime);
   `
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   depth.onBeforeCompile=s=>{
@@ -377,12 +400,22 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
       `).replace('#include <project_vertex>',`
         #include <project_vertex>
         toSubject=mvPosition.xyz-eyeSubject;
-        // Widen the sightline only through the body of a crown. Project
-        // the stem at this branch's height so the tips of adjacent trees
-        // keep their shape as they pass beside the traveller.
-        float h=position.y*instanceMatrix[1].y;
-        vec2 stem=(modelViewMatrix*vec4(base,1.)).xy+modelViewMatrix[1].xy*h-eyeSubject.xy;
-        canopy=smoothstep(.62,2.6,h)*(1.-smoothstep(1.25,3.,length(stem)));
+        // Project the shoulder onto the tree axis. A grazing branch needs
+        // much less clearance than the mass of an overlapping crown.
+        vec3 foot=(modelViewMatrix*vec4(base,1.)).xyz-eyeSubject;
+        float scale=instanceMatrix[1].y;
+        float axis=-foot.y/max(.18,modelViewMatrix[1].y);
+        float level=axis/scale;
+        bool needles=shoot.x==0.||shoot.x==1.;
+        float cover=needles?1.:smoothstep(.14,.62,min(season.x,1.-climate.w));
+        float halfWidth=needles?clamp(2.8-.245*level,.22,1.55):1.62;
+        float low=needles?2.1:3.4;
+        float breadth=mix(.21,halfWidth,smoothstep(low-1.15,low+.75,level));
+        float overlap=1.-smoothstep(breadth*scale-.05,breadth*scale+.25,abs(foot.x));
+        float mass=overlap*(1.-smoothstep(9.45,10.7,level));
+        // The exposed lower stem doesn't need a hole, even on a live tree.
+        float wood=shoot.x>.5?1.:smoothstep(low-.58,low+.57,level);
+        canopy=shoot.x==-1.?0.:wood*cover*(.48+.52*mass);
       `)
     s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float canopy; varying vec2 powder;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
@@ -397,12 +430,11 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
         // Use the same subpixel mask across layers to open a sightline through
         // multiple crowns. Without MSAA, fall back to stable screen dithering.
         if(diffuseColor.a < alphaTest) discard;
-        // A slightly taller opening protects the head and feet.
-        float front=smoothstep(.01,.36,toSubject.z);
-        float clearance=mix(.81,opening*1.47,canopy);
-        float distanceFromPlayer=length(toSubject.xy*vec2(1.,.89));
-        clearance+=.17*canopy*sin(2.*toSubject.x+toSubject.y)*sin(toSubject.y*1.83);
-        float visibility=1.-front*(1.-smoothstep(clearance,clearance+.44+.5*canopy,distanceFromPlayer));
+        // A soft, body-sized aperture, confined to real foreground fragments.
+        float radius=length((toSubject.xy-vec2(0.,.13))*vec2(1.,.56));
+        float reach=mix(.24,.46,canopy);
+        float visibility=1.-smoothstep(.0,.44,canopy)*smoothstep(.06,.38,toSubject.z)
+          *(1.-smoothstep(reach,reach+.27*opening,radius));
         if(visibility<=0.) discard;
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         if(useCoverage && visibility<1.) {
@@ -454,6 +486,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
       dummy.rotation.y=rand()*6.28
       dummy.updateMatrix()
       const transform=dummy.matrix.clone()
+      trunks.set(tree,{stem:geo.userData.stem,transform})
       const light=(.84+.36*rand())*(1-(tree.darkening??0))
       const color=new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light)
       const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.58*s)

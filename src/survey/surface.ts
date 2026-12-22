@@ -85,14 +85,14 @@ export function surface(i:number,j:number,{height,track,bank,channel,scar,fen}:H
 }
 
 export function stoneBatch(){
-  return {positions:[] as number[],normals:[] as number[],colors:[] as number[],weather:[] as number[]}
+  return {positions:[] as number[],normals:[] as number[],colors:[] as number[],weather:[] as number[],blocker:[] as number[]}
 }
 
 export function packTile(grid:ReturnType<typeof surface>,trees:Tree[],solids:Solid[],batch:Parameters<typeof shape>[1],b:Brush){
   const {shade,...ground}=grid
   for(let k=0;k<vertices;k++)ground.cover[k*4+1]=min(1,shade[k])
   const stone={pos:new Float32Array(batch.positions),normal:new Float32Array(batch.normals),
-    color:new Float32Array(batch.colors),weather:new Float32Array(batch.weather)}
+    color:new Float32Array(batch.colors),weather:new Float32Array(batch.weather),blocker:new Uint8Array(batch.blocker)}
   const brush={pos:new Float32Array(b.pos),col:new Uint8Array(b.col),nor:new Int8Array(b.nor),
     wt:new Uint8Array(b.wt),growth:new Int8Array(b.growth),idx:b.wt.length<65536?new Uint16Array(b.idx):new Uint32Array(b.idx)}
   const boxes={ground:bounds(ground.pos),rock:bounds(stone.pos),plant:bounds(brush.pos)}

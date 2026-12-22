@@ -62,6 +62,7 @@ export function landscape(scene:T.Scene,limit:number){
       ledge.setAttribute('position',new T.BufferAttribute(r.pos,3))
       ledge.setAttribute('normal',new T.BufferAttribute(r.normal,3))
       ledge.setAttribute('color',new T.BufferAttribute(r.color,3))
+      ledge.setAttribute('blocker',new T.BufferAttribute(r.blocker,1))
       ledge.setAttribute('weather',new T.BufferAttribute(r.weather,4))
     }
     if(b.idx.length){

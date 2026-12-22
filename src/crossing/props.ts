@@ -19,7 +19,6 @@ export function crossingProps(scene:T.Scene){
     scene.add(model)
     if(w>0){
       boxes.push({x,z,w,d})
-      cutaway.push(model)
     }
     return model
   }

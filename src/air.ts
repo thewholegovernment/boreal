@@ -61,19 +61,27 @@ export function cutaway(objects:T.Object3D[]){
     if(!(o instanceof T.Mesh))return
     const m:T.Material=o.material
     if(seen.has(m))return
+    const rock=!!m.userData.rock
+    if(!rock){
+      const g=o.geometry
+      if(!g.boundingBox)g.computeBoundingBox()
+      const size=g.boundingBox!.getSize(new T.Vector3())
+      if(size.y<1.4||Math.max(size.x,size.z)<.7) return
+    }
     seen.add(m)
     const prepare=m.onBeforeCompile,key=m.customProgramCacheKey()
-    m.customProgramCacheKey=()=>key+'-cut'
+    m.customProgramCacheKey=()=>key+(rock?'-cliff':'-building')
     m.onBeforeCompile=(shader,renderer)=>{
       prepare.call(m,shader,renderer)
       shader.uniforms.subject=eye
-      shader.vertexShader='varying vec3 separation;uniform vec3 subject;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      shader.vertexShader=(rock?'attribute float blocker;':'')+'varying vec3 separation;uniform vec3 subject;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         separation=mvPosition.xyz-subject;
+        ${rock?'if(blocker<.5)separation.z=-20.;':''}
       `)
       shader.fragmentShader='varying vec3 separation;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
         #include <clipping_planes_fragment>
-        float fade=smoothstep(.1,.55,separation.z)*(1.-smoothstep(.81,1.37,length(separation.xy*vec2(1.,.89))));
+        float fade=smoothstep(.1,.55,separation.z)*(1.-smoothstep(.37,.67,length(separation.xy*vec2(1.,.61))));
         if(fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
       `)
     }

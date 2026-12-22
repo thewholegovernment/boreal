@@ -101,23 +101,17 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     for(const site of brush.keys())site.disabled=!!records[site.id]
   }
 
-  // The standing deadwood opens the same small sightline around the player
-  // as the surrounding live forest. Only upward-facing surfaces collect snow.
+  // Small forage, deadwood and bare stems stay solid in the foreground.
   const mat=new T.MeshLambertMaterial({vertexColors:true})
-  const wet={value:new T.Vector2()},traveller={value:new T.Vector3()}
+  const wet={value:new T.Vector2()}
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{wet,traveller})
-    s.vertexShader='uniform vec2 wet; uniform vec3 traveller; varying vec3 delta;\n'+s.vertexShader
+    s.uniforms.wet=wet
+    s.vertexShader='uniform vec2 wet;\n'+s.vertexShader
       .replace('#include <project_vertex>',`
         #include <project_vertex>
-        delta=mvPosition.xyz-(viewMatrix*vec4(traveller,1.)).xyz;
         float cap=smoothstep(.36,1.02,wet.x*(.12+.91*max(0.,(mat3(instanceMatrix)*normal).y)));
         vColor.rgb=mix(vColor.rgb*(1.-wet.y*.18),vec3(.71,.78,.86),cap);
       `)
-    s.fragmentShader='varying vec3 delta;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      if(delta.z>.31 && length(delta.xy)<.62)discard;
-    `)
   }
   const layers:Record<string,T.InstancedMesh>={}
   for(const [name,build] of Object.entries(models)){
@@ -255,7 +249,6 @@ export function resources(scene:T.Scene,open:(x:number,z:number)=>boolean,record
     if(camera)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const t=now
     wet.value.set(e.snow,e.wetness)
-    traveller.value.copy(pos);traveller.value.y+=1.1
     for(const m of groups)m.count=0
     syncWood()
     for(const {top,log,x,y,z,yaw,slope} of visible){

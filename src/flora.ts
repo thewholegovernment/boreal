@@ -1,3 +1,4 @@
+import {gustGLSL} from './living/gust'
 // Understory brushwork. The pieces have baked root-to-tip tones, so the mass
 // of a plant stays legible even when its individual leaves are sub-pixel.
 import * as T from 'three'
@@ -450,6 +451,7 @@ export function undergrowth(scene:T.Scene,trees:Tree[],
   mat.onBeforeCompile=depth.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms)
     shader.vertexShader=`
+      ${gustGLSL}
       uniform vec4 growthSeason, floorState, airMotion;
       attribute float bend;
       attribute vec4 growthData;
@@ -474,7 +476,7 @@ export function undergrowth(scene:T.Scene,trees:Tree[],
       transformed=mix(root,position,scale);
       float phase=airMotion.w*1.78-dot(position.xz,airMotion.xy)*1.53+.63*position.z;
       float gust=.12+.085*sin(phase)+.036*sin(phase*2.17+position.x*.66);
-      transformed.xz+=airMotion.xy*gust*bend*scale;
+      transformed.xz+=airMotion.xy*gust*bend*scale*pressure(root.xz,airMotion.xy,airMotion.w);
       transformed.y-=airMotion.z*airMotion.z*.04*bend*scale;
       float cover=0.;
       if(habit==${Growth.Wood}.){

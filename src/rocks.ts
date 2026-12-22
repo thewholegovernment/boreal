@@ -119,12 +119,13 @@ export function stone() {
     season.value.set(e.snow,e.wetness,e.winter,e.spring)
     ice.value = e.ice
   }
+  mat.userData.rock=true
   return {material:mat,update,grain}
 }
 
 type Ring = THREE.Vector2[]
 type Layer = [number,number,number] // height, radius, cavity light
-type Batch = {positions:number[],normals:number[],colors:number[],weather:number[]}
+type Batch = {positions:number[],normals:number[],colors:number[],weather:number[],blocker:number[]}
 const ringCenter = (ring:Ring) =>
   ring.reduce((v,p) => v.add(p),new THREE.Vector2()).divideScalar(ring.length)
 
@@ -254,6 +255,7 @@ export function shape(rock:Rock, batch:Batch,fit?:(point:THREE.Vector3)=>void) {
         batch.normals.push(normal.x,normal.y,normal.z)
         batch.colors.push(colors.r,colors.g,colors.b)
         const growth = moss+.34*smooth.y + .063*smooth.x + .089*p.y/h
+        batch.blocker.push(h>1.35&&Math.min(rx,rz)>.48?1:0)
         batch.weather.push(growth, wet ? 1 : .32,p.y/h,cavity[i])
       }
     }
@@ -280,12 +282,13 @@ export function* rockGroups(scene:THREE.Object3D,placements:Rock[]) {
   let done=0
   for (const group of batches.values()) {
     yield done++/batches.size
-    const batch:Batch = {positions:[],normals:[],colors:[],weather:[]}
+    const batch:Batch = {positions:[],normals:[],colors:[],weather:[],blocker:[]}
     for (const p of group) shape(p,batch)
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position',new THREE.Float32BufferAttribute(batch.positions,3))
     geometry.setAttribute('normal',new THREE.Float32BufferAttribute(batch.normals,3))
     geometry.setAttribute('color',new THREE.Float32BufferAttribute(batch.colors,3))
+    geometry.setAttribute('blocker',new THREE.Uint8BufferAttribute(batch.blocker,1))
     geometry.setAttribute('weather',new THREE.Float32BufferAttribute(batch.weather,4))
     const mesh = new THREE.Mesh(geometry,material)
     mesh.castShadow = mesh.receiveShadow = true
