@@ -133,6 +133,9 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   }
   const scenarios:Record<string,()=>void>={
     'Summer morning':()=>{applyPreset(env,'summer');env.setHour(8);env.temperature=19},
+    'Alderwick · Workday':()=>{applyPreset(env,'summer');env.setHour(9);play.relocate(false,{x:352.4,z:981.2},.37,'crossing')},
+    'Alderwick · Supper':()=>{applyPreset(env,'summer');env.setHour(19.12);play.relocate(false,{x:354,z:971},.37,'crossing')},
+    'Alderwick · Thunderstorm':()=>{applyPreset(env,'storm');play.relocate(false,{x:354,z:971},.37,'crossing')},
     'After the gale · +3 h':()=>afterStorm(false),
     'Receding ford · +10 h':()=>afterStorm(true),
     'Hungry & dehydrated':()=>{applyPreset(env,'summer');body.hunger=90;body.thirst=93},
@@ -248,7 +251,9 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     const land=day.changes[day.region]
     const ago=(at:number)=>at?((body.minutes-at)/60).toFixed(1)+' h ago':'—'
     const stream=day.away&&play.crossing().outer?.stream
+    const locals=stream&&Math.abs(x-350)<82&&Math.abs(z-972)<82?play.crossing().outer?.residents()??[]:[]
     $('diagnosis').textContent=[
+      ...locals.filter(a=>a.visible&&Math.hypot(x-a.x,z-a.z)<10).map(a=>a.name+' · '+a.trade+' · '+a.action),
       ...(stream?['Tiles '+stream.count+' · Built '+stream.built+' · Peak attach '+stream.maxUpload.toFixed(1)+' ms · Altitude '+Math.round(play.root.position.y)+' m']:[]),
       [body.thermal,body.danger].filter(Boolean).join(' · '),
       'Max stamina '+Math.round(body.maxStamina)+' · Speed ×'+body.speedFactor.toFixed(2),

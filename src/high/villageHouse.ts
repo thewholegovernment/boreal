@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Lot,parcel,wood,bark,ash,sawn,slate,iron,flax,rust,pine,sides,groundY,type Estate,type Point} from './villageLot'
+import {Lot,parcel,wood,bark,ash,sawn,slate,iron,flax,rust,pine,sides,groundY,type Estate,type Point,type Porch} from './villageLot'
 
 import {houses} from './villageRoads'
 
@@ -110,6 +110,9 @@ function furnish(m:Lot,pane:Lot,w:number,d:number,inn:boolean){
       m.beam([-2.84+s*.693,.81,2],[-2.84+s*.693,.865,2],.419,.419,flax,9)
     }
     m.box(-2.84,.765,2.01,2.49,.101,.94,sawn)
+    m.box(-2.84,.973,2,.074,.297,.074,flax)
+    pane.box(-2.84,1.175,2,.067,.119,.067,0xffde83)
+    m.light(-2.84,1.17,2)
     // A low iron stove opposite the sleeping pallets. A split billet
     // resting on the tiled hearth, a kettle and a glint behind the grate.
     m.block(-4.57,1.49,.879,.892)
@@ -151,11 +154,12 @@ function furnish(m:Lot,pane:Lot,w:number,d:number,inn:boolean){
   m.light(2.95,1.4,-1.37)
 }
 
-export function* homes(scene:T.Scene,estate:Estate){
+export function* homes(scene:T.Scene,estate:Estate,porches:Porch[]=[]){
   for(const [kind,x,z,width,depth,h,tint,tiles,gable=false] of houses){
     const {m,pane,group,finish}=parcel(scene,estate,x,z)
     const inn=kind==='inn',walkIn=inn||kind==='store',shed=kind==='barn'||kind==='shed'||kind==='mill'
     const w=width/2,d=depth/2,gap=walkIn?1.157:shed?1.484:.683
+    const leaf=kind==='house'?new Lot(estate,x,z):m
     const base=walkIn?new Lot(estate,x,z):m
     const boards=kind==='mill'||kind==='barn'
     for(const s of sides){
@@ -173,9 +177,9 @@ export function* homes(scene:T.Scene,estate:Estate){
       m.box(s*w,h*.5,d+.061,.203,h,.358,bark)
       if(!shed)m.window(pane,s*(w+gap)*.52,1.526,d+.163)
       if(!walkIn){
-        m.box(s*gap*.5,1.13,d,gap,2.271,.28,kind==='smith'?ash:kind==='house'?pine:wood)
-        for(const y of [.34,1.859])m.box(s*gap*.5,y,d+.151,gap-.027,.106,.065,bark)
-        m.beam([s*(gap-.087),.35,d+.183],[s*.028,1.791,d+.17],.057,.082,bark)
+        leaf.box(s*gap*.5,1.13,d,gap,2.271,.28,kind==='smith'?ash:kind==='house'?pine:wood)
+        for(const y of [.34,1.859])leaf.box(s*gap*.5,y,d+.151,gap-.027,.106,.065,bark)
+        leaf.beam([s*(gap-.087),.35,d+.183],[s*.028,1.791,d+.17],.057,.082,bark)
       }
       if(walkIn){
         if(s<0)m.block(0,-d,width,.295)
@@ -229,13 +233,17 @@ export function* homes(scene:T.Scene,estate:Estate){
       // Warm from reflected lamplight. Avoid adding any scene-wide point lights.
       // Glaze the boards with warm pools around the candle and hearth.
       const mat=floor.material,prepare=mat.onBeforeCompile
-      mat.customProgramCacheKey=()=> 'inn-candle'
+      mat.customProgramCacheKey=()=> inn?'inn-candle':'store-candle'
       mat.onBeforeCompile=(shader,r)=>{
         prepare.call(mat,shader,r)
         shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
           vec3 delta=woodSurface.xyz-vec3(2.95,1.41,-1.37);
           vec3 glow=vec3(1.,.43,.079)*(.315/(.46+dot(delta,delta)));
-          outgoingLight+=glow*(.31+diffuseColor.rgb)+vec3(.027,.013,.004);
+          ${inn?`
+          vec3 table=woodSurface.xyz-vec3(-2.84,1.17,2.);
+          vec3 stove=woodSurface.xyz-vec3(-4.57,.53,1.92);
+          glow+=vec3(1.,.52,.18)*(.34/(.54+dot(table,table))+.19/(.55+dot(stove,stove)));`:''}
+          outgoingLight+=glow*(.31+diffuseColor.rgb)+vec3(.032,.016,.006);
           #include <opaque_fragment>
         `)
       }
@@ -273,11 +281,21 @@ export function* homes(scene:T.Scene,estate:Estate){
         for(const obj of outer)obj.visible=!enter
         flame.visible=insideLight.value=enter
         outsideLight.value=!enter
+        return enter
       })
     }else{
       if(!shed)m.stack(-w-.724,.196,4,1.861)
       if(x===308||kind==='smith'||kind==='mill')m.lamp(pane,1.814,1.827,d+.49)
-      finish()
+      if(leaf!==m){
+        // Drop the complete braced leaf onto its left hinge. The shadowed
+        // recess is shallow. Players still use only the two public rooms.
+        m.box(0,1.14,d-1.36,3.13,2.31,.114,0x241b15)
+        const door=leaf.add(group)
+        door.geometry.translate(gap,0,-d)
+        door.position.set(-gap,0,d)
+        finish()
+        porches.push({x,z:z+d+.4,door,glass:estate.glass.at(-1)!,active:m.active})
+      }else finish()
     }
     yield
   }

@@ -149,6 +149,8 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
   const progress=prompt.querySelector('i')!
   let next=0,last='',sites:Site[]=[],options:Choice[]=[]
   const hunting=huntControl(day,play,()=>{next=0;update()})
+  const greet=(answer=false)=>day.away?play.crossing().outer?.greet(answer):undefined
+  let neighbour:string|undefined
   function action(){
     if(play.active?.id==='aim'){
       if(play.hunt.stage==='idle')play.cancel()
@@ -160,12 +162,17 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
       update();return
     }
     scan()
-    if(!sites.length)return
+    if(!sites.length){
+      const name=greet(true)
+      if(name)message(name)
+      return
+    }
     if(sites[0]?.run||sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
     else if(options[0])play.start(options[0],sites[0])
   }
   function scan(){
     sites=play.nearby()
+    neighbour=sites.length?undefined:greet()
     options=sites.length?play.tools.choices(sites[0]):[]
   }
   // A secondary thumb must work while steering. Cancel the compatibility
@@ -195,8 +202,17 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
       route.style.strokeDashoffset=String((day.away?-1:1)*(1-play.progress))
     }
     hunting(!!site?.quarry)
-    prompt.hidden=!task
-    if(!task){last='';return}
+    prompt.hidden=!task&&!neighbour
+    if(!task){
+      if(neighbour&&last!==neighbour){
+        last=neighbour
+        prompt.className=''
+        stamp.innerHTML=icon('hand')
+        small.textContent=neighbour;line.textContent='Greet'
+        prompt.setAttribute('aria-label','Greet · '+neighbour)
+      }else if(!neighbour)last=''
+      return
+    }
     const several=!active&&(options.length>1||sites.length>1)
     const angling=active?.id==='fish'
     const stage=play.fishing.stage

@@ -3,7 +3,7 @@ import {crossing,deep,meadow,fen,scar,vale,overlook,town} from '../high/land'
 import {bank as upstream,onLogs,bridgeZ,span,crest} from '../crossing/land'
 import type {Day} from '../survival/day'
 import type {Call} from './frame'
-import {sampleRate,voices,type Voice} from './audioVoices'
+import {sampleRate,voices,type Voice,type WorkSound} from './audioVoices'
 
 const {max,min,hypot,cos,sin,abs,PI}=Math
 const random=(a:number,b:number)=>a+Math.random()*(b-a)
@@ -74,7 +74,8 @@ export function soundStage(ctx:BaseAudioContext,out:AudioNode){
     ready.set(name,now+gap)
     const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
     source.buffer=clip
-    source.playbackRate.value=random(.93,1.07)
+    // Repeated blows land on the same anvil, so keep its ring in tune.
+    source.playbackRate.value=name==='hammer'?random(.986,1.014):random(.93,1.07)
     source.connect(gain).connect(pan).connect(out)
     const voice={x:u,z:v,source,gain,pan,level:peak*min(1.45,strength),range}
     place(voice,true)
@@ -89,7 +90,7 @@ export function soundStage(ctx:BaseAudioContext,out:AudioNode){
   // The next quiet interval runs on the audio clock, independently of speed.
   let next=0,paddle=0,wave=0,hush=0
   function strike(){hush=ctx.currentTime+random(9,18)}
-  function call(kind:Call,u:number,v:number,strength=1){
+  function call(kind:Call|WorkSound,u:number,v:number,strength=1){
     if(ctx.currentTime<hush&&['loon','knock','chatter','hawk','crow'].includes(kind))return
     emit(kind,u,v,strength)
   }

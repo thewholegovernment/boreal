@@ -9,13 +9,21 @@ export const groundY=1.15
 export type Point=[number,number,number]
 export type Box=[number,number,number,number]
 
+export interface Porch {
+  x:number
+  z:number
+  door:T.Mesh
+  glass:T.MeshBasicMaterial
+  active:{value:boolean}
+}
+
 export interface Estate {
   boxes:Box[]
   sites:Site[]
   lamps:[number,number,number,{value:boolean}][]
   chimneys:[number,number,number,{value:boolean}][]
   glass:T.MeshBasicMaterial[]
-  rooms:((x:number,z:number)=>void)[]
+  rooms:((x:number,z:number)=>boolean)[]
 }
 
 // Work in the carpenter's local frame, then bake the entire lot at once.

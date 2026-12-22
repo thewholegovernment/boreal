@@ -65,6 +65,8 @@ export function basin(scene:T.Scene,day:Day,p:T.Vector3,open:(x:number,z:number)
     }
   }
   return {focus,stream,sites,supplies,passable,water,
+    greet:(answer=false)=>town?.greet(p,answer),
+    residents:()=>town?.roll()??[],
     trees:()=>Array.from(crowns.values()).flat(),
     roof:(x:number,z:number)=>old.roof(x,z)||!!town?.roof(x,z),
     render(t:number,camera:T.OrthographicCamera,q:Quality,held?:Site){

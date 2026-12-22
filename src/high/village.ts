@@ -3,7 +3,9 @@ import {cutaway} from '../air'
 import {motes,timberWeather} from '../cabin'
 import type {Environment} from '../environment'
 import {town,wharf} from './land'
-import type {Estate,Box} from './villageLot'
+import type {Estate,Box,Porch} from './villageLot'
+import {residents} from '../folk'
+import {worksites} from '../folk/worksites'
 import {homes} from './villageHouse'
 import {trade} from './villageTrade'
 import {plantings} from './villageFields'
@@ -40,8 +42,10 @@ function activity(scene:T.Scene,{glass,lamps,chimneys}:Estate){
 // into town finishes the remaining parcels before checking for collisions.
 function* build(scene:T.Scene,estate:Estate){
   const yard=new T.Scene()
-  yield* homes(yard,estate)
+  const porches:Porch[]=[]
+  yield* homes(yard,estate,porches)
   const wheel=yield* trade(yard,estate)
+  worksites(yard,estate)
   const reveal=cutaway(yard.children)
   scene.add(...yard.children)
   const {garden,canopies}=yield* plantings(scene,estate)
@@ -61,16 +65,19 @@ function* build(scene:T.Scene,estate:Estate){
     if(bin)for(const b of bin)if(Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])return false
     return true
   }
+  const people=residents(scene,porches,open)
   function render(t:number,p:T.Vector3,e:Environment,camera:T.OrthographicCamera){
     timberWeather(e)
-    for(const room of estate.rooms)room(p.x,p.z)
+    let revealed=0
+    for(let i=0;i<estate.rooms.length;i++)if(estate.rooms[i](p.x,p.z))revealed=i+1
     reveal(p,camera)
     canopies(t,p,camera,e)
     garden(t,'balanced',e)
     wheel(t,e.ice)
     hearths(t,e)
+    people.render(t,p,e,camera,revealed)
   }
-  return {open,render}
+  return {open,render,roll:people.roll,greet:people.greet}
 }
 
 export function village(scene:T.Scene){
@@ -96,5 +103,6 @@ export function village(scene:T.Scene){
     }
     if(stage.done)stage.value.render(t,p,e,camera)
   }
-  return {open,roof,onDock:wharf,render,sites:estate.sites}
+  const greet=(p:T.Vector3,answer:boolean)=>stage.done?stage.value.greet(p,answer):undefined
+  return {open,roof,greet,roll:()=>stage.done?stage.value.roll():[],onDock:wharf,render,sites:estate.sites}
 }

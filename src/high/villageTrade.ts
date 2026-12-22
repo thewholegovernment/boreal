@@ -88,12 +88,6 @@ function forge(scene:T.Scene,estate:Estate){
   m.block(-2.921,3.773,1.396,1.44)
   for(let j=0;j<3;j++)for(let i=-1;i<=1;i++)m.rock(-2.934+i*.439,j*.283+.151,3.769,.634,.371,1.49,slate)
   m.box(-2.934,.943,3.739,1.321,.1,1.23,ash)
-  m.block(2.327,4.277,.71,.67)
-  m.beam([2.327,0,4.277],[2.327,.583,4.277],.737,.683,bark,9,0,sawn)
-  m.box(2.327,.634,4.277,.51,.126,.359,iron)
-  m.box(2.327,.77,4.277,.231,.252,.316,iron)
-  m.box(2.327,.93,4.277,.858,.176,.361,iron)
-  m.beam([1.929,.913,4.277],[1.619,.998,4.277],.144,.108,iron,6)
   // Handcart in for a repair. One spare rim leans beside the wheelwright.
   function rim(x:number,z:number,lean:number){
     const p=(i:number,r:number):Point=>[x+lean*Math.cos(i*.393)*r,.716+Math.cos(i*.393)*r,z+Math.sin(i*.393)*r]

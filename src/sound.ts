@@ -1,6 +1,6 @@
 import type {Day} from './survival/day'
 import type {Call} from './living/frame'
-import {voices,synth,type Voice} from './living/audioVoices'
+import {voices,synth,type Voice,type WorkSound} from './living/audioVoices'
 import {soundField,soundStage,timber} from './living/audioField'
 import {onBridge} from './land'
 
@@ -36,6 +36,9 @@ export function listen(day:Day,x:number,z:number,distance:number,shore?:number){
   if(level&&!document.hidden)mix?.update(day,x,z,distance,shore)
 }
 export function wildlifeCall(kind:Call,x:number,z:number,strength=1){
+  if(mix&&level&&!document.hidden)mix.call(kind,x,z,strength)
+}
+export function villageSound(kind:WorkSound,x:number,z:number,strength=1){
   if(mix&&level&&!document.hidden)mix.call(kind,x,z,strength)
 }
 export function quiet(){mix?.mute()}
@@ -132,7 +135,7 @@ function createMix(ctx:AudioContext){
   let active=false,next=0,step=0,pop=0,thunder=0,drop=0
   function volume(){master.gain.setTargetAtTime(active?volumes[level]:0,ctx.currentTime,.055)}
   function mute(){if(active){active=false;volume();step=0}}
-  function call(kind:Call,x:number,z:number,strength:number){
+  function call(kind:Call|WorkSound,x:number,z:number,strength:number){
     if(active&&ctx.state==='running')stage.call(kind,x,z,strength)
   }
   function update(day:Day,x:number,z:number,distance:number,shoreDistance?:number){

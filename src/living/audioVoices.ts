@@ -4,6 +4,14 @@ import {rng,smooth} from '../land'
 // instance, can have six separate strokes without starting six audio nodes.
 // Fields are duration (including the tail), peak level, audible distance,
 // and minimum gap in seconds between successive calls of this kind.
+const work={
+  hammer:   [.78,.20,32,.62],
+  saw:      [.46,.083,25,.4],
+  chop:     [.42,.245,29,.61],
+  crate:    [.31,.129,14,.41],
+  carpentry:[.29,.195,23,.46]
+} as const
+export type WorkSound=keyof typeof work
 export const voices={
   loon:   [2.68,.109,80,3],
   duck:   [.52,.125,32,.21],
@@ -25,7 +33,8 @@ export const voices={
   cricket:[1.84,.028,21,2],
   creak:  [1.6,.069,34,4],
   paddle: [.89,.186,25,.52],
-  wave:   [2.27,.105,14,1.8]
+  wave:   [2.27,.105,14,1.8],
+  ...work
 } as const
 export type Voice=keyof typeof voices
 export const sampleRate=24000
@@ -86,6 +95,42 @@ export function synth(name:Voice){
     }
   }
   switch(name){
+    case 'hammer':
+      // The anvil has a short, hard attack with unevenly spaced
+      // resonances. The high partials die away well before the body.
+      hit(0,247,.72,.032)
+      layer(0,.78,t=>
+        (.26*sin(t*tau*917)+.12*sin(t*tau*925))*exp(-t/.135)
+        +.45*sin(t*tau*1687)*exp(-t/.086)+.32*sin(t*tau*3023)*exp(-t/.047))
+      break
+    case 'saw':{
+      // Teeth bite more rapidly in the middle of the stroke. Let the
+      // board resonate beneath the rasp, then leave air at each reversal.
+      const timber=air(381),teeth=air(2120),grain=air(118)
+      let phase=0
+      layer(0,.46,(_,u)=>{
+        const pressure=sin(PI*u)
+        phase+=tau*(34+93*pressure+38*grain())/sampleRate
+        return pressure*(.56*timber()+teeth()*(.76+.38*sin(phase)+.16*sin(2*phase)))
+      })
+      break
+    }
+    case 'chop':
+      hit(0,184,1,.058)
+      hit(.012,343,.44,.023)
+      breath(.012,.125,1870,.56,.07)
+      for(let i=0;i<6;i++)hit(.061+rand()**2*.24,438+rand()*420,.06+.09*rand(),.012)
+      break
+    case 'crate':
+      hit(0,118,.84,.04)
+      hit(.042,229,.3,.024)
+      breath(.02,.25,672,.41,.14)
+      break
+    case 'carpentry':
+      hit(0,371,.97,.032)
+      layer(0,.19,t=>.4*sin(t*tau*2138)*exp(-t/.027))
+      hit(.079,317,.23,.018)
+      break
     case 'loon':
       pipe(0,1.82,.88,u=>493+88*smooth(.04,.24,u)+156*smooth(.244,.32,u)-88*smooth(.69,1,u)+5*sin(49*u)+9*sin(9*u))
       pipe(.19,1.29,.053,u=>498+242*smooth(.04,.36,u)-56*smooth(.76,1,u)+7*sin(48*u))
