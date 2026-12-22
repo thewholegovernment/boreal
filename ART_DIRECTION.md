@@ -126,3 +126,5 @@ At Pine Bank, reserve the indigo of the keeper’s cap for small repeating accen
 Show the difference between a tread, its upper wall and the drop below it in the same frame. Anchor the crest with split stone, broken bedding and occasional exposed steps. Let crowns in the hollow sit below the player's feet. The low ground loses contrast in haze. Steep faces keep less snow, so that this difference survives a blizzard.
 
 Keep Boreal's normal angle and heading on open ground. Ease the view back at a drop and lift it only to clear intervening terrain. Plan the height of foreground crowns against the sightline to the trail before relying on local cutaways. Check [the same slope in autumn and winter](docs/survey) in both directions.
+
+Use the [Granite Woods and Upper Ledge comparisons](docs/survey/relief) to check the boundary between trail and steep rock. Keep the uphill foot cool and shaded, the crown broken by dry turf, and the exposed face clear of shapes that suggest usable footholds. Check the same ground under snow with ordinary camera settings.

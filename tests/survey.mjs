@@ -6,7 +6,9 @@ const folder=process.env.OUT||'/tmp/survey'
 mkdirSync(folder,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',
   args:['--disable-gpu-compositing','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
-const page=await browser.newPage({viewport:{width:+process.env.W||844,height:+process.env.H||390},
+const portrait=Boolean(process.env.RELIEF)
+const page=await browser.newPage({viewport:{width:+process.env.W||(portrait?378:844),height:+process.env.H||(portrait?628:390)},
+  deviceScaleFactor:portrait?2:1,
   isMobile:!process.env.DESKTOP,hasTouch:!process.env.DESKTOP})
 page.setDefaultTimeout(120000)
 const errors=[]
@@ -41,7 +43,8 @@ async function shoot(name){
   console.log(name,JSON.stringify(s))
 }
 try{
-  await page.goto((process.env.URL||'http://localhost:4188/')+'?survey&test')
+  const url=(process.env.URL||'http://localhost:4188/')+'?survey&test'
+  await page.goto(url)
   await ready()
   await shoot('start')
   assert.deepEqual(errors,[])
@@ -95,6 +98,29 @@ try{
   await page.keyboard.press('e')
   assert.equal(await page.evaluate(()=>window.survey.marks.marks.length),0)
   console.log('Controls, elevation, cairn and save isolation passed')
+  if(portrait){
+    // Revisit the bank and exposed rim from the public landmark links.
+    for(const [name,metres,hour,file] of [
+      ['Granite Woods',36,14.92,'bank'],['Upper ledge',30,14.35,'ledge']
+    ]){
+      await page.goto(url+'&station='+encodeURIComponent(name))
+      await ready()
+      await page.evaluate(hour=>window.survey.env.setHour(hour),hour)
+      await shoot(file)
+      const start=await advance(0)
+      assert.equal(Math.round(start.y),metres)
+      await click('#walk')
+      const east=await advance(2)
+      assert(east.x>start.x+2&&east.follow===1)
+      await click('#menu')
+      await advance(0)
+      await click('#west')
+      const west=await advance(4)
+      assert(west.x<start.x-2&&west.follow===-1)
+      await visit(name,'dusk')
+      await shoot(file+'-snow')
+    }
+  }
   if(process.env.STREAM){
     // No barriers at tile boundaries. Step at 30 Hz in small accelerated
     // batches, periodically rendering and steering back over the same pass.
@@ -128,6 +154,11 @@ try{
     }
   }
   if(process.env.CROSS){
+    // A preceding preset may have paused the clock.
+    if(portrait||process.env.STREAM){
+      await page.goto(url)
+      await ready()
+    }
     await visit('Western Spruce')
     await page.keyboard.press('t')
     const result=await page.evaluate(async()=>{

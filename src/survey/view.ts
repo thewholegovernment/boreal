@@ -44,6 +44,7 @@ export function landscape(scene:T.Scene,limit:number){
     const ground=add(earth.material,t.boxes.ground,true)
     ground.setAttribute('position',new T.BufferAttribute(t.pos,3))
     ground.setAttribute('normal',new T.BufferAttribute(t.normal,3))
+    ground.setAttribute('relief',new T.BufferAttribute(t.relief,1,true))
     ground.setAttribute('cover',new T.BufferAttribute(t.cover,4))
     ground.setIndex(indices)
     if(t.field){

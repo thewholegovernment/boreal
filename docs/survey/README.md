@@ -6,6 +6,8 @@ This is a walk through a separate 2 by 2.4 kilometre valley. It tests the scale 
 
 ![The Stair, a narrow ascending path cut through a wall of rock](start.jpg)
 
+[Compare the bank at Granite Woods and the drop at Upper Ledge in portrait orientation.](relief)
+
 ## Try three walks
 
 1. **Read the slope.** From The Stair, tap **Follow trail**. Watch how the trees drop below you and how the walk slows as the trail pitches up. Open **☰ → Traverse → Walk west** to retrace your steps. Keep going downhill to wade through Gravel Ford.
@@ -68,6 +70,7 @@ Run a production preview with `npm run build` and `npm run preview -- --port 418
 ```sh
 node tests/survey-land.mjs
 node tests/survey.mjs
+RELIEF=1 OUT=/tmp/relief node tests/survey.mjs
 CROSS=1 GALLERY=1 OUT=/tmp/survey-gallery node tests/survey.mjs
 DESKTOP=1 W=1240 H=700 STREAM=1 OUT=/tmp/survey-desktop node tests/survey.mjs
 ```

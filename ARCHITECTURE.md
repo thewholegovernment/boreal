@@ -161,3 +161,9 @@ src/sound.ts unlocks Web Audio from user input during survival play. Wind, folia
 - `guide.ts` plots the eastbound trail profile. Walking samples the actual change of height in the direction of travel. Deep water and cliffs block the route, while shallows and ascents slow it. The optional trail follower steers the same controller as manual input.
 
 [Survey checks and gallery](docs/survey) include the whole traverse, stale requests, boundary continuity and marker restoration.
+
+### Relief at the edge of a tile
+
+Each survey tile samples two extra metres on every side. The worker compares each height with opposing samples one and two metres away and scales the result by the slope. The signed byte per vertex is positive on a crest, close to zero on a plane and negative in a hollow. The ground material uses that field to separate sunlit turf from sheltered soil after snow deposition. The walking gradient still comes from the terrain itself.
+
+`ledges.ts` uses the same field to group loose stone. The rock generator can fit a projecting base before it computes normals. Extra collision circles cover exposed parts near walking height. The guide's inspection points are independent of the planting clearances. [Matched portrait views](docs/survey/relief) show the result.

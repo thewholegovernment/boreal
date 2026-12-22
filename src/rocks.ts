@@ -147,7 +147,9 @@ function fracture(ring:Ring, angle:number, offset:number) {
   return halves
 }
 
-export function shape(rock:Rock, batch:Batch) {
+// A formation can fit its local vertices to the slope before computing
+// lighting normals. Free-standing boulders retain their original outline.
+export function shape(rock:Rock, batch:Batch,fit?:(point:THREE.Vector3)=>void) {
   const {x,y,z,rx,rz,h,wet,seed} = rock
   const rng = random(seed ^ Math.imul(seed,7133471))
   const size = Math.max(rx,rz,h*.72)
@@ -224,6 +226,7 @@ export function shape(rock:Rock, batch:Batch) {
     const scale = rise*h/top
     for (const p of points) {
       p.y *= p.y < 0 ? h : scale
+      fit?.(p)
       normals.push(new THREE.Vector3())
     }
     const face = (i:number,j:number,k:number) => {

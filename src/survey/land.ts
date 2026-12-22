@@ -87,9 +87,16 @@ export function district(x:number,z:number,y=height(x,z)){
 export type Point={x:number,z:number}
 export const onPath=(x:number)=>({x,z:path(x)})
 const shore=(z:number,d:number)=>({x:channel(z)+width(z)+d,z})
-export const stops:Record<string,Point>={
+// Keep planting independent of where the guide starts a walk.
+export const clearings:Record<string,Point>={
   'The Stair':onPath(38),'Gravel Ford':onPath(-7),'Upper ledge':onPath(65),
   'Otter Lake':shore(-248,14),'Poplar Hills':onPath(-295),'Western Spruce':onPath(-998),
   'Cinder Wood':onPath(-554),'Windward Heights':onPath(645),'East Hollow':onPath(998),
   'Sedge Flats':shore(710,2),'North Divide':{x:446,z:-1030}
+}
+
+export const stops:Record<string,Point>={
+  ...clearings,
+  'Upper ledge':{x:70.31,z:path(70.31)-.694},
+  'Granite Woods':{x:205.2,z:path(205.2)-.77}
 }

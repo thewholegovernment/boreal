@@ -134,3 +134,5 @@ Pine Bank uses original Joinery beams for striped cloth signs, log walls, plank 
 ## Terrain survey
 
 The [survey](docs/survey) assembles the existing fir, pine, aspen, birch and snag specimens into streamed stands. `src/survey/tile.ts` builds the escarpment fins, broken slate, talus, shingle and brush using the shared rock and plant generators. `paint.ts` combines stone grain and brush marks in world space to reveal the bedding, trail and snow line. The small ochre flag and stone stack in `markers.ts` use Joinery. These additions require no image or model downloads.
+
+The survey's exposed stone, scree and rim grass reuse the existing rock and brush generators. `src/survey/ledges.ts` fits the bases of tall formations and places fragments according to the shape of the slope. [Portrait comparisons](docs/survey/relief) cover both a low bank and a high shelf.

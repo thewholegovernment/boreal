@@ -1,11 +1,12 @@
 import {rng,smooth} from '../land'
 import {Brush,timber} from '../flora'
 import {shape,type Rock} from '../rocks'
+import {buttress,ledges} from './ledges'
 import type {Tree} from '../trees'
-import {bank,channel,fen,height,path,res,scar,seed,side,stops,stride,width} from './land'
+import {bank,channel,clearings,fen,height,path,res,scar,seed,side,stride,width} from './land'
 
 const {abs,cos,sin,min,max,hypot,floor}=Math
-const places=Object.values(stops)
+const places=Object.values(clearings)
 // The fault shows its bedding on both sides of the traverse. Place tall
 // fins from the foot of each wall, with split blocks at the toe.
 const fins:Rock[]=[]
@@ -21,7 +22,9 @@ for(const [start,end,near] of [[22,34,0],[35,49,0],[56,73,0],[81,89,0],[40,57,1]
   }
 }
 const spacing=side/res
-const pitch=stride+2
+// Two metres of surrounding ground supply the same light and shade to
+// adjoining tiles, even when the other tile has yet to be requested.
+const border=4,pitch=stride+2*border
 const vertices=stride**2
 type Solid={x:number,z:number,r:number}
 export type Tile=ReturnType<typeof build>
@@ -119,7 +122,7 @@ function plant(x0:number,z0:number,shade:Float32Array){
   return {trees,rocks,solids}
 }
 
-function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:Tree[]){
+function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:Tree[],normal:Float32Array,relief:Int8Array){
   const b=new Brush(seed(i,j)^82822,undefined,floorAt),rand=()=>b.rand()
   for(let k=0;k<228;k++){
     const x=(i+rand())*side,z=(j+rand())*side,y=floorAt(x,z)
@@ -170,6 +173,17 @@ function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:
     if(abs(z-path(x))<3.8||abs(floorAt(u,v)-tree.y)>.6)continue
     timber(b,[x,tree.y+.24,z],[u,floorAt(u,v)+.12,v],.15,.319)
   }
+  // Isolated tufts break the silhouette of the turf along a drop.
+  for(let v=0;v<res;v++)for(let u=0;u<res;u++){
+    const k=u+v*stride
+    if(relief[k]<93||normal[3*k+1]<.82||rand()>.21)continue
+    const x=i*side+u*spacing,z=j*side+v*spacing
+    if(abs(z-path(x))<1.36||floorAt(x,z)<.68)continue
+    for(let n=0;n<2;n++){
+      const a=x+rand()*.64-.32,c=z+rand()*.37-.18
+      b.tuft([a,floorAt(a,c)-.037,c],.78+.58*rand(),false,n===1?0xb09a4b:0x909437)
+    }
+  }
   return {pos:new Float32Array(b.pos),col:new Uint8Array(b.col),nor:new Int8Array(b.nor),
     wt:new Uint8Array(b.wt),growth:new Int8Array(b.growth),idx:b.wt.length<65536?new Uint16Array(b.idx):new Uint32Array(b.idx)}
 }
@@ -189,18 +203,24 @@ function bounds(pos:Float32Array){
 export function build(i:number,j:number){
   const x0=i*side,z0=j*side
   const heights=new Float32Array(pitch*pitch),pos=new Float32Array(vertices*3)
+  const relief=new Int8Array(vertices)
   const normal=new Float32Array(pos.length),cover=new Float32Array(vertices*4)
   const field=new Float32Array(vertices*4),shade=new Float32Array(vertices)
   const {trees,rocks,solids}=plant(x0,z0,shade)
   let wet=false
   // Border normals use the same central difference on both sides.
-  for(let v=-1;v<=stride;v++)for(let u=-1;u<=stride;u++){
-    heights[(v+1)*pitch+u+1]=height(x0+u*spacing,z0+v*spacing)
+  for(let v=-border;v<stride+border;v++)for(let u=-border;u<stride+border;u++){
+    heights[(v+border)*pitch+u+border]=height(x0+u*spacing,z0+v*spacing)
   }
+  // A plane has zero relief whatever its inclination. Positive curvature
+  // catches skylight at a crest. Negative curvature marks a sheltered foot.
+  const convexity=(m:number,r:number)=>4*heights[m]-heights[m-r]-heights[m+r]-heights[m-pitch*r]-heights[m+pitch*r]
   for(let v=0;v<stride;v++)for(let u=0;u<stride;u++){
-    const k=v*stride+u,m=(v+1)*pitch+u+1,x=x0+u*spacing,z=z0+v*spacing,y=heights[m]
+    const k=v*stride+u,m=(v+border)*pitch+u+border,x=x0+u*spacing,z=z0+v*spacing,y=heights[m]
     const dx=heights[m-1]-heights[m+1],dz=heights[m-pitch]-heights[m+pitch]
     const n=1/hypot(dx,2*spacing,dz)
+    const bend=(.69*convexity(m,2)+.47*convexity(m,4))*n
+    relief[k]=Math.round(127*max(-1,min(1,bend)))
     pos[3*k]=x;pos[3*k+1]=y;pos[3*k+2]=z
     normal[3*k]=dx*n;normal[3*k+1]=2*spacing*n;normal[3*k+2]=dz*n
     const d=bank(x,z)
@@ -214,7 +234,11 @@ export function build(i:number,j:number){
   }
   const batch={positions:[] as number[],normals:[] as number[],colors:[] as number[],weather:[] as number[]}
   const floorAt=(x:number,z:number)=>sample(pos,x,z)
-  for(const r of rocks)shape(r,batch)
+  for(const r of rocks){
+    if(fins.includes(r))solids.push(...buttress(r,batch,floorAt))
+    else shape(r,batch)
+  }
+  ledges(batch,floorAt,pos,normal,relief)
   // Shingle, broken slate treads and deposited scree. Low fragments
   // emphasise the grade; their tops are below the boot's step clearance.
   const gravel=rng(seed(i,j)^319)
@@ -230,13 +254,18 @@ export function build(i:number,j:number){
   for(let n=0;n<18;n++){
     const x=x0+(n+gravel()*.56)*side/18,z=path(x)+(gravel()-.5)*1.12
     if(z<z0||z>=z0+side||abs(floorAt(x+.5,z)-floorAt(x-.5,z))<.267||gravel()<.31)continue
-    const y=floorAt(x,z)
-    shape({x,y:y-.107,z,rx:.26+gravel()*.21,rz:.39+gravel()*.51,h:.164,seed:seed(i,n)},batch)
+    const y=floorAt(x,z),start=batch.weather.length
+    shape({x,y:y-.16,z,rx:.28+gravel()*.19,rz:.4+gravel()*.47,h:.226,seed:seed(i,n)},batch)
+    // Boots scour the high edge clean. Keep the downhill face in shade.
+    for(let k=start;k<batch.weather.length;k+=4){
+      batch.weather[k]-=.32
+      batch.weather[k+3]*=.51+.53*smooth(.43,.88,batch.weather[k+2])
+    }
   }
   for(const t of trees)t.y=floorAt(t.x,t.z)-.117
   const stone={pos:new Float32Array(batch.positions),normal:new Float32Array(batch.normals),
     color:new Float32Array(batch.colors),weather:new Float32Array(batch.weather)}
-  const brush=understory(i,j,floorAt,trees)
+  const brush=understory(i,j,floorAt,trees,normal,relief)
   const boxes={ground:bounds(pos),rock:bounds(stone.pos),plant:bounds(brush.pos)}
-  return {i,j,pos,normal,cover,field:wet?field:undefined,stone,brush,trees,solids,boxes}
+  return {i,j,pos,normal,relief,cover,field:wet?field:undefined,stone,brush,trees,solids,boxes}
 }
