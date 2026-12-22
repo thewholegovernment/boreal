@@ -1,5 +1,11 @@
 # Building the woodland
 
+## Revisiting a place
+
+Use regional history for changes that must survive a trip away. Place a [flood catch](src/changing/banks.ts) on the slack side of a bend, within arm's reach of dry ground. Check both low and flooded water and leave the red closure marks visible. The six slots have permanent save indices. Adding another requires a migration. Keep the dark reed bed in place when the pale kindling is gone.
+
+Keep clear space around timber and both log landings. The eventual moss and young spruce are visual changes only. Harvested chanterelles can fruit once more after a week and sustained warm rain. Their second window is only three days and must fit the original patch's season. See [field notes](docs/changing-wilderness).
+
 ## Wildlife passages
 
 When placing an animal, walk its approach at normal zoom. Leave room for the watcher as well as the animal. Use [swimming courses](src/living/waterCourses.ts) for sheltered coves and pools. Check the outer ellipse including a trailing companion, and keep an exit above open water. For [feeding runs](src/survival/ranges.ts), test adjacent paths in both water states with `node tests/high-ecology.mjs`. Drinking runs end on a shallow bank facing open water. Append stable IDs without changing existing terrain reservations. The current saves allow 64 persistent animals across both regions and 59 are assigned.

@@ -2,6 +2,10 @@
 
 Boreal generates its meshes, textures and effects in the browser. High Water builds the portage on first entry, streams surrounding terrain and assembles Alderwick on approach. The TypeScript modules linked below are the source artwork. Run `npm run dev` to inspect changes. A page reload rebuilds the art without a separate export step.
 
+## The Changing Wilderness
+
+[Storm sprays](src/changing/stormArt.ts) use folded leaves, split branch tips and bark in one local batch. [Flood marks](src/changing/bankArt.ts) use the cabin joinery builder for stranded reeds, gauge debris and pale forked sticks. [Cut sites](src/changing/cutsArt.ts) add chips, moss cushions and young spruce to the harvest instances. [Wet ground](src/changing/ruts.ts) shares rain rings with open water. See the [return journey gallery](docs/changing-wilderness).
+
 ## The Living Wilderness
 
 [Woodland rigs](src/living/woodsArt.ts) cover the red squirrel, pileated woodpecker, fox and crow. [Water rigs](src/living/waterModels.ts) cover the loon, drake, hen, beaver, trout and drifting wood. [Redtail](src/living/hawk.ts) paints the shadow of a soaring hawk and drapes it over a small terrain grid. [Voices](src/living/audioVoices.ts) contains the synthesis score and range of each of 21 sounds. See the [gameplay gallery](docs/living-wilderness).

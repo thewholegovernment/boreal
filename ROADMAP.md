@@ -1,5 +1,9 @@
 # Milestone review
 
+## The Changing Wilderness
+
+[Matched revisits and test report](docs/changing-wilderness) cover storm damage, rain pools, muddy tracks, driftwood, second fruiting and aging cut sites. Next, observe an unassisted crossing after a flood. Check whether the gauge, reeds and dry wood communicate different water levels, and how often a returning player notices a changed clearing. Measure storm travel on a physical phone before increasing density.
+
 ## The Living Wilderness
 
 [Field notes, gallery and checks](docs/living-wilderness) cover deer routines and family groups, woodland and water encounters, spatial audio, seasonal movement and restrained sightlines. Test on a physical phone during a long crossing, including muted play. Review the interval between sightings away from familiar banks before adding more species.

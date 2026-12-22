@@ -16,7 +16,7 @@ Opening a trail sign calls `assessJourney` in `src/survival/journey.ts` once per
 
 The sign starts a cancellable walk using the long-action clock. Every elapsed interval counts, including interrupted trips. A successful last interval moves the existing player root, resets the camera and saves the destination. On the first outbound walk, `src/crossing/build.ts` advances scene construction in batches tied to travel progress. Cancelling leaves partial geometry private until the next attempt. `play.crossing()` finishes any remaining stages synchronously for a direct load, developer jump or arrival. This spreads the work across the walk. Neither construction nor its interruption awards supplies or moves the traveller. Both exteriors reuse the directional light, sky light and shadow map. Only the current exterior submits scenery or runs visual updates. Keep the world geometry separate from the small saved state in `day.reach`.
 
-Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix from `.v1` to `.v9` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, all three caches, camp stocks and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
+Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix from `.v1` to `.v10` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, all three caches, camp stocks and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
 
 ## High Water terrain and storage
 
@@ -160,6 +160,16 @@ The survival world clears a corridor around pineRoute.ts before meshing. pineBan
 ### Outdoor sound
 
 src/sound.ts unlocks Web Audio from user input during survival play. Wind, foliage, rain, water and fire share a three-second stereo noise buffer. Independent filters follow the current region, shelter and fire distance at roughly 10 Hz. Travel distance drives footsteps. Wood impacts and gun reports use animation cues. Sound runs on real time during accelerated activities and never changes simulation state. Test the production preview with URL set to its root and node tests/sound.mjs to meter the browser output and exercise the saved touch setting.
+
+### The Changing Wilderness
+
+Save v11 adds `Day.changes`. On migration leave the new history empty. Keep every existing harvest, including loose logs. Treat undated stumps as fully weathered and require an observed harvest before awarding secondary forage. Validate the new fields against the survival clock and permanent ledger before restoring either. [Tests and field views](docs/changing-wilderness) cover the return journey.
+
+- [History](src/changing/history.ts) samples both regional climates once per whole survival minute, after runoff. It uses the same callback during sleep and travel. Save moisture, wind stress, one dated gale and one soaking date per watershed. A climate seek changes the lighting and seasons independently of elapsed time.
+- [Storm debris](src/changing/stormView.ts) follows the local tree sample in the existing exterior group. A tree seed and storm seed determine placement. Rebuild a bounded opaque batch on sample, cover, age or season changes. Passable ground and slope tests protect cliff edges. No per-twig save data or collision entries.
+- [Shallow pools](src/changing/ruts.ts) use the same metre coordinates across fixed and streamed soil shaders, with one shared 128² byte texture and the river's rain rings. `Environment.pools` is derived. Boot marks reuse the local snow footprint buffer. Only the underlying soil state persists.
+- [River deposits](src/changing/banks.ts) record time above the closure mark, crest, last recession and one collection time per site. Approach and capacity are separate from claiming the sticks at the pickup cue. [Bank art](src/changing/bankArt.ts) retains only the nearest deposit, releasing its meshes on departure.
+- [Harvests](src/survival/resources.ts) stamp the felling stroke. [Cut dates](src/changing/cuts.ts) are capped at 128, with entries over 120 days pruned at the next cut. The render path reads the dates of visible stumps only. First mushroom harvests are eligible until a second picking or the annual reset. Each date requires a corresponding ledger entry.
 
 ### The Living Wilderness
 

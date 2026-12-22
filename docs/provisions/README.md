@@ -38,7 +38,7 @@ Roast meat at the hearth for a filling meal. To bring back lighter, longer-lasti
 
 Start with a steady flame and at least 15 minutes of fuel beyond the working time. Wind and rain can consume the margin. Stopping leaves the ingredients in your satchel and spends the time and fuel already used. Food can spoil during work. A stopped or interrupted batch must be started again.
 
-Gather when the fruit is ripe. Chanterelles begin in June. The earliest berry bushes bear around the end of June. Patches finish at different times in autumn and yield once per year. In winter you can still bait a box trap with dried berries. Fresh berries are used first.
+Gather when the fruit is ripe. Chanterelles begin in June. The earliest berry bushes bear around the end of June. Patches finish at different times in autumn. Berries yield once per year. A chanterelle patch picked at least a week before a soaking rain can give one smaller [second harvest](../changing-wilderness). In winter you can still bait a box trap with dried berries. Fresh berries are used first.
 
 ## What will keep?
 

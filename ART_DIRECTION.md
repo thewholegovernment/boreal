@@ -4,6 +4,10 @@ The cabin should feel small in the woods and generous when you come home. A pair
 
 The fictional northern frontier draws on eighteenth-century North American materials and woodland traditions. Use the cut of a shirt, split timber, hand tools and the snowshoes by the cabin to establish time and place. Leave specific historical events and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream.
 
+## After the weather turns
+
+Compare [the same path on two visits](docs/changing-wilderness). Damp ruts follow the worn tread, catching a little sky. Keep the reed line as dark as the bank. Reserve pale exposed wood for a few loose sticks and the freshly cut side of a stump. Put the new shoot beside the cut so its growth leaves the rings visible. Wind carries small sprays in loose groups with space between them. Keep the camera and occlusion thresholds unchanged.
+
 ## Life at the edge of the frame
 
 Let movement draw the eye briefly. A red squirrel can be lost among the boughs, and a bird can be heard before it is seen. Keep the gap between incidents. Use existing paths and open water to stage encounters. Never add fades or markers for animals.
