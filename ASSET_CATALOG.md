@@ -1,6 +1,6 @@
 # Boreal asset catalog
 
-Boreal generates its meshes, textures and effects in the browser. High Water builds its scenery on first entry. The TypeScript modules linked below are the source artwork. Run `npm run dev` to inspect changes. A page reload rebuilds the art without a separate export step.
+Boreal generates its meshes, textures and effects in the browser. High Water builds the portage on first entry, streams surrounding terrain and assembles Alderwick on approach. The TypeScript modules linked below are the source artwork. Run `npm run dev` to inspect changes. A page reload rebuilds the art without a separate export step.
 
 ## High Water
 
@@ -13,6 +13,14 @@ Boreal generates its meshes, textures and effects in the browser. High Water bui
 - [Wintering post](src/crossing/winterPost.ts) uses a fieldstone stack, broken walls, snow-bearing rafters and a third travel chest. [Old Burn](src/crossing/ashes.ts) has a charred sill and a cold chimney.
 - [Long Lake](src/crossing/net.ts) has a net on forked uprights and a woven creel. [Beaver flats](src/crossing/southern.ts) adds gnawed stumps, a lodge and a lashed timber crossing.
 - [River sketch](src/ui/chart.ts) draws the banks, trail network, compass rose and landmark stamps on the field journal paper. See the [regional gallery](docs/river-country).
+
+### Outer basin and Alderwick
+
+- [Ground and stands](src/high/tile.ts), [ledges](src/high/ledges.ts) and [brush](src/high/brush.ts) share the survey's seasonal materials. [Waterworks](src/high/waterworks.ts) supplies the cascade, broken stone and bridge timbers.
+- [Frontier remains](src/high/relics.ts) include the burned skidway and broken cart, lakeside canoe and drying seine, Stonecroft ruins and a roofed bed at Mirror Ponds.
+- [Joinery](src/high/villageLot.ts) batches barrels, crates, stacks, windows and lamps by parcel. [Houses](src/high/villageHouse.ts) use individual cedar shakes, patched roofs and stone flues. The two public interiors include wool pallets, a stove, a common table, shelves and a counter.
+- [Waterfront and forge](src/high/villageTrade.ts) include two canoes, cargo, the rotating undershot wheel, sawn boards, a handcart and an anvil. [Plots](src/high/villageFields.ts) add split rails, crops, washing, graves and the well. The wheel slows with ice. The workshops, crops and stove are scenery.
+- [Atlas artwork](src/ui/atlasInk.ts) draws regional sheets and a [street plan](src/ui/atlasLanes.ts) from shared geographic data. The [settlement study](docs/high-water/research-settlement.md) records the composition references.
 
 ## Placing assets
 

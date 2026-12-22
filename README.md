@@ -1,6 +1,6 @@
 # Boreal
 
-[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [High Water field guide](docs/river-country) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
+[**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [High Water basin, atlas and gallery](docs/high-water) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
 
 [**A night in East Hollow**](docs/expedition) · Pause near your cabin and choose **Overnight expedition**. Pack provisions, walk the streamed valley and bring hides back over the ridge. Your survival save follows you.
 
@@ -10,7 +10,7 @@ The free survey explores the same 4.8 km² valley. Follow the trail up The Stair
 
 After entering the world, open **Settings → Sound** to cycle through Medium, Full, Off and Soft. Your browser remembers the level across journeys. Menus fall quiet and background tabs suspend audio.
 
-A single-player survival game set in the northern wilderness in 1765. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
+A single-player survival game on a fictional northern frontier in the age of flintlocks. The landscapes, character, equipment, hand-drawn illustrations and animation are original to this repository. Built with TypeScript, Three.js, WebGL 2 and Vite.
 
 ![An evening in the cabin](docs/survival/interior.jpg)
 
@@ -66,11 +66,11 @@ Read the sign before setting out. If the walk looks dangerous, **Stay here** is 
 
 At the fork, decide whether to wade or follow the bank upstream. If water covers the red bands, use the bridge. A lean-to and canoe landing lie on the far side. See [the illustrated route and testing notes](docs/crossing).
 
-Open **Menu → River sketch** or press **M**. Turn the pages for the trail forks, both shores of Long Lake and the old wintering post. The sketch shows the state of the fords. Keep your own bearings by the chimney, the granite spires and the shape of the river.
+High Water now covers a [2 × 2.4 km river basin](docs/high-water). Open **Menu → River sketch** or press **M**. At home, tap **Regional map**. In High Water it opens first. Choose **Portage sketches** for the old [local walks](docs/river-country).
 
-For a first outing, cross to the east bank. Follow the ochre marks over Three Sisters to the post, leave supplies in the chest and take the wooded path through Birch Vale on the way back. For an overnight trip, bring your bedroll or sleep at the lean-to near the timber bridge. See the [field guide and screenshots](docs/river-country).
+For a first long outing, fill the canteen and leave early. From the portage, select **Alderwick → Freight road → Walk 1×** or **Walk 3×**. Take the west road across White Meadow and through Fir Cathedral. At the green, look for the crescent and enter the inn for a bed. For a shorter way home choose **Portage → Shortest** and follow the trail back to the cabin sign. Steer or press **Stop** whenever you like. The clock and survival needs keep pace with assisted walking.
 
-[![Sketch of High Water and its trails](docs/river-country/sketch.jpg)](docs/river-country)
+[![Regional atlas with Alderwick selected](docs/high-water/gallery/atlas.jpg)](docs/high-water)
 
 ## Animation playground
 
@@ -105,7 +105,7 @@ Open **Menu → Developer**, or press the backtick key. Choose **Environment pre
 - Change the weather, intensity, temperature, wind strength, direction of travel, snow, ice, wetness or fog. Manual edits hold conditions. To resume after a preset, enable **Automatic environment** and choose a running day length.
 - Switch on **Performance** for frame rate, main-pass draws, triangles and drawing-buffer size. Quality and scale are in Settings.
 
-Weather affects exposure, fire and both fords at High Water. The bridges stay open across seasons. Ice can form over deep water and will not support a crossing.
+Weather affects exposure, fire and all three fords at High Water. The bridges stay open across seasons. Ice can form over deep water and will not support a crossing.
 
 | Spring thaw | Summer afternoon |
 | --- | --- |

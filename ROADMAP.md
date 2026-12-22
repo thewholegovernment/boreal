@@ -1,5 +1,11 @@
 # Milestone review
 
+## High Water regional expansion
+
+The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront establish a place for future activity. Trading remains at Pine Bank.
+
+Next, observe a first visit and an unassisted return in worsening weather. Compare food, water, shelter choices and wrong turns on the low road and the freight road. Check draw time, memory and first approach to the settlement on physical phones. Track whether the stove, mill or cargo suggest actions that the game cannot offer yet. The relevant regression checks are `tests/high-walk.mjs`, `tests/high-camp.mjs` and `tests/high-inn.mjs`.
+
 ## Survival milestone
 
 The cabin now has a walkable interior, working hearth, food stores and a bed. The woods contain harvestable timber, kindling and food. Weather and the passage of time now affect health, hydration, hunger, warmth, fatigue and stamina. The [survival review](docs/survival) contains the current gallery, balance notes and verification results. The original objective route remains available through Developer. The notes below describe that earlier milestone.
@@ -10,7 +16,7 @@ The cabin now has a walkable interior, working hearth, food stores and a bed. Th
 
 [Fishing and preservation](docs/fishing) gives travellers a renewable food source in both regions. Check whether first-time players can find a rise at the cabin bridge, recognise a bite and bring a smoked catch home before committing to more food sources.
 
-[Wildlife and hunting](docs/hunting) adds deer and snowshoe hares in both regions. Before adding species, test a second hunt after a storm. Check whether players can recover a lost trail and decide when to spend a scarce charge. A period source of replacement supplies remains open.
+[Wildlife and hunting](docs/hunting) adds deer and snowshoe hares in both regions. Before adding species, test a second hunt after a storm. Check whether players can recover a lost trail and decide when to spend a scarce charge. Pine Bank offers a finite supply of replacement charges.
 
 [Trapping and hide work](docs/trapping) gives the traveller a reason to circle back, even without another shot. Test a week of visits to the falls and the ridge. Watch how often a catch spoils before the traveller returns, how easy it is to find a set in winter, and whether the lining is worth preparing before the first snow.
 
@@ -65,10 +71,10 @@ The afternoon median rose about 7% despite lower submission counts. In heavy clo
 3. Check rapid direction changes and foot placement across irregular rock margins. Very tight pivots can slip, and knees may overlap the coat briefly. Terrain, stepping timbers and elliptical colliders approximate some irregular edges. The river uses painted currents and analytic wakes. It has no dynamic reflections or fluid simulation.
 4. Test landscape orientation lock, Safari's fullscreen fallback, safe areas, page resizing, simultaneous touches and PNG handling on real devices. Watch for accidental browser gestures. Preserve browser play without fullscreen.
 5. Observe whether first-time visitors can read nearby obstacles while losing track of the way home. Compare the same approach to the cabin during summer, twilight and a winter storm. Calibrate seasonal rates against a chosen northern North American region before attaching gameplay consequences.
-6. Snow depth, freeze and wetness are normalized estimates. The renderer varies coverage by surface, warmth, exposure and shelter. There is no volume-conserving snowpack, meteorological data feed or load-bearing ice simulation. Navigation uses the same geometry in all seasons. The 365-day calendar repeats its weather pattern and omits leap days. Point lights have limited range and cast no additional shadow maps.
+6. Snow depth, freeze and wetness are normalized estimates. The renderer varies coverage by surface, warmth, exposure and shelter. There is no volume-conserving snowpack, meteorological data feed or load-bearing ice simulation. High Water closes low crossings during floods while the main bridges remain open. The 365-day calendar repeats its weather pattern and omits leap days. Point lights have limited range and cast no additional shadow maps.
 
 ## Streaming terrain prototype
 
-The [separate survey valley](docs/survey) tests a full day's walk and visible changes in elevation before extending High Water. Next, check frame pacing, memory and sustained battery load on physical phones over the entire trail. Test off-trail sightlines on both sides of the ridge.
+The [separate survey valley](docs/survey) established the scale and relief treatment for High Water. It remains available as a free walking trial. Next, check frame pacing, memory and sustained battery load on physical phones over the entire trail. Test off-trail sightlines on both sides of the ridge.
 
-[A night in East Hollow](docs/expedition) connects four rings and their caches to the cabin save. Compare a lightly packed crossing with a loaded homeward walk. Before extending the valley, test the leg between Granite Woods and East Hollow in late autumn. Record how often players turn back, leave loads or push on after sunset. Use that evidence to place an off-trail alternative or add sheltered ground.
+[A night in East Hollow](docs/expedition) remains a separate expedition with four fixed rings and their caches in the cabin save. Compare a lightly packed crossing with a loaded homeward walk. Before extending the valley, test the leg between Granite Woods and East Hollow in late autumn. Record how often players turn back, leave loads or push on after sunset. Use that evidence to place an off-trail alternative or add sheltered ground.

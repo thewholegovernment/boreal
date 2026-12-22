@@ -10,9 +10,17 @@ Keep the ochre sign at (23, −2.1) clear of the original lookout path. The conn
 
 Edit `src/crossing/roads.ts` for paths and `land.ts` for water level, bank profile and walking surface. The first eight harvest serials here are 1000–1007. Never recycle serials or assign them by array order. Use `scene.ts` for stands and collision, `props.ts` for fixtures. Test each bank on foot and keep an escape route open if the water rises with the player in midstream. Run the [crossing checks](docs/crossing) before changing the bend, rails or cache clearances.
 
-The [river country](docs/river-country) extends to ±104 m around the bend. Long Lake widens upstream of the bridge. Its upper sill at Z = −94 closes at the same stage as the original ford. The southern log crossing at Z = 79 remains open. Test both approaches to the post, including a wet return from Three Sisters through Birch Vale. Reserve level pitches away from the main tread. Keep the trail clear under the near edge of the canopy with `stands.ts`. Remote harvests live in `outlands.ts`.
+The [earlier river country](docs/river-country) occupied ±104 m around the bend. It remains the heart of a 2,000 × 2,400 m region, including water and cliffs. Long Lake widens upstream of the bridge. Its upper sill at Z = −94 closes at the same stage as the original ford. The southern log crossing at Z = 79 remains open. Test both approaches to the post, including a wet return from Three Sisters through Birch Vale. Reserve level pitches away from the main tread. Keep the trail clear under the near edge of the canopy with `stands.ts`. The original outlying harvests live in `outlands.ts`.
 
 Keep the overview and detail pages in `src/ui/chart.ts` legible at 667 × 375. Geometry follows the terrain and route data. Labels, stamps and notes are placed by hand. Run `node tests/river-walk.mjs` for the ten trail sections, flood retreat, and resource access, then `node tests/river-post.mjs` for the camp and chest.
+
+### Beyond the portage
+
+Use [the basin plan](docs/high-water/plan.md) for the design intent and `src/high/land.ts` for the current banks, islands, slopes, fords and decks. Follow Long Lake north to the gorge and Slate Falls. Mirror Ponds and the burned skidway lie to the west. The eastern route climbs from the post to Three Sisters. South of the portage the freight road passes White Meadow and Fir Cathedral. The low cut across Beaver Flats floods at a stage of 0.62. Keep the bridge alternative and a retreat to the nearer bank open.
+
+Edit `src/high/roads.ts` for assisted trails. Share exact junction coordinates and check the atlas in both directions. The regional overview, north and south sheets and Alderwick street plan sit alongside the original portage sketches. Reserve casting space, animal runs and pitches through `src/high/places.ts`. Preserve the serial assigned to each harvest candidate even when a neighbour fails its habitat check.
+
+Alderwick occupies the west bank around (350, 980). Edit `src/high/villageRoads.ts` for building footprints and side lanes. The landing reaches east from (380, 990). Keep both public doorways open from the south and check the inn bed at (350.6, 968.3). The 15 buildings include nine homes counting the detached farm. Three people per home would put the village at 27 future residents. Pine Bank remains the inhabited trading location. Alderwick has no inhabitants or commerce.
 
 ## Beyond the paths
 
@@ -52,7 +60,7 @@ The landmark names, trail index 0, bundle list, goal coordinates, camera framing
 
 ## Working forest
 
-Reserve some broad, gently sloped ground off the travelled line in each region. `src/sightlines.ts` limits the height of young trees along the near edge of selected clearings at generation time. Check a proposed camp before entering it, then inspect the sleeper and the fire from normal play. Keep sightlines legible without widening a shader mask. High Water timber uses serials 1100–1103.
+Reserve some broad, gently sloped ground off the travelled line in each region. `src/sightlines.ts` limits the height of young trees along the near edge of selected clearings at generation time. Check a proposed camp before entering it, then inspect the sleeper and the fire from normal play. Keep sightlines legible without widening a shader mask. The original High Water timber uses serials 1100–1103. Outer candidates use separate ranges beginning at 100000 and 200000.
 
 The original 304 resource placements and their permanent serials live in `src/survival/homeHarvests.ts`. Their rendering and harvest stages live in `src/survival/resources.ts`. Additions need stable site IDs across saves. Standing dead spruces have split bare tips and stripped bark. Leave a working radius of 1.4 m and clearance for the trunk to fall. Preserve a walkable approach to the block, east eaves, porch and river banks. The entrance links two local coordinate spaces. Furniture, interior standing positions and collision footprints belong together in `interior.ts`.
 
@@ -78,7 +86,7 @@ Each [opening](src/survival/windfallSites.ts) needs a unique permanent ID, dry g
 
 ### Pine Bank
 
-One resident keeps a storehouse on the western fringe of the home woods. Blue cloth ties the footpath to the trade goods at the counter. The eastern river country stays uninhabited. Its abandoned wintering post and finite cache are separate from Pine Bank.
+One resident keeps a storehouse on the western fringe of the home woods. Blue cloth ties the footpath to the trade goods at the counter. The abandoned wintering post and its finite cache in High Water are separate from Pine Bank and the new village downstream.
 
 ### Experimental watershed
 
@@ -86,4 +94,4 @@ The [terrain survey](docs/survey) is independent of the cabin and High Water. It
 
 For a longer expedition, put a reason to stop or leave the trail beyond the first ridge. Returning by the same route should let a traveller recognise the terrain from the opposite side. Keep the tread readable without lining it with flags. The survey's cairns belong to the player.
 
-The survival route starts at the Western Spruce post. Four surveyed sites sit behind the trail at Cinder Wood, Gravel Ford, Granite Woods and East Hollow. Keep their order and coordinates stable across saves. The windward crossing has no ring on the crest. Its last sheltered departure point matters. The eastern camp holds a finite abandoned outfit that gives a traveller a reason to reconsider their pack weight before returning.
+The separate East Hollow survival trial starts at the Western Spruce post. Four surveyed sites sit behind the trail at Cinder Wood, Gravel Ford, Granite Woods and East Hollow. Keep their order and coordinates stable across saves. The windward crossing has no ring on the crest. Its last sheltered departure point matters. The eastern camp holds a finite abandoned outfit that gives a traveller a reason to reconsider their pack weight before returning.

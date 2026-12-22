@@ -2,13 +2,19 @@
 
 The cabin should feel small in the woods and generous when you come home. A pair of amber windows, smoke above the shingles and the gap between two trees can make that return legible from a distance. Give each place a few such identifying features. Leave room for the player to notice them.
 
-The setting is northern North America in the eighteenth century. Use the cut of a shirt, split timber, hand tools and the snowshoes by the cabin to establish time and place. Leave specific historical events and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream.
+The fictional northern frontier draws on eighteenth-century North American materials and woodland traditions. Use the cut of a shirt, split timber, hand tools and the snowshoes by the cabin to establish time and place. Leave specific historical events and story open. Build all visual assets in code, including the brush marks on the foliage, grain on the shingles and patterns on the stream.
 
 ## Reading the crossing
 
 Use the low red stripe on each water gauge as a working mark. The pale scores above it stay visible even in a flood. Exposed gravel, white seams around the stones and the muted trail should guide a crossing without a permanent marker. Reserve ochre for the longer trail between regions and keep the old red cairns on the lookout climb. Frame the lean-to with the warm pool around the fire and the much dimmer lantern at the eave. The bedroll stays readable through the roof cutaway. Check [both river states and the winter shelter](docs/crossing) at gameplay zoom.
 
 Use the three staggered granite spires to identify the ridge, pale bark and low grass for the vale, and isolated fireweed against charcoal ground at the Old Burn. Give the ruined post and the burnt sill different silhouettes. Only the post still offers a roof. Trees stand tallest behind the path. Keep low crowns between the camera and a bend, a pitch, a feeding animal or a fishing float. Walk the line before adding any cutaway. Compare the [river views](docs/river-country) across seasons.
+
+## Reading a long journey
+
+The [High Water studies](docs/high-water/research.md) favour a sequence of nearby clues. Let the shore vanish behind a spur and reappear from higher ground. On the Granite stair, show the upper tread, exposed face and lower traverse together. Test the climb in both directions, particularly where the camera faces uphill. Leave quiet stretches between discoveries. A change in the sound of water can announce Slate Falls before the first glimpse of spray.
+
+At Alderwick, split rails and worked soil precede the farm. Keep the lane centre quiet and put stacked boards, barrels and carts along its edges. A crescent over a red porch identifies the inn. A strapped bale on green identifies the store. Check that both doors read in portrait and that a traveller can see the route back to the green after the cutaway closes. Preserve the distinction between the working waterfront and the weathered ruins at Wintering Post.
 
 ## Composing a playable view
 

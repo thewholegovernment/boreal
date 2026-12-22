@@ -2,7 +2,7 @@
 
 ## Entry and frame
 
-Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and home region. All artwork is local. Versioned local saves are scoped to this browser and origin. No service or account is required. The animation playground loads a separate local script and stylesheet on demand.
+Vite builds one static application with relative asset paths for project Pages. The entry in `index.html` supplies accessible controls, inline icons and a loading view. `src/main.ts` creates the WebGL 2 renderer, camera and home region. All artwork is local. Versioned local saves are scoped to this browser and origin. No service or account is required. The animation playground loads a separate local script and stylesheet on demand. Use `?legacy` for the original cabin objectives.
 
 The frame advances simulation and renders the new state. Time is measured in seconds and capped at 0.1 per frame to prevent large jumps on tab changes. Travel subdivides into steps of at most 1/60 s. The player slows if sustained frame times exceed the cap. Position and velocity are separate from the animation rig. The rig receives actual distance travelled after collision resolution. `src/player.ts` builds tailored cross sections, hierarchical joints, a gait clock and a two-link solve per leg. The root is anchored to the walking surface.
 
@@ -16,7 +16,7 @@ Opening a trail sign calls `assessJourney` in `src/survival/journey.ts` once per
 
 The sign starts a cancellable walk using the long-action clock. Every elapsed interval counts, including interrupted trips. A successful last interval moves the existing player root, resets the camera and saves the destination. On the first outbound walk, `src/crossing/build.ts` advances scene construction in batches tied to travel progress. Cancelling leaves partial geometry private until the next attempt. `play.crossing()` finishes any remaining stages synchronously for a direct load, developer jump or arrival. This spreads the work across the walk. Neither construction nor its interruption awards supplies or moves the traveller. Both exteriors reuse the directional light, sky light and shadow map. Only the current exterior submits scenery or runs visual updates. Keep the world geometry separate from the small saved state in `day.reach`.
 
-Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix from `.v1` to `.v8` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, all three caches, camp stocks and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
+Version 3 adds camps, dropped loads and a single bedroll and canvas. On the first Continue from an older version, validate the migrated data, then keep the original text under the corresponding suffix from `.v1` to `.v9` before writing the new save. Version 1 also needs the region, river level, shelter fire and two trail inventories introduced in version 2. The cabin chest, all three caches, camp stocks and the traveller share a single ownership check on gear. Each transfer passes its actual container to `Stores.transfer`. Never copy a stored item to seed a new region. Tests use a separate key ending in `.test`.
 
 ## High Water terrain and storage
 
@@ -25,6 +25,16 @@ The original bend keeps its placement seeds. `crossing/roads.ts` supplies both t
 `Day.upstream` drives the catchment. `trailAir` copies it into a reusable local sample before applying ridge cooling and the wind multiplier. The traveller and nearby scenery see that sample. An unattended fire uses the wind at its own campsite. Travelling to a different hillside cannot change runoff or how fast the rest of the forest receives fresh timber.
 
 Save v9 gives the wintering post its own inventory. The food age array keeps camp entries in order, followed by the post and finally the larder. Migration inserts the new entry once. Preserve that order in `Day.storage`, validation and restoration. The [regional tests](docs/river-country) include an occupied v8 campsite, a v9 round trip and an emptied post.
+
+### Streamed High Water
+
+The expanded basin stays in the saved `crossing` region. The portage retains its original coordinates. The central ten by ten tiles belong to `src/crossing`. The old slopes grade into the outer surface between 95 and 118 m from the centre, measured on the larger of the two horizontal axes. At 120 m the terrain, water and movement queries pass to `src/high`. Keep this edge aligned to the 24 m grid.
+
+`high/basin.ts` reuses the survey's worker queue, 36-tile limit and renderer. The stream skips the central squares. A separate seven by seven neighbourhood supplies interactive trees, branches and forage. `high/places.ts` assigns stable serials to two candidates per cell before ground and habitat checks. Rebuilding the neighbourhood reads the harvest ledger. Active work keeps its targets until the action ends. Save v10 retains the existing region, camps, drops and clocks. A cold load checks outer terrain before tiles arrive and falls back to the portage for invalid footing.
+
+`high/village.ts` builds Alderwick in parcels on approach. A jump into town completes outstanding parcels before collision checks. The street plan feeds terrain painting and the atlas. House walls, props and fences have their own 8 m collision index. The inn and store use the outdoor scene and shelter checks. Their roofs and near walls lift at the entrances. The bed and benches use ordinary rest actions.
+
+`ui/atlas.ts` previews the path found by `high/roads.ts`. Matching vertices form junctions. Estimates sample the climb and current walking speed. Rising water adds drag on the flats, especially off the tread. `high/walk.ts` steers ordinary movement at 1× or 3×, with manual steering, a new danger or a blocked path ending assistance. Travel keeps spending time and supplies. The separate sign journey between home and the portage retains its own risk check.
 
 ## Portable camps
 
@@ -151,7 +161,11 @@ The survival world clears a corridor around pineRoute.ts before meshing. pineBan
 
 src/sound.ts unlocks Web Audio from user input during survival play. Wind, foliage, rain, water and fire share a three-second stereo noise buffer. Independent filters follow the current region, shelter and fire distance at roughly 10 Hz. Travel distance drives footsteps. Wood impacts and gun reports use animation cues. Sound runs on real time during accelerated activities and never changes simulation state. Test the production preview with URL set to its root and node tests/sound.mjs to meter the browser output and exercise the saved touch setting.
 
-## Streaming terrain survey
+## Separate terrain trials
+
+The free survey and East Hollow expedition retain their own watershed. The main High Water basin uses the shared streaming machinery with its own geography and ordinary camp siting.
+
+### Streaming terrain survey
 
 `?survey` loads `src/survey/app.ts` instead of booting the survival or legacy world. The app uses the same player, sound, lighting, controls, environment and weather. It advances the environmental clock only. The survey never opens the journey journal. `markers.ts` persists the coordinates of up to 32 cairns under `boreal.survey.marks.1`. This tests a change that has to survive unloading a place. Position, time and base geometry are transient.
 
