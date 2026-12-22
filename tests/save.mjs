@@ -6,6 +6,7 @@ import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
 const {outputFiles}=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+    export {prepare} from './src/survival/expedition'
     export {Day} from './src/survival/day'
     export {newWoodland} from './src/survival/woodland'
     export {windfallSites} from './src/survival/windfallSites'
@@ -16,7 +17,7 @@ const {outputFiles}=await build({
   platform:'node',format:'esm',bundle:true,write:false
 })
 globalThis.location={search:'?test&survival'}
-const {Day,newWoodland,windfallSites,emptyStock,foodDates,foodLife,isFish,journal,route,alarm,advanceAnimal,ranges}=
+const {Day,prepare,newWoodland,windfallSites,emptyStock,foodDates,foodLife,isFish,journal,route,alarm,advanceAnimal,ranges}=
   await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
 const records=new Map()
 const key='boreal.survival.test'
@@ -179,12 +180,12 @@ function expectedV7(page){
     [k,isFish(k)?page.freshness[i]?.[k]??[]:Array(stock[k]).fill(now+life)])))
   return {...page,version:7,freshness}
 }
-function expectedV9(page){
+function expectedV10(page){
   const prior=page.version<7?expectedV7(page):page
   const woodland=prior.version===8?prior.woodland:newWoodland(prior.stores.records,prior.body.minutes,prior)
   const winterPost={...emptyStock(),shot:5,bread:1,tinder:1}
   const freshness=[...prior.freshness.slice(0,-1),foodDates(winterPost),prior.freshness.at(-1)]
-  return {...prior,version:9,woodland,freshness,reach:{...prior.reach,winterPost}}
+  return {...prior,version:10,expedition:new Day().expedition,woodland,freshness,reach:{...prior.reach,winterPost}}
 }
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
@@ -197,7 +198,7 @@ cabin.position.region='home'
 cabin.reach=new Day().reach
 addKitToExpected(cabin.stores)
 const firstQueues=addRodToExpected(cabin.stores,[cabin.reach.fork,cabin.reach.landing])
-assert.deepEqual(updated,expectedV9({...cabin,camps:[],drops:[],fishing:{},freshness:firstQueues}))
+assert.deepEqual(updated,expectedV10({...cabin,camps:[],drops:[],fishing:{},freshness:firstQueues}))
 assert.deepEqual(updated.woodland.brush,{4:Math.floor(cabin.body.minutes)})
 migrated.d.region='crossing'
 migrated.d.inside=false
@@ -228,7 +229,7 @@ const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
 const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -319,7 +320,7 @@ assert(upgraded.j.resume(),upgraded.j.error)
 assert.equal(records.get(key+'.v3'),campSave)
 const old=JSON.parse(campSave)
 const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9({...old,fishing:{},freshness}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10({...old,fishing:{},freshness}))
 const river=upgraded.d,p=river.stores
 // Use mild temperatures to keep the original minute-for-minute trout test.
 river.env.setWeather('clear')
@@ -408,7 +409,7 @@ assert.equal(woods.j.description,'Day 1 · 10:09 · High Water')
 assert.equal(records.get(key),fishingSave)
 assert(woods.j.resume(),woods.j.error)
 assert.equal(records.get(key+'.v4'),fishingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9(JSON.parse(fishingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10(JSON.parse(fishingSave)))
 const kit=woods.d.stores
 assert.equal(kit.remaining(kit.pack,'trout',woods.d.body.minutes),696)
 assert.equal(kit.remaining(woods.d.camps[0].stock,'trout',woods.d.body.minutes),696)
@@ -501,7 +502,7 @@ records.set(key,huntingSave)
 const trapper=boot()
 assert(trapper.j.resume(),trapper.j.error)
 assert.equal(records.get(key+'.v5'),huntingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9(JSON.parse(huntingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10(JSON.parse(huntingSave)))
 const supplies=trapper.d.stores
 assert.equal(supplies.takeTrapKit(),'Took 2 snares and a box trap')
 supplies.transfer('snare',1,true,trapper.d.camps[0].stock,true)
@@ -626,7 +627,7 @@ records.set(key,trappingSave)
 const provisioner=boot()
 assert(provisioner.j.resume(),provisioner.j.error)
 assert.equal(records.get(key+'.v6'),trappingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9(JSON.parse(trappingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10(JSON.parse(trappingSave)))
 const cellar=provisioner.d.stores
 assert.deepEqual(foodDates(cellar.pack).trout,[825,849])
 assert.deepEqual(foodDates(cellar.pack).hare,[1569,1569])
@@ -686,7 +687,7 @@ assert.match(woodcutter.j.description,/Woodland/)
 assert.equal(records.get(key),oldStores)
 assert(woodcutter.j.resume(),woodcutter.j.error)
 assert.equal(records.get(key+'.v7'),oldStores)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9(earlier))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10(earlier))
 const {woodland}=woodcutter.d,stamp=Math.floor(earlier.body.minutes)
 assert.deepEqual(woodland.brush,{4:stamp,79:stamp,101:stamp,1000:stamp})
 const sites=Object.keys(woodland.falls)
@@ -750,7 +751,7 @@ assert.match(expedition.j.description,/High Water/)
 assert.equal(records.get(key),v8)
 assert(expedition.j.resume(),expedition.j.error)
 assert.equal(records.get(key+'.v8'),v8)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV9(JSON.parse(v8)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedV10(JSON.parse(v8)))
 const {reach:upper,stores:gear,camps,drops}=expedition.d
 assert.deepEqual(foodDates(camps[0].stock).berries,[8785])
 assert.deepEqual(foodDates(upper.landing).berries,[8785])
@@ -793,6 +794,58 @@ rejectsEdits(extended,[
   p=>p.drops[0].x=-105,
   p=>p.camps[0].z=105
 ])
+// Upgrade a journey with a real High Water camp, partially depleted
+// wintering post and perishable queues. Never seed East Hollow twice.
+const previousNine=JSON.parse(extended)
+previousNine.version=9
+delete previousNine.expedition
+records.set(key,JSON.stringify(previousNine))
+const trek=boot()
+assert(trek.j.resume(),trek.j.error)
+assert.equal(records.get(key+'.v9'),JSON.stringify(previousNine))
+assert.deepEqual(JSON.parse(records.get(key)),JSON.parse(extended))
+trek.scene.relocate(true,{x:.3,z:1.1},1.2,'home')
+prepare(trek.d)
+const trekRoute=trek.d.expedition
+assert.equal(trekRoute.camps.length,4)
+assert.equal(trekRoute.camps[3].stock.hide,3)
+assert(trek.j.save(),trek.j.error)
+const trail=new Day(),book=journal(trail)
+assert(book.resume(),book.error)
+assert(!trail.inside)
+const path=trail.expedition,cache=path.camps[0],east=path.camps[3]
+path.x=cache.x;path.z=cache.z
+trail.stores.transfer('hide',1,false,east.stock,true)
+assert.equal(east.stock.hide,2)
+assert(trail.stores.addFood('berries',1,trail.body.minutes))
+trail.stores.transfer('berries',1,true,cache.stock,true)
+assert.equal(cache.stock.berries,1)
+cache.fire={fuel:70,embers:1,intensity:.5}
+path.out=false
+assert(book.save(),book.error)
+const returned=records.get(key),unpacked=boot()
+assert(unpacked.j.resume(),unpacked.j.error)
+assert(unpacked.d.inside)
+assert.deepEqual(unpacked.root,trek.root)
+assert.equal(unpacked.d.expedition.camps[3].stock.hide,2)
+assert.deepEqual(foodDates(unpacked.d.expedition.camps[0].stock),foodDates(cache.stock))
+unpacked.d.advance(1,'idle',2)
+assert(unpacked.d.expedition.camps[0].fire.fuel<70)
+prepare(unpacked.d)
+assert.equal(unpacked.d.expedition.camps[3].stock.hide,2)
+rejectsEdits(returned,[
+  p=>p.expedition.camps.pop(),
+  p=>p.expedition.camps[1].x++,
+  p=>p.expedition.camps[0].stock.gun++,
+  p=>p.expedition.camps[0].stock.berries++,
+  p=>p.expedition.camps[1].bed=true,
+  p=>p.expedition.camps[2].cover=true,
+  p=>p.expedition.camps[1].fire.intensity=2,
+  p=>p.expedition.x=1001,
+  p=>p.expedition.brush=16,
+  p=>p.expedition.heading=0,
+  p=>p.expedition.started=-1
+])
 records.set(key,original)
 const full=boot()
 const write=localStorage.setItem
@@ -811,4 +864,4 @@ const denied=boot()
 assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
-console.log('v1–8 migrations, gear, camps, wintering post, fishing, trapping, larder, woodland, fractional spoilage, backups and invalid storage passed')
+console.log('v1–9 migrations, expedition caches, gear, camps, wintering post, fishing, trapping, larder, woodland, fractional spoilage, backups and invalid storage passed')

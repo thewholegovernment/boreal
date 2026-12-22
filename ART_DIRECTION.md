@@ -128,3 +128,7 @@ Show the difference between a tread, its upper wall and the drop below it in the
 Keep Boreal's normal angle and heading on open ground. Ease the view back at a drop and lift it only to clear intervening terrain. Plan the height of foreground crowns against the sightline to the trail before relying on local cutaways. Check [the same slope in autumn and winter](docs/survey) in both directions.
 
 Use the [Granite Woods and Upper Ledge comparisons](docs/survey/relief) to check the boundary between trail and steep rock. Keep the uphill foot cool and shaded, the crown broken by dry turf, and the exposed face clear of shapes that suggest usable footholds. Check the same ground under snow with ordinary camera settings.
+
+### Expedition
+
+Use a single ochre streamer and a low stone ring for each stop. Keep the walking line open. The camp must read both as a cold, empty clearing and as a place occupied by a lit hearth, bedroll and fly. Keep brush out of the bedding. The trail notes use the existing paper fibres, satchel studies and ink silhouettes with a measured, hatched elevation profile. See [East Hollow at dusk and dawn](docs/expedition).

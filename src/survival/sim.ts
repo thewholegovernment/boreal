@@ -7,6 +7,7 @@ export type Work='idle'|'walk'|'run'|'heavy'|'labor'|'warm'|'rest'|'sleep'
 export interface Context {
   onMinute?:(now:number)=>void
   camps?:readonly Camp[]
+  rings?:readonly Camp[]
   nearCamp?:Camp
   inBedroll?:boolean
   windbreak?:number
@@ -159,13 +160,13 @@ export class Survival {
       env.advance((seconds||(fast?1:0))/n)
       if(c.local&&c.basin){
         upland(env,c.local)
-        if(c.trail)trailAir(c.local,c.trail,c.aspect??0)
         if(m){
           runoff(c.basin,c.local,m)
           // The projecting roof shields the lee of the fireplace.
           burn(c.basin.fire,m,.16*c.local.wind+.22*c.local.rain+.11*c.local.snowfall)
         }
       }
+      if(c.trail)trailAir(c.away&&c.local?c.local:env,c.trail,c.aspect??0)
       const previous=Math.floor(this.minutes)
       this.minutes+=m
       // Fractional frame steps can land just short of a whole minute.
@@ -184,6 +185,9 @@ export class Survival {
           const air=site.region==='crossing'&&c.local?c.local:env
           burn(site.fire,m,openFire(air,site.region==='crossing'?exposure(site.x,site.z):0))
         }
+        if(c.rings?.length)for(const site of c.rings){
+          if(site.fire.fuel||site.fire.embers)burn(site.fire,m,openFire(env))
+        }
         this.exposure(env,c,m)
       }
       this.energy(c,seconds/n,fast,m)
@@ -195,7 +199,7 @@ export class Survival {
   }
 
   private exposure(home:Environment,c:Context,m:number){
-    const env=c.away&&c.local?c.trail??c.local:home
+    const env=c.trail??(c.away&&c.local?c.local:home)
     const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
     const work=effort[c.work]*(1+.42*clamp(c.load))
     const fire=this.activeFire(c)

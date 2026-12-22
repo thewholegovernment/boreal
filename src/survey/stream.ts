@@ -70,7 +70,9 @@ export class Stream {
     const t=this.active.get(key(tile(x),tile(z)))
     return t?sample(t.data.pos,x,z):height(x,z)
   }
+  blocked?:(x:number,z:number)=>boolean
   open(x:number,z:number){
+    if(this.blocked?.(x,z))return false
     if(Math.abs(x)>east||Math.abs(z)>south||this.floor(x,z)<-.41)return false
     const dx=this.floor(x+.27,z)-this.floor(x-.27,z)
     const dz=this.floor(x,z+.27)-this.floor(x,z-.27)

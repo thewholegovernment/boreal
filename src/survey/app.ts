@@ -1,6 +1,11 @@
 import * as T from 'three'
 import {$,controls,field,message,mobile} from '../input'
 import {enableSound,listen,quiet} from '../sound'
+import {journal} from '../survival/save'
+import {gameURL} from '../survival/expedition'
+import {trail} from './trail'
+import {fieldwork} from './work'
+import {outfit} from './outfit'
 import {Day} from '../survival/day'
 import {environmentUI} from '../environmentUI'
 import {createPlayer} from '../player'
@@ -19,40 +24,51 @@ const yaw=24*Math.PI/180,forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw)
 const {clamp,damp}=T.MathUtils
 const {abs,max,min,hypot}=Math
 
-export function survey(test:boolean){
-  document.title='Boreal · Terrain survey'
+export function survey(test:boolean,expedition=false){
+  const day=new Day(),env=day.env
+  const saves=expedition?journal(day):undefined
+  if(saves&&!saves.resume()){
+    location.replace(gameURL('title'));return
+  }
+  document.title=expedition?'Boreal · East Hollow':'Boreal · Terrain survey'
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
   const canvas=renderer.domElement,main=document.querySelector('main')!
   document.body.append(canvas)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const camera=new T.OrthographicCamera(),scene=new T.Scene()
-  const player=createPlayer(scene,false),p=player.root.position
+  const player=createPlayer(scene,expedition),p=player.root.position
   const light=lighting(scene,player.root),sky=air(scene)
   const land=landscape(scene,limit),source=tileSource(),stream=new Stream(source.load,land.attach)
-  const marks=cairns(scene,stream)
+  const marks=saves?undefined:cairns(scene,stream)
+  const work=saves?fieldwork(day,saves,player,stream):undefined
+  const sites=saves?outfit(scene,day,stream.floor,player.body):undefined
   const floor=stream.floor
   const rain=weather(scene,{floor,bank,onBridge:()=>false})
   const station=new URLSearchParams(location.search).get('station')??''
-  const start=Object.hasOwn(stops,station)?stops[station]:stops['The Stair']
-  const day=new Day(),env=day.env
+  const start=saves?day.expedition:Object.hasOwn(stops,station)?stops[station]:stops['The Stair']
   // A full traverse from either end starts with a day's light ahead.
-  env.seek(258);env.setHour(abs(start.x)>=east-2?8.25:14.1)
-  const refresh=environmentUI(env)
+  if(!saves){env.seek(258);env.setHour(abs(start.x)>=east-2?8.25:14.1)}
+  else player.root.rotation.y=day.expedition.yaw
+  const refresh=saves?undefined:environmentUI(env)
   enableSound()
   const center=new T.Vector3(),target=new T.Vector3()
   const velocity=new T.Vector2(),origin=new T.Vector2()
   let goal=1,zoom=1,pitch=40,vista=0,elapsed=0,grade=0,follow=0,stalls=0
-  let waiting=true,distance=0,quality:Quality,booting=true,edge=false
+  let waiting=true,distance=0,quality:Quality,booting=true,edge=false,pausedFrame=false
   const menu=$('panel'),load=$('load'),caption=load.querySelector('p')!
   const input=controls(canvas,()=>guidebook.action(),f=>{goal=clamp(goal*f,.76,2.35)},reset)
   function reset(){goal=zoom=1;input.show()}
-  const guidebook=guide(p,marks,jump,direction=>{
+  function steer(direction:number){
     if(direction&&abs(p.z-path(p.x))>1.1){message('Step onto the trail to follow it');return}
     if(direction*velocity.x<0)velocity.set(0,0)
     follow=direction
-  },()=>input.show())
+    if(!follow&&expedition)velocity.set(0,0)
+  }
+  const trip=work&&saves?trail(p,day,saves,work,steer,()=>input.show()):undefined
+  const guidebook=trip??guide(p,marks!,jump,steer,()=>input.show())
   function resize(){
+    pausedFrame=false
     renderer.setPixelRatio(min(devicePixelRatio*Number(field('scale').value),{high:2,balanced:1.35,low:1}[quality]))
     renderer.setSize(innerWidth,innerHeight)
   }
@@ -89,7 +105,7 @@ export function survey(test:boolean){
   function ready(){
     if(stream.error){caption.textContent='Terrain unavailable. Reload to try again.';return false}
     if(waiting&&!stream.full){
-      caption.textContent='Surveying the valley  ·  '+stream.count+' / '+limit
+      caption.textContent=(expedition?'Opening the trail  ·  ':'Surveying the valley  ·  ')+stream.count+' / '+limit
       return false
     }
     if(waiting){
@@ -117,6 +133,16 @@ export function survey(test:boolean){
       v.set(follow*.8,path(ahead)-p.z).setLength(2.25)
     }
     const oldX=p.x,oldZ=p.z,oldY=p.y
+    let running=false
+    if(work){
+      if(!day.body.canRun||p.y<0)v.clampLength(0,2.25)
+      running=v.length()>2.5
+      v.multiplyScalar(day.body.speedFactor*day.stores.slow)
+      if(work.active){
+        velocity.set(0,0);v.set(0,0);running=false
+        work.steer(dt)
+      }
+    }
     velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
     const speed=velocity.length()
     if(speed>.001){
@@ -126,7 +152,7 @@ export function survey(test:boolean){
       stream.move(p,velocity.x*dt*scale,velocity.y*dt*scale)
       if(follow&&(p.x*follow>=east-.2||abs(p.x-oldX)<dt*.03))follow=0
       const atEdge=abs(p.x)>east-.2||abs(p.z)>south-.2
-      if(atEdge&&!edge)message('Edge of the survey')
+      if(atEdge&&!edge)message(expedition?'Edge of the valley':'Edge of the survey')
       edge=atEdge
     }
     stream.focus(p.x,p.z)
@@ -134,7 +160,10 @@ export function survey(test:boolean){
     const dx=p.x-oldX,dz=p.z-oldZ,dy=p.y-oldY,dist=hypot(dx,dz)
     grade=damp(grade,dist>.0001?dy/dist:0,6,dt)
     distance+=hypot(dist,dy)
-    player.update(dt,dx/(dt||1),dz/(dt||1),floor)
+    if(work){
+      day.expedition.walked+=hypot(dist,dy)
+      work.tick(dt,dx/(dt||1),dz/(dt||1),running)
+    }else player.update(dt,dx/(dt||1),dz/(dt||1),floor)
     day.wading=max(0,-p.y)
     listen(day,p.x,p.z,dist,bank(p.x,p.z))
   }
@@ -157,10 +186,21 @@ export function survey(test:boolean){
   }
   function step(dt:number){
     if(!stream.ready(p.x,p.z)){stalls++;return}
-    if(menu.hidden&&!booting){
-      elapsed+=dt;env.advance(dt);move(dt);updateCamera(dt)
+    if(menu.hidden&&!booting&&!trip?.paused){
+      // Faster travel replays whole steps. It never shortens the walk,
+      // skips a camp or advances the clock past missing terrain.
+      const repeats=follow&&trip?trip.speed:1
+      for(let i=0;i<repeats;i++){
+        elapsed+=dt
+        if(!trip)env.advance(dt)
+        move(dt);updateCamera(dt)
+        if(repeats>1){
+          if(!follow||day.body.cause||!stream.ready(p.x,p.z))break
+        }
+      }
     }else quiet()
-    marks.update(p);guidebook.update(p.y,grade,follow);refresh()
+    if(booting&&work){work.sync();day.sampleAir()}
+    marks?.update(p);guidebook.update(p.y,grade,follow);refresh?.()
     booting=false
   }
   function draw(){
@@ -173,9 +213,10 @@ export function survey(test:boolean){
     // Aerial separation between near rock and the forest below it.
     const haze=scene.fog as T.Fog
     haze.far-=min(8*vista,max(0,haze.far-69))
-    land.render(elapsed,p,camera,env,quality)
+    sites?.(p,elapsed)
+    land.render(elapsed,p,camera,day.air,quality)
     sky(elapsed,center,env)
-    rain(elapsed,env,player.root,camera,center,quality)
+    rain(elapsed,day.air,player.root,camera,center,quality)
     renderer.render(scene,camera)
   }
   function stats(){
@@ -188,8 +229,11 @@ export function survey(test:boolean){
   let previous=performance.now(),stamp=previous,frames=0
   function frame(t:number){
     const dt=clamp((t-previous)/1000,0,.1);previous=t
-    if(ready()){
+    // A journal can stay open for minutes. Keep the last rendered frame
+    // under the paper until resize or resumed play.
+    if(ready()&&(!trip?.paused||!pausedFrame)){
       step(dt);draw()
+      pausedFrame=!!trip?.paused
       frames++
       if(t-stamp>=900){
         const s=stats()
@@ -201,6 +245,6 @@ export function survey(test:boolean){
     }
     if(!test||waiting)requestAnimationFrame(frame)
   }
-  if(test)Object.assign(window,{survey:{jump,ready,step,draw,stats,stream,env,marks,renderer,stops}})
+  if(test)Object.assign(window,{survey:{jump,ready,step,draw,stats,stream,env,marks,renderer,stops,day,saves,work,trip}})
   requestAnimationFrame(frame)
 }

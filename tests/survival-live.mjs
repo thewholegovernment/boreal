@@ -17,7 +17,7 @@ try{
   await choose('Begin')
   await page.locator('#satchelBtn').waitFor({state:'visible'})
   const first=await snapshot()
-  assert.equal(first.version,9)
+  assert.equal(first.version,10)
   assert.deepEqual(first.woodland.brush,{})
   assert(Object.values(first.woodland.falls).some(f=>f.stage==='fallen'))
   assert.equal(first.stores.chest.bedroll,1)

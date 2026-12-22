@@ -71,4 +71,4 @@ The afternoon median rose about 7% despite lower submission counts. In heavy clo
 
 The [separate survey valley](docs/survey) tests a full day's walk and visible changes in elevation before extending High Water. Next, check frame pacing, memory and sustained battery load on physical phones over the entire trail. Test off-trail sightlines on both sides of the ridge.
 
-The first expedition trial should put an overnight camp, a cache and a return journey on this terrain. Verify persistence through eviction and reload, the tradeoff between supplies and travelling weight, and enough daylight to retreat. Keep existing journeys intact while testing the trip.
+[A night in East Hollow](docs/expedition) connects four rings and their caches to the cabin save. Compare a lightly packed crossing with a loaded homeward walk. Before extending the valley, test the leg between Granite Woods and East Hollow in late autumn. Record how often players turn back, leave loads or push on after sunset. Use that evidence to place an off-trail alternative or add sheltered ground.

@@ -9,12 +9,16 @@ export type JourneyWarning=ReturnType<typeof assessJourney>
 // exposed trail on copies, including prior exposure and the fixed fires.
 // Remote camp rings cannot warm the trail, so leave them out of the forecast.
 // Sample each minute so even a brief cold spell along the way counts.
-export function assessJourney(day:Day,minutes:number){
+export function assessJourney(day:Day,minutes:number,aspect?:(progress:number)=>number){
   const body=Object.assign(new Survival(),structuredClone(day.body))
   const env=Object.assign(new Environment(),day.env)
   const walk:Context={work:'walk',load:day.load,inside:false,fireDistance:Infinity,
     away:day.away,basin:structuredClone(day.reach),local:new Environment(),
     rescue:day.away?'return':undefined}
+  if(aspect){
+    walk.trail=new Environment()
+    body.insulation=day.stores.insulation
+  }
   const risks=new Set<Hazard>()
   function check(){
     if(body.warmth<=critical.warmth)risks.add('warmth')
@@ -26,6 +30,7 @@ export function assessJourney(day:Day,minutes:number){
   // Allow a little time for the short approach and turn at the post.
   const horizon=minutes+Math.min(2,Math.ceil(3*env.speed))
   for(let i=0;i<horizon;i++){
+    if(aspect)walk.aspect=aspect(i/horizon)
     if(!body.step(env,0,walk,1))break
     check()
   }

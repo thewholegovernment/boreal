@@ -136,3 +136,7 @@ Pine Bank uses original Joinery beams for striped cloth signs, log walls, plank 
 The [survey](docs/survey) assembles the existing fir, pine, aspen, birch and snag specimens into streamed stands. `src/survey/tile.ts` builds the escarpment fins, broken slate, talus, shingle and brush using the shared rock and plant generators. `paint.ts` combines stone grain and brush marks in world space to reveal the bedding, trail and snow line. The small ochre flag and stone stack in `markers.ts` use Joinery. These additions require no image or model downloads.
 
 The survey's exposed stone, scree and rim grass reuse the existing rock and brush generators. `src/survey/ledges.ts` fits the bases of tall formations and places fragments according to the shape of the slope. [Portrait comparisons](docs/survey/relief) cover both a low bank and a high shelf.
+
+### Overnight trail
+
+`src/survey/outfit.ts` uses one reusable camp model, a blazed post, fallen sticks, the existing fur collar and a tied roll carried across the shoulders. The roll leaves the traveller when the bedding goes down. A cache uses the oilcloth parcel from `survival/campModel.ts`. The planner and trail notes reuse the illustrated stock in `ui/items.ts`.

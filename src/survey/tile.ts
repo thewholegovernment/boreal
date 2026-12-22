@@ -1,3 +1,4 @@
+import {stations} from '../survival/expedition'
 import {rng,smooth} from '../land'
 import {Brush,timber} from '../flora'
 import {shape,type Rock} from '../rocks'
@@ -124,11 +125,15 @@ function plant(x0:number,z0:number,shade:Float32Array){
 
 function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:Tree[],normal:Float32Array,relief:Int8Array){
   const b=new Brush(seed(i,j)^82822,undefined,floorAt),rand=()=>b.rand()
+  // Keep the blanket, hearth and lashings clear. Do not alter tree seeds,
+  // collision or any terrain vertices when a tent is pitched.
+  const near=stations.filter(c=>abs(c.x-(i+.5)*side)<16&&abs(c.z-(j+.5)*side)<16)
+  const worn=(x:number,z:number)=>near.some(c=>abs(x-c.x)<1.95&&abs(z-c.z-.47)<1.95)
   for(let k=0;k<228;k++){
     const x=(i+rand())*side,z=(j+rand())*side,y=floorAt(x,z)
     const d=bank(x,z),t=abs(z-path(x)),cold=smooth(59,119,y)
     const patch=sin(.56*x+.53*z)+cos(.81*z-.33*x)
-    if(t<.76||d<-.34||patch<-.62&&t>1.86&&d>1.2)continue
+    if(worn(x,z)||t<.76||d<-.34||patch<-.62&&t>1.86&&d>1.2)continue
     if(abs(floorAt(x+.29,z)-y)>.19||abs(floorAt(x,z+.29)-y)>.19)continue
     const p:[number,number,number]=[x,y-.038,z]
     const scale=(.73+rand()*.78)*(1-.21*cold)
@@ -159,7 +164,7 @@ function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:
   }
   for(let k=0;k<85;k++){
     const x=(i+rand())*side,z=path(x)+(rand()>.5?1:-1)*(.77+1.28*rand())
-    if(z<j*side||z>=(j+1)*side||bank(x,z)<.28)continue
+    if(z<j*side||z>=(j+1)*side||bank(x,z)<.28||worn(x,z))continue
     b.tuft([x,floorAt(x,z)-.037,z],.52+.48*rand(),false,0xa39b44)
   }
   for(const tree of trees){
@@ -170,7 +175,7 @@ function understory(i:number,j:number,floorAt:(x:number,z:number)=>number,trees:
     }
     if(tree.kind!=='snag'||rand()<.42)continue
     const u=x+2.76,v=z+.91
-    if(abs(z-path(x))<3.8||abs(floorAt(u,v)-tree.y)>.6)continue
+    if(worn(x+1.4,z+.45)||worn(u,v)||abs(z-path(x))<3.8||abs(floorAt(u,v)-tree.y)>.6)continue
     timber(b,[x,tree.y+.24,z],[u,floorAt(u,v)+.12,v],.15,.319)
   }
   // Isolated tufts break the silhouette of the turf along a drop.

@@ -256,7 +256,10 @@ function boot(){
  })
  jump('Cabin')
  if(ui){
-   if(test&&!query.has('title'))saves?.begin()
+   if(query.has('home')&&saves?.resume()){
+     message('Back at the cabin · '+Math.round(day.expedition.walked)+' m walked')
+     history.replaceState(null,'',test?'?test&survival&title':'./')
+   }else if(test&&!query.has('title'))saves?.begin()
    else ui.open('title')
  }
  let last=performance.now(),frames=0,stamp=last
@@ -292,8 +295,8 @@ function boot(){
  setTimeout(()=>$('keys').style.opacity='0',9000)
 }
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
- if(query.has('survey')){
-   import('./survey/app').then(m=>m.survey(test)).catch(err=>{
+ if(query.has('survey')||query.has('expedition')){
+   import('./survey/app').then(m=>m.survey(test,query.has('expedition'))).catch(err=>{
      $('load').querySelector('p')!.textContent='Could not open terrain survey. Reload to retry.'
      console.error(err)
    })

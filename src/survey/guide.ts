@@ -42,7 +42,7 @@ export function guide(p:Point,marks:ReturnType<typeof cairns>,jump:(q:Point)=>vo
     <small>Stone markers stay here after you leave. Only the survey can see them.</small>
     <footer></footer>
     <button id="volume">Sound · ${volumeName()}</button>`)
-  $('help').insertAdjacentHTML('beforeend','<a href="./">Return to Boreal</a>')
+  $('help').insertAdjacentHTML('beforeend','<a href="./">Return to Boreal</a><small>For an overnight trip, pause near your cabin in survival play and choose Overnight expedition.</small>')
   document.querySelector('main')!.insertAdjacentHTML('beforeend','<button id="walk"><svg><use href="#stride"/></svg><span></span></button>')
   const walk=$('walk')
   for(const name of Object.keys(stops)){

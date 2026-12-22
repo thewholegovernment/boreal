@@ -1,3 +1,4 @@
+import {newExpedition} from './expedition'
 import {newWoodland,tendWoodland} from './woodland'
 import {tendFood} from './larder'
 import {tendLine,type Line} from './trapline'
@@ -25,24 +26,29 @@ export class Day {
   observer?:Position
   fishing:Record<string,{attempts:number,returns:number[]}>={}
   spoiled=0
+  expedition=newExpedition()
   camps:Camp[]=[]
   drops:Drop[]=[]
   // Re-evaluated at the player's feet after movement and on load.
   nearCamp?:Camp
   inBedroll=false
   windbreak=0
+  ridge=0
   sheltered=false
   wading=0
   get away(){return this.region==='crossing'}
-  get aspect(){return this.away&&this.observer?exposure(this.observer.x,this.observer.z):0}
-  get air(){return this.away?(this.observer?this.nearbyAir:this.upstream):this.env}
+  get aspect(){return this.expedition.out?this.ridge:this.away&&this.observer?exposure(this.observer.x,this.observer.z):0}
+  get air(){
+    if(this.expedition.out||this.away&&this.observer)return this.nearbyAir
+    return this.away?this.upstream:this.env
+  }
   sampleAir(){
     upland(this.env,this.upstream)
-    trailAir(this.upstream,this.nearbyAir,this.aspect)
+    trailAir(this.expedition.out?this.env:this.upstream,this.nearbyAir,this.aspect)
   }
   get storage(){
     return [this.stores.chest,this.reach.fork,this.reach.landing,...this.camps.map(c=>c.stock),
-      this.reach.winterPost,this.stores.larder]
+      this.reach.winterPost,this.stores.larder,...this.expedition.camps.map(c=>c.stock)]
   }
   get water(){return this.stores.water}
   set water(n:number){this.stores.water=n}
@@ -70,13 +76,13 @@ export class Day {
     const elapsed=this.body.step(this.env,seconds,{
       onMinute:now=>{
         if(this.line.rack||this.line.sets.length)
-          tendLine(this,now,travelling||this.inside?undefined:this.observer)
+          tendLine(this,now,travelling||this.inside||this.expedition.out?undefined:this.observer)
         tendFood(this,now)
         if(now%60===0)tendWoodland(this,now,travelling)
       },
-      trail:this.away&&this.observer?this.nearbyAir:undefined,aspect:travelling?0:this.aspect,
+      trail:this.expedition.out||this.away&&this.observer?this.nearbyAir:undefined,aspect:travelling?0:this.aspect,
       inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
-      camps:this.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
+      camps:this.camps,rings:this.expedition.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading
     },minutes)
     // Retain timber and other permanent harvests. Only the year's edible

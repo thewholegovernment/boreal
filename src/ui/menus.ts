@@ -7,7 +7,7 @@ import type {Journal} from '../survival/save'
 import './menus.css'
 
 export type Menu='title'|'new'|'pause'|'chart'|'settings'|'guide'|'sleep'|'death'
-export type Screen=Menu|'satchel'|'status'|'chest'|'action'|'camp'
+export type Screen=Menu|'expedition'|'satchel'|'status'|'chest'|'action'|'camp'
 export const clock=(h:number)=>{
   const m=Math.round(h*60)%1440
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
@@ -74,6 +74,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     title('Day '+day.days+'  ·  '+clock(day.env.hour),'Boreal')
     choice('Resume',h.close,true)
     choice('Save game',()=>h.submit('save'))
+    choice('Overnight expedition',()=>h.open('expedition'))
     choice('River sketch',()=>h.open('chart'))
     info()
     settings().classList.add('tool-choice')
@@ -103,6 +104,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['Pine Bank','Take the path west behind the hide frame. At the bend follow blue cloth past the old pines. The trader buys skins for powder and ball, and smoked trout or dried berries for hardtack.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings.'],
+      ['East Hollow','Pause near your cabin and choose Overnight expedition. Take a bedroll and canvas, fill your canteen and prepare to walk back. The stone rings hold caches between trips.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']
     ]
     for(const [label,body] of tips){

@@ -1,0 +1,15 @@
+.trek #tasks{top:calc(var(--t) + 56px);left:var(--l);min-width:0;font-size:16px;padding:6px 18px 7px 10px}
+.trek #tasks small{font:small-caps 13px Georgia,serif;letter-spacing:.055em}
+.trek.managing :is(#tasks,#walk){display:none}
+.trek #walk{bottom:calc(var(--b) + 12px);border-radius:0;border-width:0 0 1px;color:#f6e3b2;background:linear-gradient(100deg,#0c1a16d9,#172c22de);padding-inline:16px}
+.trek #walk[aria-pressed=true]{color:white;background:#643d1ce3}
+.trek #walk .glyph{width:1.27em}
+.trek #message{bottom:calc(var(--b) + 87px)}
+.trek.mobile #message{bottom:auto;top:calc(var(--t) + 58px);max-width:52vw;font-size:16px;padding:8px 18px}
+@media(max-width:565px){
+ .trek #tasks{top:calc(var(--t) + 103px);font-size:14px}
+ .trek.mobile #message{top:auto;bottom:calc(var(--b) + 190px);max-width:95vw}
+ .trek.mobile #interact{bottom:calc(var(--b) + 128px);max-width:210px}
+ .trek.mobile #walk{right:var(--r);bottom:calc(var(--b) + 74px)}
+ .trek:not(.mobile) #interact{bottom:calc(var(--b) + 75px)}
+}

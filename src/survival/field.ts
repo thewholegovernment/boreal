@@ -6,6 +6,7 @@ import {hud} from '../ui/hud'
 import {book} from '../ui/book'
 import {menu,type Screen} from '../ui/menus'
 import {camping} from '../ui/camping'
+import {plan} from '../ui/expedition'
 import {context} from '../ui/context'
 
 export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>void){
@@ -61,7 +62,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     }
     if(next==='title'||next==='death'){
       title=next==='title';history.length=0
-    }else if(screen&&!returning&&(next==='new'||next==='settings'||next==='guide'||next==='chart'))history.push(screen)
+    }else if(screen&&!returning&&(next==='expedition'||next==='new'||next==='settings'||next==='guide'||next==='chart'))history.push(screen)
     screen=next
     document.body.classList.add('managing')
     $('message').style.opacity='0'
@@ -70,6 +71,10 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     el.hidden=false;el.dataset.screen=next
     el.setAttribute('aria-label',next)
     if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)
+    else if(next==='expedition'){
+      const {x,z}=play.root.position
+      plan(el,day,saves,!day.away&&(day.inside||Math.hypot(x+4,z)<10),back)
+    }
     else if(next==='camp')camping(el,day,play,close)
     else if(next==='action')prompt.list(el)
     else menu(el,next,day,saves,{open,close,back,submit,sleep:n=>{

@@ -1,6 +1,7 @@
 import {weatherNames} from '../climate'
 import {extent} from '../crossing/land'
 import {newReach,postStores} from '../crossing/basin'
+import {newExpedition,stations,gameURL} from './expedition'
 import {Day} from './day'
 import {maxCamps,maxDrops,ringAt,type Camp,type Drop} from './camp'
 import {emptyStock,foodDates,foodLife,fishKeys,isFish,items,perishableKeys,type Item,type Stock} from './supplies'
@@ -18,7 +19,7 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:9,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    version:10,expedition:day.expedition,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
     woodland:day.woodland,
     camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(foodDates),
@@ -39,7 +40,7 @@ const ratio=(n:number)=>n>=0&&n<=1
 function oldStocks({stores,reach,camps}:Page){
   return [stores.pack,stores.chest,reach.fork,reach.landing,...camps.map(c=>c.stock)]
 }
-function stocksOf(page:Page){return [...oldStocks(page),page.reach.winterPost,page.stores.larder]}
+function stocksOf(page:Page){return [...oldStocks(page),page.reach.winterPost,page.stores.larder,...page.expedition.camps.map(c=>c.stock)]}
 function validDates(page:Page,stocks:Stock[],legacy=false){
   const now=Math.ceil(page.body.minutes)
   const keys=legacy?fishKeys:perishableKeys
@@ -70,6 +71,10 @@ function placements(shape:Camp|Drop,value:unknown,max:number){
 function matches(model:unknown,value:unknown):boolean{
   if(typeof model==='number')return Number.isFinite(value)
   if(typeof model!=='object')return typeof model===typeof value
+  if(model===schema.expedition.camps)return Array.isArray(value)&&
+    (!value.length||value.length===stations.length&&value.every((c,i)=>matches(campSchema,c)&&
+      c.id===i+1&&c.region==='home'&&c.x===stations[i].x&&c.z===stations[i].z&&c.yaw===0&&
+      c.ring&&(!c.cover||c.bed)&&!c.stock.canvas&&!c.stock.bedroll))
   if(model===schema.camps)return placements(campSchema,value,maxCamps)
   if(model===schema.drops)return placements(dropSchema,value,maxDrops)
   if(model===schema.wildlife)return validWildlife(value)
@@ -176,6 +181,10 @@ function decode(raw:string):Page{
     // journey gets just the new cache. Keep the larder last after all camps.
     if(!cabinOnly)introduce(page.reach,{winterPost:postStores()})
     page.freshness.splice(-1,0,foodDates(page.reach.winterPost))
+    page.version=9
+  }
+  if(page?.version===9){
+    introduce(page,{expedition:newExpedition()})
     page.version=schema.version
   }
   validate(page)
@@ -186,7 +195,12 @@ function validate(page:Page){
   if(page?.version!==schema.version||!matches(schema,page))throw Error('Unknown save format')
   const {body:b,stores,environment:e,reach,position:p}=page,{records}=stores
   if(!within(p.region,p)||(p.inside&&(p.region==='crossing'||stores.pack.log))||!ratio(reach.level))throw Error('Invalid region')
-  const {camps,drops}=page
+  const {camps,drops,expedition:r}=page
+  if(Math.abs(r.x)>1000||Math.abs(r.z)>1200||Math.abs(r.heading)!==1||
+     !count(r.trips)||!count(r.brush)||r.brush>=2**stations.length||r.walked<0||
+     r.started<0||r.started>b.minutes||(!r.camps.length&&(r.out||r.trips||r.brush))||
+     (r.out&&(p.region!=='home'||stores.pack.log)))throw Error('Invalid expedition')
+  const allCamps=[...camps,...r.camps]
   for(const c of camps){
     if((!c.bed&&!c.ring)||(c.cover&&!c.bed)||c.stock.bedroll||c.stock.canvas||
        (c.ring&&!within(c.region,ringAt(c)))||
@@ -210,8 +224,8 @@ function validate(page:Page){
   if(total('rod')!==1)throw Error('Inconsistent rod ownership')
   if(!validDates(page,stocks)||(Object.keys(stores.larder) as Item[]).some(k=>stores.larder[k]&&items[k].category!=='Food'))
     throw Error('Inconsistent provisions')
-  if(total('bedroll')+camps.filter(c=>c.bed).length!==1||
-     total('canvas')+camps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
+  if(total('bedroll')+allCamps.filter(c=>c.bed).length!==1||
+     total('canvas')+allCamps.filter(c=>c.cover).length!==1)throw Error('Inconsistent camp gear')
   for(const [id,n] of Object.entries(records)){
     if(!/^tree-\d+$/.test(id))continue
     if(!count(n)||n>4||n>0&&!Number.isFinite(records[id+'-yaw'])||n>=3&&Math.abs(records[id+'-side'])!==1)
@@ -226,12 +240,15 @@ function validate(page:Page){
     !stocks.every(s=>Object.values(s).every(count))||!count(stores.pile)||!count(stores.water)||
     stores.water>3||stores.pack.log>1||stocks.slice(1).some(s=>s.log)||b.cause||b.health<=0||b.minutes<0||
     ![b.health,b.thirst,b.hunger,b.fatigue,b.warmth,b.stamina,b.wetness].every(n=>ratio(n/100))||
-    ![b.camp,b.hearth,reach.fire,...camps.map(c=>c.fire)].every(f=>f.fuel>=0&&ratio(f.intensity)&&ratio(f.embers)))
+    ![b.camp,b.hearth,reach.fire,...allCamps.map(c=>c.fire)].every(f=>f.fuel>=0&&ratio(f.intensity)&&ratio(f.embers)))
     throw Error('Invalid save data')
 }
 
 export type Journal=ReturnType<typeof journal>
-export function journal(day:Day, play:Play){
+export function journal(day:Day, play?:Play){
+  // Only one renderer owns the save. During the walk we keep the original
+  // cabin coordinates untouched and use a second transform for trail feet.
+  let home:Page['position']|undefined
   let active=false,age=0,error='',raw:string|null=null
   const unavailable='Storage unavailable. This journey cannot be saved.'
   try{raw=localStorage.getItem(key)}catch{error=unavailable}
@@ -240,8 +257,10 @@ export function journal(day:Day, play:Play){
     // A death or a title-screen preview must never overwrite a live save.
     if(!active||day.body.cause||day.body.health<=0)return false
     age=0
-    const {position,rotation}=play.root
-    const page=snapshot(day,position.x,position.z,rotation.y)
+    const root=play?.root
+    const page=root?snapshot(day,root.position.x,root.position.z,root.rotation.y):
+      snapshot(day,home!.x,home!.z,home!.yaw)
+    if(home)page.position=home
     try{validate(page)}catch{
       error='Could not save this journey. Your last save is intact.'
       return false
@@ -272,6 +291,7 @@ export function journal(day:Day, play:Play){
     Object.assign(records,page.stores.records)
     Object.assign(stores,page.stores,{records})
     Object.assign(day.woodland,page.woodland)
+    day.expedition=page.expedition
     day.boiled=page.boiled
     Object.assign(day.reach,page.reach)
     day.camps.splice(0,day.camps.length,...page.camps)
@@ -283,16 +303,19 @@ export function journal(day:Day, play:Play){
     day.spoiled=stores.expire(day.storage,body.minutes)
     day.nearCamp=undefined
     day.sheltered=day.inBedroll=false
-    day.windbreak=day.wading=0
+    day.ridge=day.windbreak=day.wading=0
     day.fireDistance=Infinity
-    play.wild.restore()
     const pos=page.position
-    play.relocate(pos.inside,pos,pos.yaw,pos.region)
+    if(play){
+      play.wild.restore()
+      play.relocate(pos.inside,pos,pos.yaw,pos.region)
+    }else home=pos
     age=0
     active=true
     error=''
   }
   function begin(){
+    if(!play)return false
     if(raw){
       try{localStorage.setItem(key+'.previous',raw)}catch{error=unavailable}
     }
@@ -306,11 +329,17 @@ export function journal(day:Day, play:Play){
       error='This save is unreadable or from a different version.'
       return false
     }
+    if(!play&&!page.expedition.out)return false
+    if(play&&page.expedition.out){
+      active=false
+      location.replace(gameURL('expedition'))
+      return true
+    }
     const p=page.position
     // Resolve the destination before touching the current journey.
-    if(p.region==='crossing'){
+    if(play&&p.region==='crossing'){
       if(!play.crossing().passable(p.x,p.z,page.reach.level,true))Object.assign(p,{x:-25,z:3,yaw:Math.PI/2})
-    }else if(!(p.inside?play.room:play.nav).open(p.x,p.z)){
+    }else if(play&&!(p.inside?play.room:play.nav).open(p.x,p.z)){
       Object.assign(p,p.inside?play.room.spawn:{x:0,z:1})
     }
     const version=JSON.parse(raw).version
@@ -329,7 +358,7 @@ export function journal(day:Day, play:Play){
   function tick(dt:number){
     if(active&&(age+=dt)>=15)save()
   }
-  play.events.changed=save
+  if(play)play.events.changed=save
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
   return {save,begin,resume,tick,
@@ -338,10 +367,10 @@ export function journal(day:Day, play:Play){
     get description(){
       if(!raw)return ''
       try{
-        const {position,body,environment}=decode(raw)
+        const {position,body,environment,expedition}=decode(raw)
         const minutes=Math.floor(environment.hour*60)
         const time=[Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
-        return 'Day '+(1+Math.floor((480+body.minutes)/1440))+' · '+time+' · '+(position.inside?'Cabin':position.region==='crossing'?'High Water':'Woodland')
+        return 'Day '+(1+Math.floor((480+body.minutes)/1440))+' · '+time+' · '+(expedition.out?'Expedition':position.inside?'Cabin':position.region==='crossing'?'High Water':'Woodland')
       }catch{return 'Unreadable save'}
     },
     inspect(){
