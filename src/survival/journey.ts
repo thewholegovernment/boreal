@@ -2,6 +2,7 @@ import {Environment} from '../environment'
 import type {Day} from './day'
 import {critical,Survival,type Context} from './sim'
 
+export const trailMinutes=(day:Day)=>Math.round(105/day.stores.slow)
 export type Hazard=keyof typeof critical
 export type JourneyWarning=ReturnType<typeof assessJourney>
 

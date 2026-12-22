@@ -7,7 +7,7 @@ import type {Journal} from '../survival/save'
 import './menus.css'
 
 export type Menu='title'|'new'|'pause'|'chart'|'settings'|'guide'|'sleep'|'death'
-export type Screen=Menu|'expedition'|'satchel'|'status'|'chest'|'action'|'camp'
+export type Screen=Menu|'expedition'|'satchel'|'status'|'chest'|'action'|'camp'|'conversation'
 export const clock=(h:number)=>{
   const m=Math.round(h*60)%1440
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
@@ -89,6 +89,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     title('Field notes','Living here')
     const tips=[
       ['Travel', mobile?'Drag the stick to walk. Tap the runner to change pace. Pinch to zoom. Tap the action near an object.':'Move with WASD or arrows, hold Shift to run and scroll to zoom. Press E to work or choose an action.'],
+      ['Alderwick','Approach a villager at work or at rest. Choose Greet, then Talk. Ask again for details. Try a porter for the road home or a fisher for word of the river.'],
       ['Supplies', 'Open the satchel to eat, drink or equip gear. Tap the condition rings to check your health.'+(mobile?'':' Use I for the satchel and C for condition.')],
       ['Water & food','Follow the path east. Step off the bridge approach and down to the bank to fill the canteen. Boil water and roast venison over a flame.'],
       ['Hunting','Select the long gun in the cabin chest and choose Take kit. In your satchel choose Reload. Follow the south path past the berries. Read the hoofprints by the fir and look west into the meadow.'],

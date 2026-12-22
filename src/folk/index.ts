@@ -3,6 +3,7 @@ import type {Environment} from '../environment'
 import {groundY,type Porch} from '../high/villageLot'
 import {villageSound} from '../sound'
 import {figure,workTime} from './figure'
+import type {Speaker} from './talk'
 import {angle,routine} from './routine'
 import {smithy} from './worksites'
 import {places} from './lanes'
@@ -118,7 +119,7 @@ export function residents(scene:T.Scene,porches:Porch[],open:(x:number,z:number)
   }
   // Existing bed, bench and water interactions always take precedence.
   // Approach from the same room. A closing door is never a greeting target.
-  function greet(p:T.Vector3,answer=false){
+  function greet(p:T.Vector3,answer=false):Speaker|undefined{
     if(!group.visible)return
     let best=2.55**2,who=-1
     for(let i=0;i<actors.length;i++){
@@ -128,9 +129,14 @@ export function residents(scene:T.Scene,porches:Porch[],open:(x:number,z:number)
       who=i;best=d
     }
     if(who<0)return
-    const v=views[who],{person}=actors[who]
+    const v=views[who],{person,x,z}=actors[who]
     if(answer&&now-v.reply>2.3)greeting=v.wave=v.reply=now
-    return answer?person.name+' · '+occupations[person.trade]:occupations[person.trade]
+    // Use the actual view matrix, including zoom and camera lag. Keep the
+    // reading panel on the emptier side without moving the camera.
+    const q=sphere.center
+    if(answer)q.set(x,groundY+1,z).applyMatrix4(matrix)
+    return {index:who,person,occupation:occupations[person.trade],action:actors[who].action,
+      right:answer&&q.x>0,below:answer&&q.y<0,bearing:answer?atan2(x-p.x,z-p.z):0}
   }
   function roll(){
     if(!group.visible)return []

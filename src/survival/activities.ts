@@ -3,7 +3,7 @@ import {barter} from './barter'
 import {lineChoices,frameChoices} from './furwork'
 import {reloadGun} from './hunt'
 import type {Day} from './day'
-import {assessJourney,type JourneyWarning} from './journey'
+import {assessJourney,trailMinutes,type JourneyWarning} from './journey'
 import {canCook,ignite,extinguish,refuel,type Work} from './sim'
 import {castChoice} from './fishing'
 import {cleanTrout,cookingOptions} from './provisions'
@@ -88,7 +88,7 @@ export function activities(day:Day,hooks:Hooks){
       case 'fish':return [castChoice(day,site),...pack.trout?[cleanTrout(day)]:[]]
       case 'bundle':return takeLoad(day,site.drop!)
       case 'journey':{
-        const minutes=Math.round(105/stores.slow)
+        const minutes=trailMinutes(day)
         const destination=day.away?'Return to cabin woods':'Walk to High Water'
         const forecast=view==='menu'?assessJourney(day,minutes):undefined
         const warning=forecast?.risks.length?forecast:undefined

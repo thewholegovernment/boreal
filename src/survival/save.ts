@@ -1,4 +1,5 @@
 import {newChanges,validChanges} from '../changing/history'
+import {validConversations} from '../folk/memory'
 import {radius,passTerrain} from '../high/land'
 import {weatherNames} from '../climate'
 import {east,south} from '../survey/land'
@@ -21,8 +22,8 @@ function snapshot(day:Day,x:number,z:number,yaw:number){
   const {year,day:date,hour,automatic,weather,intensity,temperature,bearing,wind,
     rain,snowfall,cloud,fog,thunder,ice,snow,wetness}=day.env
   return {
-    version:11,changes:day.changes,expedition:day.expedition,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
-    woodland:day.woodland,
+    version:12,changes:day.changes,expedition:day.expedition,position:{region:day.region,inside:day.inside,x,z,yaw},body,stores:{...day.stores},reach:day.reach,
+    woodland:day.woodland,conversations:day.conversations,
     camps:day.camps,drops:day.drops,boiled:day.boiled,wildlife:day.wildlife,line:day.line,
     fishing:day.fishing,freshness:[day.stores.pack,...day.storage].map(foodDates),
     environment:{year,day:date,hour,automatic,weather,intensity,temperature,bearing,
@@ -83,7 +84,7 @@ function matches(model:unknown,value:unknown):boolean{
   if(model===schema.freshness)return Array.isArray(value)
   if(!value||typeof value!=='object'||Array.isArray(value)||!model)return false
   // These records depend on elapsed time and other ledgers. Validate below.
-  if(model===schema.line||model===schema.woodland||model===schema.changes)return true
+  if(model===schema.line||model===schema.woodland||model===schema.changes||model===schema.conversations)return true
   if(model===schema.fishing)return Object.entries(value).every(([id,pool])=>
     /^[a-z]+(?:-[a-z]+)*$/.test(id)&&id!=='constructor'&&pool&&Object.keys(pool).length===2&&
     count(pool.attempts)&&Array.isArray(pool.returns)&&pool.returns.length<=6&&
@@ -191,6 +192,10 @@ function decode(raw:string):Page{
   }
   if(page?.version===10){
     introduce(page,{changes:newChanges()})
+    page.version=11
+  }
+  if(page?.version===11){
+    introduce(page,{conversations:{}})
     page.version=schema.version
   }
   validate(page)
@@ -223,6 +228,7 @@ function validate(page:Page){
     records['trade-shot']>12||records['trade-bread']>6||records['trade-due']>Math.ceil(b.minutes)+10080))
     throw Error('Invalid post stock')
   if(!validChanges(page.changes,b.minutes,records))throw Error('Invalid wilderness history')
+  if(!validConversations(page.conversations,b.minutes))throw Error('Invalid conversation history')
   if(!validWoodland(page.woodland,b.minutes,records))throw Error('Invalid woodland history')
   if(!validLine(page.line,b.minutes,page.wildlife))throw Error('Invalid trapline or hide frame')
   const traps=(kind:'snare'|'boxTrap')=>total(kind)+page.line.sets.filter(t=>t.kind===kind).length
@@ -299,6 +305,7 @@ export function journal(day:Day, play?:Play){
     Object.assign(stores,page.stores,{records})
     Object.assign(day.woodland,page.woodland)
     day.changes=page.changes
+    day.conversations=page.conversations
     day.sampleAir()
     day.expedition=page.expedition
     day.boiled=page.boiled

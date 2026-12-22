@@ -1,3 +1,4 @@
+import type {Speaker} from '../folk/talk'
 import {stock} from '../survival/barter'
 import {floodsAt} from '../crossing/land'
 import {riverState} from '../crossing/basin'
@@ -18,7 +19,7 @@ import './context.css'
 
 // After steering, some touch browsers deliver a release without the
 // compatibility click. Accept a tap on release, leaving pan gestures native.
-function actionTaps(panel:HTMLElement){
+export function actionTaps(panel:HTMLElement){
   let start:Touch|undefined,button:HTMLButtonElement|null,scroll:number
   panel.addEventListener('touchstart',e=>{
     button=(e.target as Element).closest('button')
@@ -125,7 +126,7 @@ function detail(site:Site,day:Day){
   return ''
 }
 
-export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
+export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(who:Speaker)=>void){
   // The long stretch between the two walks is compressed. Trace the
   // passage on an ink sketch while the clock and exposure continue.
   const itinerary=document.createElement('aside')
@@ -150,7 +151,17 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
   let next=0,last='',sites:Site[]=[],options:Choice[]=[]
   const hunting=huntControl(day,play,()=>{next=0;update()})
   const greet=(answer=false)=>day.away?play.crossing().outer?.greet(answer):undefined
-  let neighbour:string|undefined
+  let neighbour:Speaker|undefined,introduced:string|undefined
+  const familiar=(who:Speaker)=>introduced===who.person.name||!!day.conversations[who.person.name]
+  function speak(){
+    const who=greet(true)
+    if(!who)return
+    if(familiar(who)){talk(who);return}
+    play.acknowledge(who.bearing)
+    introduced=who.person.name
+    message(introduced+' · '+who.occupation)
+    next=0;update()
+  }
   function action(){
     if(play.active?.id==='aim'){
       if(play.hunt.stage==='idle')play.cancel()
@@ -162,17 +173,14 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
       update();return
     }
     scan()
-    if(!sites.length){
-      const name=greet(true)
-      if(name)message(name)
-      return
-    }
-    if(sites[0]?.run||sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
+    if(!sites.length)return speak()
+    if(neighbour||sites[0]?.run||sites.length>1||options.length>1||sites[0].kind==='journey'||sites[0].bank)choose()
     else if(options[0])play.start(options[0],sites[0])
   }
   function scan(){
     sites=play.nearby()
-    neighbour=sites.length?undefined:greet()
+    neighbour=greet()
+    if(neighbour?.person.name!==introduced)introduced=undefined
     options=sites.length?play.tools.choices(sites[0]):[]
   }
   // A secondary thumb must work while steering. Cancel the compatibility
@@ -204,16 +212,19 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
     hunting(!!site?.quarry)
     prompt.hidden=!task&&!neighbour
     if(!task){
-      if(neighbour&&last!==neighbour){
-        last=neighbour
+      if(!neighbour){last='';return}
+      const known=familiar(neighbour)
+      const verb=known?'Talk':'Greet',label=known?neighbour.person.name:neighbour.occupation
+      if(last!==verb+label){
+        last=verb+label
         prompt.className=''
         stamp.innerHTML=icon('hand')
-        small.textContent=neighbour;line.textContent='Greet'
-        prompt.setAttribute('aria-label','Greet · '+neighbour)
-      }else if(!neighbour)last=''
+        small.textContent=label;line.textContent=verb
+        prompt.setAttribute('aria-label',verb+' · '+label)
+      }
       return
     }
-    const several=!active&&(options.length>1||sites.length>1)
+    const several=!active&&(options.length>1||sites.length>1||!!neighbour)
     const angling=active?.id==='fish'
     const stage=play.fishing.stage
     const strike=angling&&stage==='bite'
@@ -324,6 +335,12 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void){
           close();play.start(task,site)
         },task.reason)
       }
+      // Leave all existing interaction shortcuts in their usual order.
+      if(neighbour)pick('talk','Talk · '+(familiar(neighbour)?neighbour.person.name:neighbour.occupation),'hand',()=>{
+        const who=greet(true)
+        if(who)talk(who)
+        else close()
+      })
       panel.scrollTop=0
     }
     if(!sites.length)scan()

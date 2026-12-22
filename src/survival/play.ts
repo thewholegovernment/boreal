@@ -163,7 +163,8 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   })
   const animals=signs()
   const living=wilderness(day,pos,()=>day.away?crossing().trees:w.trees,open,(x,z)=>surface()(x,z))
-  let pace=0
+  let pace=0,attention:number|undefined
+  function acknowledge(bearing:number){attention=bearing}
   const hunt=hunting(day,pos,{
     start:req=>motion.start(req),save:()=>events.changed(),end:()=>cancel(true),notify:message,
     turn:yaw=>{root.rotation.y=yaw},height:(x,z)=>surface()(x,z),open,fall:animals.fall,shot:living.report
@@ -197,6 +198,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   function relocate(inside:boolean,point:Position=inside?room.spawn:door,yaw=inside?pi:0,region:Region='home'){
     cancel(true)
     motion.reset()
+    attention=undefined
     lining.visible=!!stores.equipped.lining
     day.inside=inside
     day.region=region
@@ -406,6 +408,17 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     w.player.bag.visible=!!stores.equipped.satchel
     conditions()
     const speed=Math.hypot(vx,vz),haul=stores.pack.log>0
+    // Turn toward a greeting at rest. Walking or starting work takes
+    // immediate priority and the turn never displaces the traveller.
+    if(attention!==undefined){
+      if(request||speed>.04)attention=undefined
+      else{
+        const diff=attention-root.rotation.y
+        const turn=Math.atan2(Math.sin(diff),Math.cos(diff))
+        root.rotation.y+=T.MathUtils.clamp(turn,-dt*8,dt*8)
+        if(Math.abs(turn)<=dt*8)attention=undefined
+      }
+    }
     const current=phase==='work'?request:undefined
     const active=current?.work??(speed>.1?(haul?'heavy':speed>2.5?'run':'walk'):'idle')
     // A long activity reaches its full clock cost at its completion cue.
@@ -486,7 +499,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
   }
   sites=outdoors
-  return {living,room,nav,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,showPitch,
+  return {living,room,nav,acknowledge,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,showPitch,
     get preview(){return preview},get revision(){return revision},get sleepingSite(){return bed},events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
     get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},

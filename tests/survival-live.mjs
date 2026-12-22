@@ -17,7 +17,8 @@ try{
   await choose('Begin')
   await page.locator('#satchelBtn').waitFor({state:'visible'})
   const first=await snapshot()
-  assert.equal(first.version,11)
+  assert.equal(first.version,12)
+  assert.deepEqual(first.conversations,{})
   assert.equal(first.changes.home.gale,null)
   assert.deepEqual(first.woodland.brush,{})
   assert(Object.values(first.woodland.falls).some(f=>f.stage==='fallen'))
@@ -60,6 +61,7 @@ try{
   await page.locator('#conditionDials').tap()
   await page.locator('.bk-portrait').waitFor()
   assert.equal((await snapshot()).stores.equipped.axe,true)
+  assert.deepEqual((await snapshot()).conversations,{})
   assert.deepEqual(errors,[])
   console.log('Live title, clock, satchel, save, refresh, overwrite warning, continue and status passed',page.url())
 }finally{await browser.close()}

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Trade} from './types'
+import {appearance,leather,brass,boots,trim} from './palette'
 
 type Point = [x:number,y:number,z:number]
 type Ring = [y:number,width:number,depth:number,z?:number,x?:number,light?:number]
@@ -79,21 +80,9 @@ export class Cut {
 export const joints=['body','head','mantle','hem','rightThigh','rightBoot','rightFoot','rightArm','rightSleeve','leftThigh','leftBoot','leftFoot','leftArm','leftSleeve'] as const
 export type Rig=Record<typeof joints[number],T.Bone>
 
-const linen='#e9d8b3', leather='#563124', brass='#d9a05a', boots='#382526', trim='#805036'
-const flesh=['#d7916f','#b8724e','#965837','#e4a87d','#bc7955','#e2a482']
-const locks=['#36221e','#5a3827','#8c4829','#a59780','#2b2222','#926032','#493026']
-// Profession governs the silhouette. Dye lots vary by household.
-const coats:Record<Trade,[string,string]>={
-  smith:['#5c5660','#744939'],sawyer:['#8b4535','#34625e'],porter:['#6e5131','#536653'],
-  keeper:['#25625c','#783a42'],factor:['#314460','#703b38'],farmer:['#976032','#6f874e'],
-  fisher:['#496878','#743b32'],tailor:['#724563','#305667'],carpenter:['#395b5f','#8a5d36'],
-  potter:['#834838','#545d77'],cook:['#45716e','#754139'],woodcutter:['#7c3f2e','#475841'],
-}
-
-function portrait(c:Cut,trade:Trade,woman:boolean,i:number,skin:string,hair:string,wool:string) {
-  const beard=!woman&&(trade==='smith'||trade==='woodcutter'||i%3!==0)
-  const straw=trade==='farmer'&&i%4!==3||trade==='fisher'&&woman||trade==='tailor'&&i%5===0
-  const cap=woman&&!straw&&trade!=='factor'
+function portrait(c:Cut,i:number,outfit:ReturnType<typeof appearance>) {
+  const {skin,hair,wool,beard,cloth,hat}=outfit
+  const cap=hat==='coif'
   c.on(1)
   c.loft(skin,[[-.024,.052,.077,.07,0,.6],[.006,.096,.12,.04],[.076,.134,.134,.03],[.16,.14,.137,.021],[.241,.119,.114]],12)
   c.loft(skin,[[.065,.022,.02,.164],[.086,.023,.033,.17],[.139,.012,.012,.154]],6)
@@ -106,22 +95,21 @@ function portrait(c:Cut,trade:Trade,woman:boolean,i:number,skin:string,hair:stri
     c.loft(hair,[[beard?.018:.078,.014,.022,.083,.112*s],[.158,.033,.066,.079,.12*s],[.221,.052,.076,.062,.094*s]],7)
   }
   c.loft(hair,[[.027,.103,.081,-.076],[.101,.154,.109,-.051],[.192,.16,cap?.133:.167,.01],[.251,.144,cap?.126:.159,.018],[.29,.075,.081]],14,.034)
-  if(woman||trade==='factor'){
+  if(outfit.bun){
     c.loft(hair,[[-.051,.049,.045,-.117],[.031,.098,.087,-.135],[.113,.082,.08,-.116]],10,.04)
   }
-  if(straw) {
+  if(hat==='straw') {
     c.loft('#bd9050',[[.177,.305,.297,0,0,.65],[.199,.303,.295],[.235,.174,.186],[.322,.141,.151],[.336,.096,.111]],16,.012)
-    c.loft(leather,[[.217,.19,.199],[.25,.177,.179]],14)
+    c.loft(outfit.band,[[.217,.19,.199],[.25,.177,.179]],14)
   } else if(cap){
     // Gathered linen coif over a bun, or tied printed kerchief.
-    const cloth=trade==='cook'||trade==='keeper'||i%3===0?linen:['#c67645','#aac5b6','#ad5342','#c4ae7f','#8a5861'][i%5]
     c.loft(cloth,[[.014,.087,.057,-.14],[.107,.171,.165,-.044],[.194,.178,.202,-.014],[.27,.171,.202,-.026],[.321,.117,.119,-.058],[.337,.044,.059,-.074]],16,.033)
     c.loft(cloth,[[.164,.176,.192,0,0,.78],[.189,.19,.208],[.212,.18,.193]],16,.039)
     c.loft(wool,[[-.068,.029,.025,-.18,.071],[.023,.05,.049,-.19],[.056,.043,.019,-.206]],6)
-  } else if(trade==='factor'||trade==='keeper'||trade==='carpenter'){
+  } else if(hat==='felt'){
     c.loft('#382c29',[[.18,.253,.236,0,0,.68],[.206,.264,.255],[.235,.17,.183],[.336,.146,.159],[.347,.13,.148]],14)
-    c.loft(trade==='factor'?brass:trim,[[.226,.18,.19],[.254,.174,.184]],14)
-  } else if(trade!=='smith'&&i%5!==0){
+    c.loft(outfit.band,[[.226,.18,.19],[.254,.174,.184]],14)
+  } else if(hat==='wool'){
     c.loft(wool,[[.163,.168,.182],[.255,.168,.185],[.318,.111,.126,-.056,.03],[.343,.031,.049,-.123,.043]],12,.025)
     c.loft(wool,[[.156,.176,.197,0,0,.75],[.173,.18,.201],[.217,.177,.19]],12,.021)
   } else {
@@ -131,16 +119,8 @@ function portrait(c:Cut,trade:Trade,woman:boolean,i:number,skin:string,hair:stri
 
 export function costume(i:number,woman:boolean,trade:Trade) {
   const c=new Cut()
-  const skin=flesh[(i*5+3)%flesh.length]
-  const hair=locks[(i*3+1)%locks.length]
-  const wool=coats[trade][(i+Math.floor(i/4))%2]
-  const plain=trade==='smith'||trade==='cook'||trade==='porter'
-  const sleeve=trade==='porter'&&i%3===2?'#9a7a57':plain||woman||trade==='sawyer'?i%2?'#e2c6a1':'#d8ceaf':wool
-  const apron=trade==='smith'||trade==='cook'||trade==='keeper'||trade==='potter'||trade==='carpenter'
-  const bib=trade==='cook'||trade==='keeper'?linen:trade==='smith'?'#482b23':'#9c6237'
-  const scarf=trade==='smith'?'#874234':i%3===1?'#b98543':i%3===2?'#884033':linen
-  const broad=trade==='smith'||trade==='porter'
-  const width=broad?1.13:woman?.873+.037*(i%4):i%3===0?1.04:.98
+  const outfit=appearance(i,woman,trade)
+  const {skin,wool,plain,sleeve,apron,bib,scarf,width}=outfit
 
   c.loft(plain?sleeve:wool,[[-.067,.226,.177,0,0,.65],[.008,.217,.157],[.156,.17,.126],[.245,.182,.133],[.377,.224,.165,.013],[.458,.245,.138],[.501,.185,.116],[.522,.113,.099]],16,.015)
   c.loft(skin,[[.478,.082,.08],[.621,.085,.085,.017]])
@@ -153,7 +133,7 @@ export function costume(i:number,woman:boolean,trade:Trade) {
   } else {
     for(let j=0;j<3;j++) c.loft(brass,[[.204+j*.066,.013,.017,.143+j*.017],[.225+j*.066,.013,.017,.143+j*.017]],5)
   }
-  portrait(c,trade,woman,i,skin,hair,wool)
+  portrait(c,i,outfit)
   // Separate winter shoulder layer carried on the same skeleton.
   c.on(2).loft(i%2?'#51433b':'#48484a',[[.314,.346,.21,0,0,.69],[.357,.35,.216],[.456,.353,.198],[.514,.299,.192],[.548,.199,.157]],16,.033)
   c.loft(i%2?'#b5a080':'#96816d',[[.448,.239,.195],[.522,.246,.195],[.57,.156,.17]],16,.042)

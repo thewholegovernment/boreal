@@ -36,11 +36,12 @@ export function pool(day:Day,site:Site){
   const flood=day.away&&day.reach.level>.68
   const difficult=flood||air.wind>.63||air.daylight<.2||air.temperature<1
   const rising=available>0&&!difficult&&(eventide||air.cloud>.55&&air.rain<.42)
-  const closed=air.ice>=(day.away?.57:.47)?'The bank is icebound':
+  const icebound=air.ice>=(day.away?.57:.47)
+  const closed=icebound?'The bank is icebound':
     !available?'Let the pool rest · about '+Math.ceil((first-body.minutes)/60)+' h':undefined
   const sign=closed?available?'Ice at the bank':'Fished out':flood?'Swift current':
     difficult?'Little movement':available===1?'Few rises':rising?'Trout rising':'Open water'
-  return {available,closed,rising,difficult,sign}
+  return {available,closed,rising,difficult,sign,icebound}
 }
 
 export function castChoice(day:Day,site:Site):Choice{

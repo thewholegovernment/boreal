@@ -1,4 +1,5 @@
 import {newChanges,tendChanges} from '../changing/history'
+import type {Conversations} from '../folk/memory'
 import {newExpedition} from './expedition'
 import {newWoodland,tendWoodland} from './woodland'
 import {tendFood} from './larder'
@@ -21,6 +22,7 @@ export class Day {
   readonly upstream=new Environment()
   private readonly nearbyAir=new Environment()
   wildlife:Wildlife={}
+  conversations:Conversations={}
   changes=newChanges()
   woodland=newWoodland()
   woodRevision=0

@@ -7,6 +7,8 @@ import {book} from '../ui/book'
 import {menu,type Screen} from '../ui/menus'
 import {camping} from '../ui/camping'
 import {plan} from '../ui/expedition'
+import {speakTo} from '../ui/conversation'
+import type {Speaker} from '../folk/talk'
 import {context} from '../ui/context'
 
 export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>void){
@@ -23,9 +25,11 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   const history:Screen[]=[]
   const shortcuts:Record<string,Screen>={KeyI:'satchel',KeyC:'status',KeyM:'chart',Escape:'pause'}
   const display=hud(day,open)
-  const prompt=context(day,play,()=>open('action'),close)
+  let speaker:Speaker|undefined
+  const prompt=context(day,play,()=>open('action'),close,who=>{speaker=who;open('conversation')})
   main.append(el)
   function close(){
+    if(speaker){speaker=undefined;play.events.changed()}
     play.showPitch()
     show()
     history.length=0
@@ -76,6 +80,10 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       plan(el,day,saves,!day.away&&(day.inside||Math.hypot(x+4,z)<10),back)
     }
     else if(next==='camp')camping(el,day,play,close)
+    else if(next==='conversation'){
+      if(!speaker)return close()
+      speakTo(el,day,speaker,play.crossing().outer?.residents()??[],close)
+    }
     else if(next==='action')prompt.list(el)
     else menu(el,next,day,saves,{open,close,back,submit,sleep:n=>{
       if(body.danger)return message(body.danger)
@@ -97,11 +105,12 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
         el.querySelector<HTMLButtonElement>(e.code==='ArrowLeft'?'[data-prev]':'[data-next]')?.click()
         e.preventDefault()
       }
-      else if((screen==='action'||screen==='camp')&&/^Digit[1-9]$/.test(e.code))el.querySelectorAll<HTMLButtonElement>('.pick')[+e.key-1]?.click()
-      else if(e.code==='ArrowDown'||e.code==='ArrowUp'){
+      else if((screen==='action'||screen==='camp'||screen==='conversation')&&/^Digit[1-9]$/.test(e.code))el.querySelectorAll<HTMLButtonElement>('.pick')[+e.key-1]?.click()
+      else if(e.code==='ArrowDown'||e.code==='ArrowUp'||screen==='conversation'&&e.code==='Tab'){
         const all=Array.from(el.querySelectorAll<HTMLButtonElement>('button:not([disabled])'))
         const i=all.indexOf(document.activeElement as HTMLButtonElement)
-        all[(i+(e.code==='ArrowDown'?1:-1)+all.length)%all.length]?.focus()
+        const forward=e.code==='ArrowDown'||e.code==='Tab'&&!e.shiftKey
+        all[i<0?(forward?0:all.length-1):(i+(forward?1:-1)+all.length)%all.length]?.focus()
         e.preventDefault()
       }else if(e.code==='Enter'&&!el.contains(document.activeElement)){
         el.querySelector<HTMLButtonElement>('.selected,.pick:not(.blocked)')?.click()
@@ -125,7 +134,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       if(!e.repeat)open(next)
     }
   },true)
-  el.addEventListener('click',e=>{if(e.target===el&&(screen==='action'||screen==='camp'))close()})
+  el.addEventListener('click',e=>{if(e.target===el&&(screen==='action'||screen==='camp'||screen==='conversation'))close()})
   let lastAlert='',lastWet=false,weak=false,error=''
   return {
     get paused(){return !!screen},get title(){return title},get screen(){return screen},
