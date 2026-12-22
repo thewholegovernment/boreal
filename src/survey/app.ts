@@ -1,0 +1,206 @@
+import * as T from 'three'
+import {$,controls,field,message,mobile} from '../input'
+import {enableSound,listen,quiet} from '../sound'
+import {Day} from '../survival/day'
+import {environmentUI} from '../environmentUI'
+import {createPlayer} from '../player'
+import {lighting} from '../lighting'
+import {air} from '../air'
+import {weather} from '../weather'
+import {smooth} from '../land'
+import type {Quality} from '../world'
+import {bank,east,path,stops,south,type Point} from './land'
+import {Stream,tileSource,limit} from './stream'
+import {landscape} from './view'
+import {cairns} from './markers'
+import {guide} from './guide'
+
+const yaw=24*Math.PI/180,forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw)
+const {clamp,damp}=T.MathUtils
+const {abs,max,min,hypot}=Math
+
+export function survey(test:boolean){
+  document.title='Boreal · Terrain survey'
+  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+  const canvas=renderer.domElement,main=document.querySelector('main')!
+  document.body.append(canvas)
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  const camera=new T.OrthographicCamera(),scene=new T.Scene()
+  const player=createPlayer(scene,false),p=player.root.position
+  const light=lighting(scene,player.root),sky=air(scene)
+  const land=landscape(scene,limit),source=tileSource(),stream=new Stream(source.load,land.attach)
+  const marks=cairns(scene,stream)
+  const floor=stream.floor
+  const rain=weather(scene,{floor,bank,onBridge:()=>false})
+  const station=new URLSearchParams(location.search).get('station')??''
+  const start=Object.hasOwn(stops,station)?stops[station]:stops['The Stair']
+  const day=new Day(),env=day.env
+  // A full traverse from either end starts with a day's light ahead.
+  env.seek(258);env.setHour(abs(start.x)>=east-2?8.25:14.1)
+  const refresh=environmentUI(env)
+  enableSound()
+  const center=new T.Vector3(),target=new T.Vector3()
+  const velocity=new T.Vector2(),origin=new T.Vector2()
+  let goal=1,zoom=1,pitch=40,vista=0,elapsed=0,grade=0,follow=0,stalls=0
+  let waiting=true,distance=0,quality:Quality,booting=true,edge=false
+  const menu=$('panel'),load=$('load'),caption=load.querySelector('p')!
+  const input=controls(canvas,()=>guidebook.action(),f=>{goal=clamp(goal*f,.76,2.35)},reset)
+  function reset(){goal=zoom=1;input.show()}
+  const guidebook=guide(p,marks,jump,direction=>{
+    if(direction&&abs(p.z-path(p.x))>1.1){message('Step onto the trail to follow it');return}
+    if(direction*velocity.x<0)velocity.set(0,0)
+    follow=direction
+  },()=>input.show())
+  function resize(){
+    renderer.setPixelRatio(min(devicePixelRatio*Number(field('scale').value),{high:2,balanced:1.35,low:1}[quality]))
+    renderer.setSize(innerWidth,innerHeight)
+  }
+  function preset(q:Quality){
+    quality=q;field('quality').value=q
+    field('scale').value=String({high:1,balanced:.9,low:.65}[q])
+    light.shadows(q);resize()
+  }
+  preset(mobile?'balanced':'high')
+  window.onresize=resize
+  field('quality').onchange=()=>preset(field('quality').value as Quality)
+  field('scale').oninput=resize
+  field('stats').onchange=()=>{$('fps').hidden=!field('stats').checked}
+  $('resetCam').onclick=reset
+  $('photo').onclick=()=>{
+    input.show();draw()
+    canvas.toBlob(blob=>{
+      if(!blob)return
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(blob);a.download='Boreal-survey.png';a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    })
+  }
+  function jump(point:Point){
+    const {x,z}=point
+    $('message').style.opacity='0'
+    $('message').textContent=''
+    p.set(x,0,z)
+    stream.focus(x,z)
+    velocity.set(0,0);grade=distance=follow=0
+    waiting=booting=true;edge=false
+    reset();quiet();main.hidden=true;load.hidden=false
+  }
+  function ready(){
+    if(stream.error){caption.textContent='Terrain unavailable. Reload to try again.';return false}
+    if(waiting&&!stream.full){
+      caption.textContent='Surveying the valley  ·  '+stream.count+' / '+limit
+      return false
+    }
+    if(waiting){
+      waiting=false
+      if(!stream.open(p.x,p.z)){
+        // Off-trail viewpoints can fall on steep rock. Seek the nearest
+        // open footing without changing the authored terrain.
+        outer:for(let r=.25;r<=16;r+=.25)for(let a=0;a<6.28;a+=.19){
+          const x=p.x+r*Math.cos(a),z=p.z+r*Math.sin(a)
+          if(stream.open(x,z)){p.x=x;p.z=z;break outer}
+        }
+      }
+      p.y=floor(p.x,p.z);player.update(0,0,0,floor)
+      updateCamera(0)
+      light.invalidate()
+      load.hidden=true;main.hidden=false
+    }
+    return true
+  }
+  function move(dt:number){
+    const v=input.direction().rotateAround(origin,-yaw)
+    if(v.lengthSq())follow=0
+    if(follow){
+      const ahead=p.x+follow*.8
+      v.set(follow*.8,path(ahead)-p.z).setLength(2.25)
+    }
+    const oldX=p.x,oldZ=p.z,oldY=p.y
+    velocity.lerp(v,1-Math.exp(-dt*(v.lengthSq()?11:16)))
+    const speed=velocity.length()
+    if(speed>.001){
+      const u=velocity.x/speed,w=velocity.y/speed
+      const rise=(floor(p.x+.45*u,p.z+.45*w)-p.y)/.45
+      const scale=(p.y<0?.68:1)/(hypot(1,rise)*(1+.49*max(0,rise)))
+      stream.move(p,velocity.x*dt*scale,velocity.y*dt*scale)
+      if(follow&&(p.x*follow>=east-.2||abs(p.x-oldX)<dt*.03))follow=0
+      const atEdge=abs(p.x)>east-.2||abs(p.z)>south-.2
+      if(atEdge&&!edge)message('Edge of the survey')
+      edge=atEdge
+    }
+    stream.focus(p.x,p.z)
+    p.y=floor(p.x,p.z)
+    const dx=p.x-oldX,dz=p.z-oldZ,dy=p.y-oldY,dist=hypot(dx,dz)
+    grade=damp(grade,dist>.0001?dy/dist:0,6,dt)
+    distance+=hypot(dist,dy)
+    player.update(dt,dx/(dt||1),dz/(dt||1),floor)
+    day.wading=max(0,-p.y)
+    listen(day,p.x,p.z,dist,bank(p.x,p.z))
+  }
+  function updateCamera(dt:number){
+    // A crest reveals the valley floor. Pull gently back as the view opens.
+    // Looking up from the foot, lift the eye above the intervening lip.
+    let rise=0,drop=0
+    for(let d=1;d<=40;d+=.8){
+      rise=max(rise,(floor(p.x+forwardX*d,p.z+forwardZ*d)-p.y)/d)
+      if(d<24)drop=max(drop,p.y-floor(p.x-forwardX*d,p.z-forwardZ*d),
+        p.y-floor(p.x-d,p.z),p.y-floor(p.x,p.z+d))
+    }
+    const clearance=clamp(Math.atan(rise)*180/Math.PI+6,40,76)
+    const open=smooth(7,24,drop)
+    pitch=dt?damp(pitch,clearance,clearance>pitch?15:4,dt):clearance
+    vista=dt?damp(vista,open,2.3,dt):open
+    zoom=damp(zoom,goal,9,dt)
+    target.set(velocity.x*.26,1.2+vista*.56,velocity.y*.26).add(p)
+    center.lerp(target,dt?1-Math.exp(-dt*9):1)
+  }
+  function step(dt:number){
+    if(!stream.ready(p.x,p.z)){stalls++;return}
+    if(menu.hidden&&!booting){
+      elapsed+=dt;env.advance(dt);move(dt);updateCamera(dt)
+    }else quiet()
+    marks.update(p);guidebook.update(p.y,grade,follow);refresh()
+    booting=false
+  }
+  function draw(){
+    const aspect=innerWidth/innerHeight
+    const h=min(15,30/aspect,clamp(15.55*Math.sqrt(1.65/aspect),12,23)*(.5+.145*vista)/zoom)
+    camera.position.setFromSphericalCoords(50,(90-pitch)*Math.PI/180,yaw).add(center)
+    Object.assign(camera,{left:-h*aspect,right:h*aspect,top:h,bottom:-h,far:125})
+    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    light.update(elapsed,env,center)
+    // Aerial separation between near rock and the forest below it.
+    const haze=scene.fog as T.Fog
+    haze.far-=min(8*vista,max(0,haze.far-69))
+    land.render(elapsed,p,camera,env,quality)
+    sky(elapsed,center,env)
+    rain(elapsed,env,player.root,camera,center,quality)
+    renderer.render(scene,camera)
+  }
+  function stats(){
+    const {calls,triangles}=renderer.info.render
+    return {x:p.x,y:p.y,z:p.z,pitch,grade,follow,distance,calls,triangles,mode:source.mode,stalls,
+      ...renderer.info.memory,active:stream.count,built:stream.built,evicted:stream.evicted,maxUpload:stream.maxUpload}
+  }
+  window.addEventListener('blur',()=>{follow=0;quiet()})
+  jump(start)
+  let previous=performance.now(),stamp=previous,frames=0
+  function frame(t:number){
+    const dt=clamp((t-previous)/1000,0,.1);previous=t
+    if(ready()){
+      step(dt);draw()
+      frames++
+      if(t-stamp>=900){
+        const s=stats()
+        $('fps').textContent=Math.round(frames*1000/(t-stamp))+' fps · '+s.calls+' draws · '+s.mode+'\n'+
+          s.active+' tiles · '+s.evicted+' released · '+s.stalls+' waits\n'+
+          Math.round(p.x)+', '+Math.round(p.z)+' · '+Math.round(distance)+' m walked'
+        stamp=t;frames=0
+      }
+    }
+    if(!test||waiting)requestAnimationFrame(frame)
+  }
+  if(test)Object.assign(window,{survey:{jump,ready,step,draw,stats,stream,env,marks,renderer,stops}})
+  requestAnimationFrame(frame)
+}

@@ -130,3 +130,7 @@ The [item plates](src/ui/items.ts), [woodsman portrait](src/ui/portrait.ts), [ic
 `src/survival/harvestModels.ts` builds the irregular spruce section and tangled brush as instanced meshes. A trimmed fall uses the existing shoulder log. The brush shares the reach of the original stick pickup. `woodpileStudy` in `src/ui/items.ts` draws the changing reserve in the [winter journal](docs/firewood).
 
 Pine Bank uses original Joinery beams for striped cloth signs, log walls, plank roof, chimney, stock and counter. The keeper uses a separate instance of the woodsman rig with a knitted cap. Freight and chest meshes come from the river country.
+
+## Terrain survey
+
+The [survey](docs/survey) assembles the existing fir, pine, aspen, birch and snag specimens into streamed stands. `src/survey/tile.ts` builds the escarpment fins, broken slate, talus, shingle and brush using the shared rock and plant generators. `paint.ts` combines stone grain and brush marks in world space to reveal the bedding, trail and snow line. The small ochre flag and stone stack in `markers.ts` use Joinery. These additions require no image or model downloads.

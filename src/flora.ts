@@ -506,7 +506,7 @@ export function undergrowth(scene:T.Scene,trees:Tree[],
   }
   const detail:T.Mesh[]=[]
   paint(mat,depth,detail)
-  leaves(scene,trees,uniforms)
+  if(trees.length)leaves(scene,trees,uniforms)
   let reduced=false
   return (seconds:number,quality:'high'|'balanced'|'low',e:Environment)=>{
     const late=e.day+e.hour/24

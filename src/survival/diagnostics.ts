@@ -45,7 +45,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     <small id="diagnosis" style="display:block;white-space:pre-line;line-height:1.7;margin:8px 0"></small>
     <button id="inspectSave">Inspect local save</button>
     <pre id="testSave" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:32dvh;overflow:auto;font-size:12px;user-select:text"></pre>`
-  $('openLab').after(details)
+  const survey=document.createElement('button')
+  survey.textContent='Terrain survey ↗'
+  survey.onclick=()=>window.open('?survey','_blank','noopener')
+  $('openLab').after(survey,details)
   for(const input of details.querySelectorAll('input[type=range]'))(input as HTMLElement).style.touchAction='none'
   details.querySelectorAll('select').forEach(select=>select.style.cssText='width:64%;min-width:0;padding:0 5px;font-size:14px')
   function result(text:string){

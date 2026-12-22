@@ -139,9 +139,7 @@ export function terrain(scene:T.Scene,trees:Tree[],stones:Rock[],survival=false)
   return {shade:(x:number,z:number,r:number)=>ao(x,z,r,r),update}
 }
 
-// Each watershed paints its own land cover. Both use the same eight-metre
-// bristle pattern, wetness and frost response, and sheltered snow deposition.
-export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,span:number,rand:()=>number){
+export function bristles(rand:()=>number){
   // Repeat only the finest dry-brush grain, far below the scale of landmarks.
   const grain=document.createElement('canvas')
   grain.width=grain.height=512
@@ -153,6 +151,13 @@ export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,
   }
   const fleck=new T.CanvasTexture(grain)
   fleck.wrapS=fleck.wrapT=T.RepeatWrapping
+  return fleck
+}
+
+// Each watershed paints its own land cover. Both use the same eight-metre
+// bristle pattern, wetness and frost response, and sheltered snow deposition.
+export function groundMaterial(map:T.CanvasTexture,cover:Uint8Array,grid:number,span:number,rand:()=>number){
+  const fleck=bristles(rand)
   const shelter=new T.DataTexture(cover,grid,grid)
   shelter.magFilter=shelter.minFilter=T.LinearFilter
   shelter.needsUpdate=true

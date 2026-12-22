@@ -120,3 +120,9 @@ Leave the bed and the hearth readable on either side of the larder. Hang a few p
 Keep the sharp pale splinters on a snapped spruce readable beside the darker bark. The scatter of limbs should distinguish a fresh fall from a neat log. Keep the familiar approach camera, modest snow on upper surfaces, and a clear working side. Avoid additional cutaways or permanent markers. See [the western pines and ridge](docs/firewood).
 
 At Pine Bank, reserve the indigo of the keeper’s cap for small repeating accents on the way west. Keep the approach open at eye level. Let the counter, stacks of cloth and light in the windows identify the destination without a marker.
+
+## Reading elevation in the survey
+
+Show the difference between a tread, its upper wall and the drop below it in the same frame. Anchor the crest with split stone, broken bedding and occasional exposed steps. Let crowns in the hollow sit below the player's feet. The low ground loses contrast in haze. Steep faces keep less snow, so that this difference survives a blizzard.
+
+Keep Boreal's normal angle and heading on open ground. Ease the view back at a drop and lift it only to clear intervening terrain. Plan the height of foreground crowns against the sightline to the trail before relying on local cutaways. Check [the same slope in autumn and winter](docs/survey) in both directions.

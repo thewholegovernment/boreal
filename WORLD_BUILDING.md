@@ -79,3 +79,9 @@ Each [opening](src/survival/windfallSites.ts) needs a unique permanent ID, dry g
 ### Pine Bank
 
 One resident keeps a storehouse on the western fringe of the home woods. Blue cloth ties the footpath to the trade goods at the counter. The eastern river country stays uninhabited. Its abandoned wintering post and finite cache are separate from Pine Bank.
+
+### Experimental watershed
+
+The [terrain survey](docs/survey) is independent of the cabin and High Water. Its place names and scale are provisional. Gravel Ford is the low point of an eastbound traverse from Western Spruce through an old burn, Poplar Hills, The Stair and Windward Heights to East Hollow. Deep water separates the banks away from the gravel bar. The northern lake bluff and southern sedge flats give the river different silhouettes on either side of the crossing. Use river level as the vertical datum.
+
+For a longer expedition, put a reason to stop or leave the trail beyond the first ridge. Returning by the same route should let a traveller recognise the terrain from the opposite side. Keep the tread readable without lining it with flags. The survey's cairns belong to the player.

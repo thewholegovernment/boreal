@@ -30,8 +30,8 @@ export function enableSound(){
     else unlock()
   })
 }
-export function listen(day:Day,x:number,z:number,distance:number){
-  if(level&&!document.hidden)mix?.update(day,x,z,distance)
+export function listen(day:Day,x:number,z:number,distance:number,shore?:number){
+  if(level&&!document.hidden)mix?.update(day,x,z,distance,shore)
 }
 export function quiet(){mix?.mute()}
 export function impact(gun=false){if(level)mix?.strike(gun)}
@@ -97,14 +97,14 @@ function createMix(ctx:AudioContext){
   let active=false,next=0,step=0,pop=0,bird=0,thunder=0,drop=0
   function volume(){master.gain.setTargetAtTime(active?volumes[level]:0,ctx.currentTime,.055)}
   function mute(){if(active){active=false;volume();step=0}}
-  function update(day:Day,x:number,z:number,distance:number){
+  function update(day:Day,x:number,z:number,distance:number,shoreDistance?:number){
     if(ctx.state!=='running')return
     const t=ctx.currentTime,e=day.air,inside=day.inside
     if(!active){active=true;volume();next=t;bird=t+random(3,10)}
     step+=distance
     if(step>.81){
       step%=.81
-      const boards=inside||(!day.away&&onBridge(x,z))
+      const boards=inside||(shoreDistance===undefined&&!day.away&&onBridge(x,z))
       burst(boards?153:225,random(.22,.34),.22)
       if(boards)note(120,78,.041,.15)
       else burst(day.wading?3100:e.snow>.25?1480:930,day.wading?.14:.081,.28,.018,.026)
@@ -125,7 +125,7 @@ function createMix(ctx:AudioContext){
       burst(inside?480:random(1700,4200),.073*e.rain,.12)
       drop=t+random(.04,.36)/e.rain
     }
-    const shore=day.away?upstream(x,z):bank(x,z)
+    const shore=shoreDistance??(day.away?upstream(x,z):bank(x,z))
     water(inside?0:.275*Math.exp(-Math.max(0,shore)/4)*(1-.8*e.ice),690+gust*180)
     const heat=day.fire.intensity*Math.exp(-day.fireDistance/(inside?6:3))
     fire(heat*.34*gust)

@@ -44,7 +44,7 @@ function patina() {
   return tex
 }
 
-function stone() {
+export function stone() {
   const grain = patina()
   const season = {value:new THREE.Vector4(0,0,0,0)}
   const ice = {value:0}
@@ -119,7 +119,7 @@ function stone() {
     season.value.set(e.snow,e.wetness,e.winter,e.spring)
     ice.value = e.ice
   }
-  return {material:mat,update}
+  return {material:mat,update,grain}
 }
 
 type Ring = THREE.Vector2[]
@@ -147,7 +147,7 @@ function fracture(ring:Ring, angle:number, offset:number) {
   return halves
 }
 
-function shape(rock:Rock, batch:Batch) {
+export function shape(rock:Rock, batch:Batch) {
   const {x,y,z,rx,rz,h,wet,seed} = rock
   const rng = random(seed ^ Math.imul(seed,7133471))
   const size = Math.max(rx,rz,h*.72)

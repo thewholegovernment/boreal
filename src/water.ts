@@ -190,8 +190,7 @@ const cascade = /* glsl */`
     + glintColor*white*(.07+.23*edgeLight)*(.9-k*.45);
 `
 
-export function water(scene: T.Scene, stones: Stone[] = []) {
-  const x = riverX(lip), base = level(impact), top = level(lip)
+export function waterPaint(x:number,impact:number) {
   const uniforms = {
     seconds: {value: 0}, twilight: {value: 0}, grain: {value: brushField()},
     source: {value: new T.Vector2(x, impact)},
@@ -226,6 +225,47 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
     }
     return mat
   }
+  let previous=0, extraFlow=0
+  const update=(timeSeconds:number,e:Environment) => {
+    const { daylight:day, golden:gold, moon, dusk, sunX, sunY }=e
+    // Accumulate phase instead of multiplying elapsed time by a changing
+    // current speed. This prevents visible jumps when wind or melt changes.
+    const dt=Math.max(0,Math.min(.25,timeSeconds-previous))
+    previous=timeSeconds
+    const drift=uniforms.windDrift.value
+    drift.x+=dt*e.windX*.52
+    drift.y+=dt*e.windZ*.52
+    uniforms.gust.value.set(e.windX,e.windZ)
+    uniforms.roughnessWind.value=e.wind
+    uniforms.freeze.value=e.ice
+    uniforms.snowpack.value=min(1,e.snow+.06*e.snowfall)
+    uniforms.rainfall.value=e.rain
+    const runoff=min(1,e.spring+.13*e.wetness)
+    uniforms.runoff.value=runoff
+    extraFlow+=runoff*dt*.38
+    uniforms.discharge.value=timeSeconds+extraFlow
+    const cloud=min(1,e.cloud+.25*e.fog)
+    uniforms.overcast.value=cloud
+    uniforms.seconds.value=timeSeconds
+    uniforms.twilight.value=dusk
+    // Compute the linear-light palette once per frame, shared by all reaches.
+    // Moonlight arrives from the opposite side of the sky.
+    uniforms.lightArc.value.set(sunX*(1-2*moon),Math.abs(sunY))
+    uniforms.skyColor.value.set(.052+.017*day+.34*gold, .058+.061*day+.071*gold+.024*moon, .135+.076*moon-.053*gold)
+    uniforms.glintColor.value.set(.054+.43*day+.49*gold+.046*moon, .073+.37*day+.11*gold+.092*moon, .117+.23*day-.073*gold+.172*moon)
+    uniforms.foamColor.value.set(.81-.23*dusk+.13*gold,.95-.15*dusk-.117*gold,.91+.073*dusk-.19*gold)
+    const tint=uniforms.skyColor.value.multiplyScalar(1-.73*cloud)
+    tint.x+=.091*cloud+.41*e.flash
+    tint.y+=.112*cloud+.49*e.flash
+    tint.z+=.132*cloud+.62*e.flash
+    uniforms.glintColor.value.multiplyScalar(1-.79*cloud+e.flash*1.8)
+  }
+  return {material,uniforms,update}
+}
+
+export function water(scene: T.Scene, stones: Stone[] = []) {
+  const x = riverX(lip), base = level(impact), top = level(lip)
+  const {material,uniforms,update}=waterPaint(x,impact)
   const surface = material(false), falling = material(true)
   const add = (geo:T.BufferGeometry, mat:T.Material, order:number) => {
     const mesh = new T.Mesh(geo,mat)
@@ -291,41 +331,7 @@ export function water(scene: T.Scene, stones: Stone[] = []) {
   const mist = spray(x,base,impact,uniforms)
   mist.renderOrder=-1
   scene.add(mist)
-  let previous=0, extraFlow=0
-  return (timeSeconds:number,e:Environment) => {
-    const { daylight:day, golden:gold, moon, dusk, sunX, sunY }=e
-    // Accumulate phase instead of multiplying elapsed time by a changing
-    // current speed. This prevents visible jumps when wind or melt changes.
-    const dt=Math.max(0,Math.min(.25,timeSeconds-previous))
-    previous=timeSeconds
-    const drift=uniforms.windDrift.value
-    drift.x+=dt*e.windX*.52
-    drift.y+=dt*e.windZ*.52
-    uniforms.gust.value.set(e.windX,e.windZ)
-    uniforms.roughnessWind.value=e.wind
-    uniforms.freeze.value=e.ice
-    uniforms.snowpack.value=min(1,e.snow+.06*e.snowfall)
-    uniforms.rainfall.value=e.rain
-    const runoff=min(1,e.spring+.13*e.wetness)
-    uniforms.runoff.value=runoff
-    extraFlow+=runoff*dt*.38
-    uniforms.discharge.value=timeSeconds+extraFlow
-    const cloud=min(1,e.cloud+.25*e.fog)
-    uniforms.overcast.value=cloud
-    uniforms.seconds.value=timeSeconds
-    uniforms.twilight.value=dusk
-    // Compute the linear-light palette once per frame, shared by all reaches.
-    // Moonlight arrives from the opposite side of the sky.
-    uniforms.lightArc.value.set(sunX*(1-2*moon),Math.abs(sunY))
-    uniforms.skyColor.value.set(.052+.017*day+.34*gold, .058+.061*day+.071*gold+.024*moon, .135+.076*moon-.053*gold)
-    uniforms.glintColor.value.set(.054+.43*day+.49*gold+.046*moon, .073+.37*day+.11*gold+.092*moon, .117+.23*day-.073*gold+.172*moon)
-    uniforms.foamColor.value.set(.81-.23*dusk+.13*gold,.95-.15*dusk-.117*gold,.91+.073*dusk-.19*gold)
-    const tint=uniforms.skyColor.value.multiplyScalar(1-.73*cloud)
-    tint.x+=.091*cloud+.41*e.flash
-    tint.y+=.112*cloud+.49*e.flash
-    tint.z+=.132*cloud+.62*e.flash
-    uniforms.glintColor.value.multiplyScalar(1-.79*cloud+e.flash*1.8)
-  }
+  return update
 }
 
 // Instanced camera-facing quads. A dense scatter of short ballistic droplets

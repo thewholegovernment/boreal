@@ -285,7 +285,7 @@ function rootFlare(scene:T.Scene,trees:Tree[],heightAt:typeof ground) {
   }
 }
 
-export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
+export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
   rootFlare(scene,trees,heightAt)
   const clock={value:0}, subject={value:new V()}, opening={value:1}
   const mat=new T.MeshLambertMaterial({
@@ -429,18 +429,24 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
     if(!batches.has(id))batches.set(id,[])
     batches.get(id)!.push(tree)
   }
+  // A moving stand reuses the same ten specimen buffers through every
+  // handoff. Prepare bounds only on arrival, release them with the tile.
+  const kinds:Tree['kind'][]=['pine','fir','birch','aspen','snag']
+  if(capacity)for(const kind of kinds)for(const n of [0,1])batches.set(kind+n,[])
+  const edit=new Map<string,(key:number,group?:Tree[])=>void>()
   const dummy=new T.Object3D()
   const cameraFrustum=new T.Frustum(),projection=new T.Matrix4()
   const deciduous:T.BufferGeometry[]=[]
   const filters:((shadow?:T.Frustum)=>void)[]=[]
   for(const [id,batch] of batches) {
-    const geo=specimen(batch[0].kind,723+Number(id.slice(-1))*21)
+    const kind=id.slice(0,-1) as Tree['kind']
+    const geo=specimen(kind,723+Number(id.slice(-1))*21)
     geo.computeBoundingBox()
-    const group=new T.InstancedMesh(geo,mat,batch.length)
+    const group=new T.InstancedMesh(geo,mat,capacity||batch.length)
     group.customDepthMaterial=depth
-    if(batch[0].kind==='birch'||batch[0].kind==='aspen')deciduous.push(geo)
+    if(kind==='birch'||kind==='aspen')deciduous.push(geo)
     group.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    const instances=batch.map(tree=>{
+    const prepare=(tree:Tree)=>{
       const rand=random(tree.seed*127)
       const s=tree.height*.1
       dummy.position.set(tree.x,tree.y,tree.z)
@@ -452,10 +458,17 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
       const color=new T.Color(.83+rand()*.43,1,.82+rand()*.41).multiplyScalar(light)
       const bounds=geo.boundingBox!.clone().applyMatrix4(transform).expandByScalar(.58*s)
       return {transform,color,bounds}
+    }
+    type Instance=ReturnType<typeof prepare>
+    const stands=new Map<number,Instance[]>()
+    if(capacity)edit.set(id,(key,trees)=>{
+      if(trees)stands.set(key,trees.map(prepare))
+      else stands.delete(key)
     })
+    else stands.set(0,batch.map(prepare))
     let visible=0,total=0
-    const extra:typeof instances=[]
-    const upload=(record:typeof instances[number])=>{
+    const extra:Instance[]=[]
+    const upload=(record:Instance)=>{
       group.setMatrixAt(total,record.transform)
       group.setColorAt(total,record.color)
       total++
@@ -463,7 +476,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
     filters.push(shadow=>{
       total=0
       extra.length=0
-      for(const record of instances){
+      for(const stand of stands.values())for(const record of stand){
         if(cameraFrustum.intersectsBox(record.bounds))upload(record)
         else if(shadow?.intersectsBox(record.bounds))extra.push(record)
       }
@@ -489,7 +502,7 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
   }
   let sun:T.DirectionalLight|undefined
   let lastLeaves=-1,lastSnow=-1
-  return (timeSeconds:number,player:T.Vector3,camera:T.OrthographicCamera,e:Environment)=>{
+  const render=(timeSeconds:number,player:T.Vector3,camera:T.OrthographicCamera,e:Environment)=>{
     weather.breeze.value.set(e.windX,e.windZ,e.wind)
     weather.season.value.set(e.leaves,e.spring,e.autumn,smooth(206,245,e.day+e.hour/24))
     weather.climate.value.set(e.snow,e.winter,e.wetness,e.leafFall)
@@ -517,4 +530,8 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground) {
     subject.value.y+=1
     subject.value.applyMatrix4(camera.matrixWorldInverse)
   }
+  function replace(key:number,trees?:Tree[]){
+    for(const [id,set] of edit)set(key,trees?.filter(t=>t.kind+(t.seed&1)===id))
+  }
+  return Object.assign(render,{replace})
 }

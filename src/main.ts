@@ -292,6 +292,13 @@ function boot(){
  setTimeout(()=>$('keys').style.opacity='0',9000)
 }
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ if(query.has('survey')){
+   import('./survey/app').then(m=>m.survey(test)).catch(err=>{
+     $('load').querySelector('p')!.textContent='Could not open terrain survey. Reload to retry.'
+     console.error(err)
+   })
+   return
+ }
  try{boot()}catch(err){
    $('load').querySelector('p')!.textContent='Could not start. Check WebGL 2 support and reload.'
    throw err

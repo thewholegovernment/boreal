@@ -66,3 +66,9 @@ The afternoon median rose about 7% despite lower submission counts. In heavy clo
 4. Test landscape orientation lock, Safari's fullscreen fallback, safe areas, page resizing, simultaneous touches and PNG handling on real devices. Watch for accidental browser gestures. Preserve browser play without fullscreen.
 5. Observe whether first-time visitors can read nearby obstacles while losing track of the way home. Compare the same approach to the cabin during summer, twilight and a winter storm. Calibrate seasonal rates against a chosen northern North American region before attaching gameplay consequences.
 6. Snow depth, freeze and wetness are normalized estimates. The renderer varies coverage by surface, warmth, exposure and shelter. There is no volume-conserving snowpack, meteorological data feed or load-bearing ice simulation. Navigation uses the same geometry in all seasons. The 365-day calendar repeats its weather pattern and omits leap days. Point lights have limited range and cast no additional shadow maps.
+
+## Streaming terrain prototype
+
+The [separate survey valley](docs/survey) tests a full day's walk and visible changes in elevation before extending High Water. Next, check frame pacing, memory and sustained battery load on physical phones over the entire trail. Test off-trail sightlines on both sides of the ridge.
+
+The first expedition trial should put an overnight camp, a cache and a return journey on this terrain. Verify persistence through eviction and reload, the tradeoff between supplies and travelling weight, and enough daylight to retreat. Keep existing journeys intact while testing the trip.

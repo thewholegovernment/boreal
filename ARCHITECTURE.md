@@ -150,3 +150,14 @@ The survival world clears a corridor around pineRoute.ts before meshing. pineBan
 ### Outdoor sound
 
 src/sound.ts unlocks Web Audio from user input during survival play. Wind, foliage, rain, water and fire share a three-second stereo noise buffer. Independent filters follow the current region, shelter and fire distance at roughly 10 Hz. Travel distance drives footsteps. Wood impacts and gun reports use animation cues. Sound runs on real time during accelerated activities and never changes simulation state. Test the production preview with URL set to its root and node tests/sound.mjs to meter the browser output and exercise the saved touch setting.
+
+## Streaming terrain survey
+
+`?survey` loads `src/survey/app.ts` instead of booting the survival or legacy world. The app uses the same player, sound, lighting, controls, environment and weather. It advances the environmental clock only. The survey never opens the journey journal. `markers.ts` persists the coordinates of up to 32 cairns under `boreal.survey.marks.1`. This tests a change that has to survive unloading a place. Position, time and base geometry are transient.
+
+- `land.ts` owns the watershed, route and landmarks. `tile.ts` samples each 24 m square at 0.5 m intervals in world space. A border of extra heights gives adjoining edges the same normals. Planting uses a seeded 3 m lattice with neighbouring cells included for shade. Each plant has a single owner. Footing and roots use the same triangle diagonal as the ground mesh.
+- `stream.ts` maintains a 6 × 6 window with a 2 m margin against repeated reversals. Each focus change releases old tiles, requests the nearest missing ones first and discards stale worker replies. The integer key combines signed tile indices as `i * 1024 + j` within this bounded valley. Revisit the key before extending the north to south range to 1024 tiles. Landmark jumps wait for a full window. Walking pauses if a 44 m margin around the player is incomplete.
+- `worker.ts` transfers vertex arrays for one square at a time. The main thread fallback builds one square per animation frame. `view.ts` reuses shared materials and ten tree batches. Each eviction removes trees, collision data and scene references and disposes the tile's geometry. The number of resident squares is bounded. Their memory use varies with stand density.
+- `guide.ts` plots the eastbound trail profile. Walking samples the actual change of height in the direction of travel. Deep water and cliffs block the route, while shallows and ascents slow it. The optional trail follower steers the same controller as manual input.
+
+[Survey checks and gallery](docs/survey) include the whole traverse, stale requests, boundary continuity and marker restoration.
