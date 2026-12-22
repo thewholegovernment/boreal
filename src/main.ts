@@ -256,6 +256,7 @@ function boot(){
    }
    if(!arriving.hidden)arriving.hidden=true
    if(title){
+     play?.living.reset()
      w.player.root.visible=false
      w.render(elapsed,evening,camera,point,quality)
      renderer.render(scene,camera)
@@ -274,6 +275,7 @@ function boot(){
      const {Lab}=await import('./animation/lab')
      input.show()
      main.hidden=true
+     play?.living.reset()
      lab=new Lab({world:scene,renderer,player:w.player.root,
        render:(camera,center)=>w.render(elapsed,environment,camera,center,quality,legacy?undefined:day),
        leave(){

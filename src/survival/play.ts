@@ -1,3 +1,4 @@
+import {wilderness} from '../living'
 import {east,south} from '../survey/land'
 import {impact} from '../sound'
 import * as T from 'three'
@@ -161,9 +162,11 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     end:notice=>{cancel(true);if(notice)message(notice)}
   })
   const animals=signs()
+  const living=wilderness(day,pos,()=>day.away?crossing().trees:w.trees,open,(x,z)=>surface()(x,z))
+  let pace=0
   const hunt=hunting(day,pos,{
     start:req=>motion.start(req),save:()=>events.changed(),end:()=>cancel(true),notify:message,
-    turn:yaw=>{root.rotation.y=yaw},height:(x,z)=>surface()(x,z),open,fall:animals.fall
+    turn:yaw=>{root.rotation.y=yaw},height:(x,z)=>surface()(x,z),open,fall:animals.fall,shot:living.report
   })
   function toggleHunt(){
     if(!request)hunt.toggle()
@@ -197,7 +200,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     lining.visible=!!stores.equipped.lining
     day.inside=inside
     day.region=region
-    hunt.reset();animals.reset()
+    hunt.reset();animals.reset();living.reset()
     cache=bed=undefined;lastFord='';showPitch()
     day.sheltered=false;day.wading=0
     const {x,z}=point
@@ -321,7 +324,10 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     motion.start({
       action:support?'settled-'+support:choice.clip,speed:choice.speed??1,repetitions:choice.repeats??1,workingHeight:choice.height,
       onEvent:(cue,cycle)=>{
-        if(cue.name==='wood-impact')impact()
+        if(cue.name==='wood-impact'){
+          impact()
+          living.chop()
+        }
         if(site&&site.windfall&&cue.name==='wood-impact'){
           const area=day.away?crossing().wild:wild
           area.chip(site,root.rotation.y,choice.height!)
@@ -431,6 +437,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }else day.advance(dt,active)
     if(body.cause){cancel(true);return}
     animals.step(dt)
+    pace=speed
     hunt.update(dt,speed,active==='labor'||current?.id==='chop'||current?.id==='split')
     const carried=haul?'log':hunt.stalking?(stores.pack.gun?'stalk':'sneak'):
       stores.equipped.gun?'gun':stores.equipped.rod?'rod':stores.equipped.axe?'axe':stores.pack.wood>=4?'firewood':undefined
@@ -456,6 +463,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
         hide.update(rack?.kind,rack?.dry??0,held===frame?request?.clip:undefined,motion.progress,day.air)
       }
       animals.draw(day,exterior,center,t,surface(),hunt.stalking,request?.id==='dress'?held:undefined)
+      living.draw(exterior,t,pace,q,request?.id==='fish')
       ripples(day,exterior,center,t,request?.id==='fish'?held:undefined)
       if(held&&request?.rackSize){
         rack??=smoker()
@@ -477,7 +485,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
   }
   sites=outdoors
-  return {room,nav,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,showPitch,
+  return {living,room,nav,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,showPitch,
     get preview(){return preview},get revision(){return revision},get sleepingSite(){return bed},events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
     get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},
