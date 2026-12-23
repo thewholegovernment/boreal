@@ -1,0 +1,27 @@
+:root{color-scheme:dark;background:#101b18;color:#ebe5ce;font:16px/1.55 system-ui,sans-serif;--gold:#e4bb77;--rule:1px solid #e4bb7742}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#2b3e32 0,transparent 66vh)}
+main{max-width:780px;padding:clamp(16px,4.2vw,48px);margin:auto;overflow-wrap:anywhere}
+h1,h2,h3,h4{font-family:Georgia,serif;font-weight:400;line-height:1.15;margin:.5em 0}
+h1,h2{font-size:clamp(2rem,6vw,3rem)}h3{margin-top:1.5em;font-size:1.5em;color:var(--gold)}
+h4{font-size:1.2rem}p{margin:.55em 0}small,figcaption{color:#c1c8b6}
+header{display:flex;gap:16px;align-items:center;text-transform:uppercase;font-size:.75rem;letter-spacing:.22em;color:var(--gold)}
+header svg{width:64px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
+a{color:var(--gold);text-underline-offset:4px}
+aside{border-block:var(--rule);margin:1.3em 0;padding:.75em 0 1.15em}
+button,.link,input,select{box-sizing:border-box;font:inherit;border:var(--rule);padding:9px 12px;min-height:46px;border-radius:3px}
+button,.link{display:inline-block;text-decoration:none;color:#17211c;background:var(--gold);cursor:pointer;font-weight:600;margin:6px 6px 0 0}
+button:disabled{opacity:.5;cursor:wait}
+input,select{background:#12211e;color:inherit;width:100%;margin-top:4px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+label{font-size:14px;color:#dfcbaa}label>*{font-size:16px}
+.wide{grid-column:1/-1}
+#status{display:block;color:var(--gold);padding-top:8px}
+table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;margin:16px 0;font-size:clamp(12px,3.5vw,16px)}
+td{border-bottom:var(--rule);padding:.6em .2em;text-align:right}
+td:first-child{text-align:left}tr:first-child{color:var(--gold)}
+summary{cursor:pointer;padding:12px 0}details{border-bottom:var(--rule);padding-block:3px}
+details p,code{color:#c8d6bd;font-size:.88rem}
+.maps{display:flex;gap:12px;flex-wrap:wrap;margin:1em 0}
+figure,.maps img{margin:0;flex:1 0 230px;max-width:100%;min-width:0;object-fit:contain}
+figure svg{width:100%;display:block;border:var(--rule);margin-top:8px;background:#0d1714}
+@media(min-width:720px){form{grid-template-columns:repeat(4,minmax(0,1fr))}}

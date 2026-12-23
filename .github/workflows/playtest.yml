@@ -1,0 +1,87 @@
+name: Boreal playtest
+run-name: ${{ inputs.preset }} · ${{ inputs.persona }} · seed ${{ inputs.seed }}
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: Trial preset
+        type: choice
+        options: [overnight, quick, first, autumn, winter, expedition, exploration, hunting, annual]
+        default: overnight
+      browser:
+        description: Browser checks (full adds survival and Alderwick)
+        type: choice
+        options: [full, quick, none]
+        default: full
+      persona:
+        description: Player habits
+        type: choice
+        options: [mixed, Newcomer, Homesteader, Explorer, Hunter, Cautious, Wanderer]
+        default: mixed
+      players:
+        description: Players (1–120, leave empty for preset)
+        type: string
+      days:
+        description: Days each (1–365, leave empty for preset)
+        type: string
+      seed:
+        description: First seed (1–2147483647)
+        type: string
+        default: '1765'
+      season:
+        description: Starting season
+        type: choice
+        options: [preset, spring, summer, autumn, winter]
+        default: preset
+      weather:
+        description: Weather
+        type: choice
+        options: [natural, clear, rain, storm, fog, blizzard]
+        default: natural
+      kit:
+        description: Starting kit
+        type: choice
+        options: [standard, lean, outfitted]
+        default: standard
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tests/playtest.mjs
+      - if: inputs.browser != 'none'
+        run: npm run build
+      - name: Run trials and write the field report
+        timeout-minutes: 150
+        env:
+          PRESET: ${{ inputs.preset }}
+          BROWSER_TESTS: ${{ inputs.browser }}
+          PERSONA: ${{ inputs.persona }}
+          PLAYERS: ${{ inputs.players }}
+          DAYS: ${{ inputs.days }}
+          SEED: ${{ inputs.seed }}
+          SEASON: ${{ inputs.season }}
+          WEATHER: ${{ inputs.weather }}
+          KIT: ${{ inputs.kit }}
+        run: |
+          npm run playtest -- --preset "$PRESET" --browser "$BROWSER_TESTS" --persona "$PERSONA" \
+            --players "$PLAYERS" --days "$DAYS" --seed "$SEED" --season "${SEASON/preset/}" \
+            --weather "$WEATHER" --kit "$KIT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Boreal-field-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: playtest-results/
+          retention-days: 14

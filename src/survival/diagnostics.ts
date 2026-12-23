@@ -49,7 +49,10 @@ export function diagnostics(day:Day,play:Play,save:Journal){
   const survey=document.createElement('button')
   survey.textContent='Terrain survey ↗'
   survey.onclick=()=>window.open('?survey','_blank','noopener')
-  $('openLab').after(survey,details)
+  const bots=document.createElement('button')
+  bots.textContent='Playtest lab'
+  bots.onclick=()=>window.open('playtest.html','_blank','noopener')
+  $('openLab').after(bots,survey,details)
   for(const input of details.querySelectorAll('input[type=range]'))(input as HTMLElement).style.touchAction='none'
   details.querySelectorAll('select').forEach(select=>select.style.cssText='width:64%;min-width:0;padding:0 5px;font-size:14px')
   function result(text:string){
