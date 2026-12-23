@@ -1,3 +1,4 @@
+import {care,canService,improved,upgradeFor} from '../survival/gear'
 import {money} from '../survival/market'
 import {weatherNames} from '../climate'
 import type {Day} from '../survival/day'
@@ -215,6 +216,17 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
         facts.push('−'+meal.nutrition+' hunger')
       }
     }
+    const upgrade=upgradeFor(item)
+    if(n&&upgrade&&s.quality[upgrade]){
+      facts.push(improved[upgrade])
+      if(item==='satchel')description='Reinforced with hide straps. Wear to carry thirteen more kilograms.'
+    }
+    if(n&&canService(item)){
+      const condition=s.durability[item]??100
+      facts.push(Math.ceil(condition)+'% condition')
+      if(!storage&&condition<100)actions+=action('care','Tend · 20 min')
+      if(condition<50)description=item==='coat'?'Thin at the seams. Mend to restore warmth.':'Work takes longer. Tend it here to restore full speed.'
+    }
     return caption+
       '<div class="bk-study">'+vignette+illustration(item)+'</div>'+
       '<h2>'+def.name+'</h2><div class="bk-facts">'+facts.join(' · ')+'</div>'+divider+
@@ -327,6 +339,12 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       if(!s.removeFood(item,1))return render('Nothing to discard')
       if(!s.pack[item])selected=undefined
       return render(saves.save()?'Discarded one portion':saves.error)
+    }
+    if(d.do==='care'&&canService(item)){
+      if(s.pack.log)return render('Set down the log first')
+      close()
+      play.start(care(day,item))
+      return
     }
     if(d.do==='reload'){
       if(!s.pack.shot)return render('You need powder and ball')

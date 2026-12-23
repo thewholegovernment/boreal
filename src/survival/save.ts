@@ -201,6 +201,7 @@ function decode(raw:string):Page{
   }
   if(page?.version===12){
     introduce(page,{market:newMarket()})
+    introduce(page.stores,{quality:{...schema.stores.quality}})
     page.version=schema.version
   }
   validate(page)
@@ -232,6 +233,7 @@ function validate(page:Page){
   if(trade.some(k=>Object.hasOwn(records,k))&&(!trade.every(k=>Object.hasOwn(records,k))||
     records['trade-shot']>12||records['trade-bread']>6||records['trade-due']>Math.ceil(b.minutes)+10080))
     throw Error('Invalid post stock')
+  if(Object.values(stores.durability).some(n=>n<0||n>100))throw Error('Invalid equipment condition')
   if(!validMarket(page.market,b.minutes))throw Error('Invalid market ledger')
   if(!validChanges(page.changes,b.minutes,records))throw Error('Invalid wilderness history')
   if(!validConversations(page.conversations,b.minutes))throw Error('Invalid conversation history')

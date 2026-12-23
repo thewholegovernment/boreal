@@ -1,3 +1,4 @@
+import {wear,workPace} from './gear'
 import {prepaid,takeBed} from './market'
 import {wilderness} from '../living'
 import {east,south} from '../survey/land'
@@ -282,7 +283,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     const path=target?approach(pos,target,open):[]
     if(!path){message('Try approaching from another side');return false}
     booked=choice.id==='sleep'&&target?.id==='inn'&&prepaid(day)
-    request=choice;site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
+    request=workPace(day,choice);site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
     return true
   }
   function needsFire(choice:Choice){
@@ -299,6 +300,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
     committed=true
     const result=work.effect?.()
+    wear(day,work.id)
     if(work.id==='pitch'||work.id==='drop'||site?.drop||site?.camp)refreshSites()
     if(result)message(result)
     events.changed()

@@ -1,5 +1,6 @@
 // One ledger per journey. Stock and buying orders are finite. Looking at
 // a price never advances the supply clock or modifies a player's inventory.
+import {maintain,improved,type Upgrade,type Tool} from './gear'
 import type {Day} from './day'
 import {items,foodDates,isPerishable,type Item} from './supplies'
 import {merchants,shut,type Merchant} from './merchants'
@@ -43,6 +44,9 @@ function shelf(kind:'buy'|'sell',goods:Goods):Line[]{
 function service(id:string,item:Item,name:string,description:string,price:number,limit=1,interval=1440):Line{
   return {id,kind:'service',item,name,description,price,limit,interval}
 }
+function repair(item:Tool,price:number){
+  return service('repair-'+item,item,items[item].name,'Have it put in good order now. You can also tend it yourself in your satchel for free in 20 minutes.',price,5,120)
+}
 export const lodging=9
 export const prepaid=(d:Day)=>d.market.bedUntil>d.body.minutes
 export function takeBed(d:Day,booked:boolean){
@@ -57,10 +61,15 @@ export const catalog:Record<Merchant,Line[]>={
     ...shelf('sell',[['smoked',5,8],['driedHare',4,8],['driedBerries',3,10],['driedMushrooms',4,8],['hide',9,3],['pelt',3,6],['wood',1,12]])
   ],
   fur:[
+    service('wool','coat','Double wool','Have Nell face your coat with fulled wool. Adds 11 points of insulation, even over your own fur lining.',78),
+    service('straps','satchel','Pack straps','Fit broad hide straps and a second gusset. Carry another 4 kg while wearing the satchel.',60),
+    repair('coat',3),repair('rod',2),
     ...shelf('sell',[['hide',14,6],['pelt',5,12],['leather',22,5],['fur',9,10],['lining',38,2]]),
     ...shelf('buy',[['leather',39,3],['fur',18,5]])
   ],
   smith:[
+    service('temper','axe','Steel axe bits','New steel edges for your axe and hatchet. Restores both tools and halves future edge wear.',54),
+    repair('axe',3),repair('hatchet',2),repair('knife',2),repair('gun',4),
     ...shelf('buy',[['shot',2,24]]),
     ...shelf('sell',[['wood',2,12],['leather',17,4]])
   ],
@@ -96,7 +105,7 @@ function quote(d:Day,id:Merchant,line:Line):Offer{
   const cold=env.winter
   const seasonal=['wood','dried','bread','hide','pelt','leather','fur','lining','smoked','driedHare'].includes(item)
   const price=kind==='service'?line.price:Math.max(1,Math.round(line.price*(1+(seasonal?.32*cold:0))))
-  const note=stock===0?'More in '+Math.ceil((lot.at+line.interval-d.body.minutes)/60)+' h':
+  let note=stock===0?'More in '+Math.ceil((lot.at+line.interval-d.body.minutes)/60)+' h':
     price>line.price?'Winter demand':undefined
   const here=d.observer,stand=merchants[id]
   let reason=shut(d,id)
@@ -107,6 +116,18 @@ function quote(d:Day,id:Merchant,line:Line):Offer{
   if(kind==='service'){
     max=1
     if(line.id==='bed'&&prepaid(d))reason??='Already paid · Lie down on the left'
+    if(line.id.startsWith('repair-')){
+      const left=s.durability[item]??100
+      note=Math.ceil(left)+'% condition'
+      if(!s.pack[item])reason??='Bring your '+items[item].name.toLowerCase()
+      else if(left>=100)reason??='Already in good order'
+    }
+    if(Object.hasOwn(improved,line.id)){
+      if(s.quality[line.id as Upgrade])reason??='Already fitted'
+      else if(line.id==='temper'&&(!s.pack.axe||!s.pack.hatchet))reason??='Bring your axe and hatchet'
+      else if(!s.pack[item])reason??='Bring your '+items[item].name.toLowerCase()
+      note='Permanent fitting'
+    }
     if(m.purse<price)reason??='Not enough coin'
   }else if(kind==='sell'){
     // An equipped lining must stay on the wearer.
@@ -147,7 +168,14 @@ export function trade(d:Day,id:Merchant,offer:Offer,n:number){
       case 'cider': body.eat(4,38);break
       case 'ale': body.eat(12,26);break
       case 'warm': break // Thermal effect is integrated while beside the stove.
-      default: return fail('Unavailable')
+      case 'wool':case 'straps':case 'temper':
+        s.quality[line.id]=true
+        maintain(d,item)
+        if(line.id==='temper')maintain(d,'hatchet')
+        body.insulation=s.insulation
+        break
+      default:
+        if(!line.id.startsWith('repair-')||!maintain(d,item))return fail('Unavailable')
     }
   }else if(isPerishable(item)){
     if(!(kind==='sell'?s.removeFood(item,n):s.addFood(item,n,d.body.minutes)))return fail('Check your provisions')

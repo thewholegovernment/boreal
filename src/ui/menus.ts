@@ -90,6 +90,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     title('Field notes','Living here')
     const tips=[
       ['Travel', mobile?'Drag the stick to walk. Tap the runner to change pace. Pinch to zoom. Tap the action near an object.':'Move with WASD or arrows, hold Shift to run and scroll to zoom. Press E to work or choose an action.'],
+      ['Tool care','When tools are worn they work more slowly. Tend them in your satchel for 20 minutes, even far from home. A threadbare coat can be mended the same way.'],
       ['Alderwick','Approach a villager at work or at rest. Choose Greet, then Talk. Ask again for details. Try a porter for the road home or a fisher for word of the river.'],
       ['Supplies', 'Open the satchel to eat, drink or equip gear. Tap the condition rings to check your health.'+(mobile?'':' Use I for the satchel and C for condition.')],
       ['Water & food','Follow the path east. Step off the bridge approach and down to the bank to fill the canteen. Boil water and roast venison over a flame.'],
@@ -106,6 +107,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
       ['Camping','Take the bedroll and canvas from the cabin chest. Outdoors, choose Make camp from your satchel'+(mobile?'':' or press B')+'. Compare sites, then pitch. Bring tinder and sticks. Cut logs with a hatchet for extra fuel.'],
       ['Pine Bank','Take the path west behind the hide frame. At the bend follow blue cloth past the old pines. The trader buys skins for powder and ball, and smoked trout or dried berries for hardtack.'],
       ['High Water','Cross the cabin bridge and follow the path east to an ochre sign. Pack water, food and dry wood. Choose River sketch in the pause menu'+(mobile?'':' or press M')+' to study the crossings. On the regional map, select a name and walk from a nearby trail. At 3× the clock speeds up too. Steer to stop following. Choose Portage to return to the cabin trail.'],
+      ['Tool care','When tools are worn they work more slowly. Tend them in your satchel for 20 minutes, even far from home. A threadbare coat can be mended the same way.'],
       ['Alderwick','At the south end of High Water, follow the road to the green. Sell preserved food at Moss’s, skins at the wharf and wood at the forge. The Moon Tavern serves stew and drink from 6 am to 10 pm. You can always warm up inside. Twelve pence make one shilling.'],
       ['East Hollow','Pause near your cabin and choose Overnight expedition. Take a bedroll and canvas, fill your canteen and prepare to walk back. The stone rings hold caches between trips.'],
       ['Shelter','Walk up to the front steps to enter. Feed the hearth before bed. Warming your hands dries wet clothes faster.']

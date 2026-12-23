@@ -19,10 +19,11 @@ import * as angling from './angling'
 import * as hunt from './huntMotion'
 import * as line from './lineMotion'
 import * as hides from './hideMotion'
+import * as care from './careMotion'
 
 export type Carry='log'|'firewood'|'axe'|'rod'|keyof typeof hunt.loads
 const stand:Clip={id:'stand',name:'Stand',stance:'stand',category:'Postures',duration:3.7}
-const families=[gestures,axe,timber,cooking,meals,morsels,warmth,rest,angling,hunt,line,hides]
+const families=[gestures,axe,timber,cooking,meals,morsels,warmth,rest,angling,hunt,line,hides,care]
 const clips=[stand,...families.flatMap(f=>f.actions)]
 // Stay on the support through the accelerated interval. Use the same
 // authored transfers as the library for the approach and recovery.

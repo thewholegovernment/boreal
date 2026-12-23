@@ -66,5 +66,39 @@ try{
   const dawn=await run()
   assert.equal(dawn.purse,2)
   assert.equal(dawn.bedUntil,0)
+  await page.evaluate(()=>{
+    const {day}=window.boreal
+    day.stores.durability.axe=26
+    day.stores.durability.knife=47
+    day.market.purse=86
+  })
+  await visit(338.33,985.1)
+  await tap('[data-offer=repair-axe]')
+  await picture('smith')
+  const done=await offer('repair-axe')
+  assert.equal(done.condition.axe,100)
+  assert.equal(done.purse,83)
+  await tap('#satchelBtn')
+  await tap('[data-item=knife]')
+  await picture('satchel')
+  await tap('[data-do=care]')
+  await page.evaluate(()=>{
+    const {step,play}=window.boreal
+    for(let i=0;i<42;i++)step(1/30)
+    if(!play.active)throw Error('Care finished early')
+  })
+  await picture('care')
+  await page.evaluate(()=>window.boreal.play.cancel(true))
+  const interrupted=await run()
+  assert.equal(interrupted.condition.knife,47)
+  assert(interrupted.minutes>done.minutes&&interrupted.minutes<done.minutes+20)
+  await tap('#satchelBtn')
+  await tap('[data-item=knife]')
+  await tap('[data-do=care]')
+  const repaired=await run()
+  assert.equal(repaired.condition.knife,100)
+  assert.equal(repaired.purse,83)
+  assert(Math.abs(repaired.minutes-interrupted.minutes-20)<.01)
+  console.log('Smith, interrupted field work and free satchel repair passed')
   console.log('Touch trade, portrait stall, tavern meal, stove and prepaid overnight stay passed')
 }finally{await close()}

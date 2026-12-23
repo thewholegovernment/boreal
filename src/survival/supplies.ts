@@ -185,6 +185,7 @@ export class Stores {
     rod:false,gun:false,lining:false
   }
   // Gear is individual. Its condition follows it between chest and pack.
+  quality={temper:false,straps:false,wool:false}
   durability:Partial<Record<Item,number>>={
     axe:100,hatchet:100,knife:100,steel:100,canteen:100,pot:100,coat:100,satchel:100,rod:100,gun:100
   }
@@ -202,8 +203,12 @@ export class Stores {
     for(const key of keys)kg+=this.pack[key]*this.amount(key)
     return mass(kg)
   }
-  get capacity(){return this.equipped.satchel&&this.pack.satchel?withBag:withoutBag}
-  get insulation(){return (this.equipped.coat?.65:.17)+(this.equipped.lining?.21:0)}
+  get capacity(){return this.equipped.satchel&&this.pack.satchel?this.bagLimit:withoutBag}
+  private get bagLimit(){return withBag+(this.quality.straps?4:0)}
+  get insulation(){
+    const worn=Math.max(0,50-(this.durability.coat??100))*.003
+    return (this.equipped.coat?.65-worn+(this.quality.wool?.11:0):.17)+(this.equipped.lining?.21:0)
+  }
   get slow(){
     const load=this.weight/this.capacity
     return Math.max(.6,1-Math.max(0,load-.55)*.56)
@@ -215,7 +220,7 @@ export class Stores {
     // contributes to speed and stamina costs, even for a full pack.
     if(item==='log')return !this.pack.log&&n===1&&this.weight+items.log.weight<=29
     if(this.unique(item)&&(this.pack[item]||n>1))return false
-    if(item==='satchel')return this.weight+this.amount(item)<=withBag
+    if(item==='satchel')return this.weight+this.amount(item)<=this.bagLimit
     return this.fits(this.amount(item)*n)
   }
   canEquip(item:Item){return item==='coat'||item==='satchel'||item==='lining'||hands.includes(item)}

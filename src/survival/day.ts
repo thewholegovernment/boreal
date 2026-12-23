@@ -91,6 +91,12 @@ export class Day {
           tendLine(this,now,travelling||this.inside||this.expedition.out?undefined:this.observer)
         tendChanges(this,now)
         tendFood(this,now)
+        // Two points per day in a worn coat, no charge while stored.
+        if(now%720===0&&this.stores.equipped.coat){
+          const gear=this.stores
+          gear.durability.coat=Math.max(0,(gear.durability.coat??100)-1)
+          this.body.insulation=gear.insulation
+        }
         if(now%60===0)tendWoodland(this,now,travelling)
       },
       trail:this.expedition.out||this.away&&this.observer?this.nearbyAir:undefined,aspect:travelling?0:this.aspect,

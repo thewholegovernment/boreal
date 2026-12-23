@@ -181,12 +181,12 @@ function expectedV7(page){
     [k,isFish(k)?page.freshness[i]?.[k]??[]:Array(stock[k]).fill(now+life)])))
   return {...page,version:7,freshness}
 }
-function expectedV12(page){
+function expectedCurrent(page){
   const prior=page.version<7?expectedV7(page):page
   const woodland=prior.version===8?prior.woodland:newWoodland(prior.stores.records,prior.body.minutes,prior)
   const winterPost={...emptyStock(),shot:5,bread:1,tinder:1}
   const freshness=[...prior.freshness.slice(0,-1),foodDates(winterPost),prior.freshness.at(-1)]
-  return {...prior,version:13,market:new Day().market,conversations:{},changes:new Day().changes,expedition:new Day().expedition,woodland,freshness,reach:{...prior.reach,winterPost}}
+  return {...prior,stores:{...prior.stores,quality:new Day().stores.quality},version:13,market:new Day().market,conversations:{},changes:new Day().changes,expedition:new Day().expedition,woodland,freshness,reach:{...prior.reach,winterPost}}
 }
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
@@ -199,7 +199,7 @@ cabin.position.region='home'
 cabin.reach=new Day().reach
 addKitToExpected(cabin.stores)
 const firstQueues=addRodToExpected(cabin.stores,[cabin.reach.fork,cabin.reach.landing])
-assert.deepEqual(updated,expectedV12({...cabin,camps:[],drops:[],fishing:{},freshness:firstQueues}))
+assert.deepEqual(updated,expectedCurrent({...cabin,camps:[],drops:[],fishing:{},freshness:firstQueues}))
 assert.deepEqual(updated.woodland.brush,{4:Math.floor(cabin.body.minutes)})
 migrated.d.region='crossing'
 migrated.d.inside=false
@@ -230,7 +230,7 @@ const expected=JSON.parse(previous)
 addKitToExpected(expected.stores)
 for(const stock of [expected.reach.fork,expected.reach.landing])Object.assign(stock,{bedroll:0,canvas:0})
 const empty=addRodToExpected(expected.stores,[expected.reach.fork,expected.reach.landing])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent({...expected,camps:[],drops:[],fishing:{},freshness:empty}))
 const h=high.d
 h.stores.takeCampKit()
 h.stores.pack.bedroll=h.stores.pack.canvas=0
@@ -321,7 +321,7 @@ assert(upgraded.j.resume(),upgraded.j.error)
 assert.equal(records.get(key+'.v3'),campSave)
 const old=JSON.parse(campSave)
 const freshness=addRodToExpected(old.stores,[old.reach.fork,old.reach.landing,old.camps[0].stock])
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12({...old,fishing:{},freshness}))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent({...old,fishing:{},freshness}))
 const river=upgraded.d,p=river.stores
 // Use mild temperatures to keep the original minute-for-minute trout test.
 river.env.setWeather('clear')
@@ -410,7 +410,7 @@ assert.equal(woods.j.description,'Day 1 · 10:09 · High Water')
 assert.equal(records.get(key),fishingSave)
 assert(woods.j.resume(),woods.j.error)
 assert.equal(records.get(key+'.v4'),fishingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12(JSON.parse(fishingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent(JSON.parse(fishingSave)))
 const kit=woods.d.stores
 assert.equal(kit.remaining(kit.pack,'trout',woods.d.body.minutes),696)
 assert.equal(kit.remaining(woods.d.camps[0].stock,'trout',woods.d.body.minutes),696)
@@ -503,7 +503,7 @@ records.set(key,huntingSave)
 const trapper=boot()
 assert(trapper.j.resume(),trapper.j.error)
 assert.equal(records.get(key+'.v5'),huntingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12(JSON.parse(huntingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent(JSON.parse(huntingSave)))
 const supplies=trapper.d.stores
 assert.equal(supplies.takeTrapKit(),'Took 2 snares and a box trap')
 supplies.transfer('snare',1,true,trapper.d.camps[0].stock,true)
@@ -628,7 +628,7 @@ records.set(key,trappingSave)
 const provisioner=boot()
 assert(provisioner.j.resume(),provisioner.j.error)
 assert.equal(records.get(key+'.v6'),trappingSave)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12(JSON.parse(trappingSave)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent(JSON.parse(trappingSave)))
 const cellar=provisioner.d.stores
 assert.deepEqual(foodDates(cellar.pack).trout,[825,849])
 assert.deepEqual(foodDates(cellar.pack).hare,[1569,1569])
@@ -688,7 +688,7 @@ assert.match(woodcutter.j.description,/Woodland/)
 assert.equal(records.get(key),oldStores)
 assert(woodcutter.j.resume(),woodcutter.j.error)
 assert.equal(records.get(key+'.v7'),oldStores)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12(earlier))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent(earlier))
 const {woodland}=woodcutter.d,stamp=Math.floor(earlier.body.minutes)
 assert.deepEqual(woodland.brush,{4:stamp,79:stamp,101:stamp,1000:stamp})
 const sites=Object.keys(woodland.falls)
@@ -752,7 +752,7 @@ assert.match(expedition.j.description,/High Water/)
 assert.equal(records.get(key),v8)
 assert(expedition.j.resume(),expedition.j.error)
 assert.equal(records.get(key+'.v8'),v8)
-assert.deepEqual(JSON.parse(records.get(key)),expectedV12(JSON.parse(v8)))
+assert.deepEqual(JSON.parse(records.get(key)),expectedCurrent(JSON.parse(v8)))
 const {reach:upper,stores:gear,camps,drops}=expedition.d
 assert.deepEqual(foodDates(camps[0].stock).berries,[8785])
 assert.deepEqual(foodDates(upper.landing).berries,[8785])
@@ -802,6 +802,7 @@ ten.version=10
 delete ten.changes
 delete ten.conversations
 delete ten.market
+delete ten.stores.quality
 records.set(key,JSON.stringify(ten))
 const fromTen=boot()
 assert(fromTen.j.resume(),fromTen.j.error)
@@ -825,6 +826,7 @@ const eleven=JSON.parse(extended)
 eleven.version=11
 delete eleven.conversations
 delete eleven.market
+delete eleven.stores.quality
 eleven.changes.home.stress=.37
 const priorJourney=JSON.stringify(eleven)
 records.set(key,priorJourney)
@@ -834,7 +836,7 @@ assert.equal(records.get(key),priorJourney)
 assert(!records.has(key+'.v11'))
 assert(village.j.resume(),village.j.error)
 assert.equal(records.get(key+'.v11'),priorJourney)
-assert.deepEqual(JSON.parse(records.get(key)),{...eleven,version:13,market:new Day().market,conversations:{}})
+assert.deepEqual(JSON.parse(records.get(key)),{...eleven,stores:{...eleven.stores,quality:new Day().stores.quality},version:13,market:new Day().market,conversations:{}})
 assert.deepEqual(village.d.conversations,{})
 
 // Include winter's full roster, zero and fractional minutes, all topics,
@@ -882,6 +884,7 @@ previousNine.version=9
 delete previousNine.changes
 delete previousNine.conversations
 delete previousNine.market
+delete previousNine.stores.quality
 delete previousNine.expedition
 records.set(key,JSON.stringify(previousNine))
 const trek=boot()
@@ -955,21 +958,26 @@ localStorage.getItem=k=>records.get(k)??null
 const v12=JSON.parse(extended)
 v12.version=12
 delete v12.market
+delete v12.stores.quality
 const oldBytes=JSON.stringify(v12)
 records.set(key,oldBytes)
 const migrant=boot()
 assert(migrant.j.resume(),migrant.j.error)
 assert.equal(records.get(key+'.v12'),oldBytes)
 assert.deepEqual(migrant.d.market,new Day().market)
+migrant.d.stores.quality.straps=true
 migrant.d.market.purse=39
 migrant.d.market.lots['store/buy-shot']={used:4,at:0}
 migrant.d.market.bedUntil=migrant.d.body.minutes+120
 assert(migrant.j.save(),migrant.j.error)
 const reopened=boot()
 assert(reopened.j.resume(),reopened.j.error)
+assert(reopened.d.stores.quality.straps)
 assert.deepEqual(reopened.d.market,migrant.d.market)
 rejectsEdits(records.get(key),[
   p=>delete p.market,
+  p=>p.stores.durability.axe=-1,
+  p=>p.stores.quality.wool=1,
   p=>p.market.purse=-1,
   p=>p.market.lots['store/buy-shot'].used=999,
   p=>p.market.bedUntil=p.body.minutes+5000

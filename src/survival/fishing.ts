@@ -1,3 +1,4 @@
+import {penalty} from './gear'
 import {waterLevel} from '../land'
 import {waterY} from '../crossing/land'
 import type {Region} from '../crossing/basin'
@@ -72,7 +73,7 @@ export function drift(day:Day,site:Site){
   // difficult water or at night the same fish may take much longer.
   const interval=difficult?2:rising?5:available===1?2:4
   const bite=count===0?!difficult:(count+Math.abs(seed))%interval!==0
-  const minutes=Math.round((rising?9:difficult?24:15)+variation*8+(available===1?5:0))
+  const minutes=Math.round(((rising?9:difficult?24:15)+variation*8+(available===1?5:0))*(1+penalty(day,'rod')))
   return {bite,minutes,seconds:2.55+minutes*.138}
 }
 

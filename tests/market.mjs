@@ -58,3 +58,46 @@ m.purse=1000
 s.pack.wood=19
 assert(!trade(day,'store',buy(),1).ok)
 console.log('Specialist prices, stock, hours, stale orders, food, funds and load limits passed')
+const {wear,care,workPace}=await load("export * from './src/survival/gear'")
+s.pack.wood=1
+m.purse=0
+day.region='home'
+const chop={id:'chop',name:'Chop',minutes:2}
+for(let i=0;i<120;i++)wear(day,'chop')
+assert.equal(s.durability.axe,0)
+assert.equal(workPace(day,chop).minutes,3)
+const job=care(day,'axe')
+assert.equal(job.minutes,20)
+assert.equal(s.durability.axe,0)
+job.effect()
+assert.equal(s.durability.axe,100)
+assert.equal(workPace(day,chop).minutes,2)
+assert.equal(m.purse,0)
+visit('smith')
+assert.equal(order('smith','repair-axe').max,0)
+wear(day,'chop')
+assert.equal(order('smith','repair-axe').max,0)
+m.purse=250
+const tend=order('smith','repair-axe')
+assert(trade(day,'smith',tend,1).ok)
+assert(!trade(day,'smith',tend,1).ok)
+assert.equal(s.durability.axe,100)
+const newBits=order('smith','temper')
+assert(trade(day,'smith',newBits,1).ok)
+assert(!trade(day,'smith',newBits,1).ok)
+wear(day,'chop')
+wear(day,'buck')
+assert.equal(s.durability.axe,99.5)
+assert.equal(s.durability.hatchet,99)
+visit('fur')
+const capacity=s.capacity,insulation=s.insulation
+assert(trade(day,'fur',order('fur','straps'),1).ok)
+assert(trade(day,'fur',order('fur','wool'),1).ok)
+assert.equal(s.capacity,capacity+4)
+assert(s.insulation>insulation)
+s.equipped.satchel=false
+s.equipped.coat=false
+assert.equal(s.capacity,17)
+assert.equal(s.insulation,.17)
+assert(validMarket(m,day.body.minutes))
+console.log('Free field care, slower work, professional repairs and permanent fittings passed')
