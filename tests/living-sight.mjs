@@ -66,8 +66,13 @@ try{
     })
     console.log(name,...spot,...info,'changed pixels',pixels)
     if(process.env.MEASURE==='check'){
+      const {coverage,clearing}=await page.evaluate(()=>window.boreal.canopy)
       if(['sign','chest','bare','trunk','winter'].includes(name))assert.equal(pixels,0,name)
-      if(name==='canopy')assert(pixels>50&&pixels<2800,name)
+      if(name==='canopy'){
+        assert(coverage>.55&&clearing.z>2.5,'Expected a dense stand')
+        assert(pixels>2800&&pixels<34000,'Local window should leave the outer crowns intact')
+      }
+      if(name==='birch')assert(clearing.z<1&&pixels<2800,'Sparse birches need only shoulder clearance')
     }
     assert(info.at(-1))
     await page.screenshot({path:dir+'/'+name+'.png'})

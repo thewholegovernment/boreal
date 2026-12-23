@@ -1,3 +1,4 @@
+import {clearing,recovery} from './canopy'
 import {gustGLSL} from './living/gust'
 import * as T from 'three'
 import { ground, smooth } from './land'
@@ -366,9 +367,12 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
     s.uniforms.useCoverage={value:!!renderer.getContext().getContextAttributes()?.antialias}
     s.uniforms.opening=opening
     s.uniforms.eyeSubject=subject
+    s.uniforms.clearing={value:clearing}
+    s.uniforms.recovery={value:recovery}
     s.vertexShader=branchInputs+`
       varying vec3 toSubject;
       varying float canopy;
+      varying float foliage;
       varying vec2 powder;
       uniform vec3 eyeSubject;
     `+s.vertexShader
@@ -415,9 +419,12 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
         float mass=overlap*(1.-smoothstep(9.45,10.7,level));
         // The exposed lower stem doesn't need a hole, even on a live tree.
         float wood=shoot.x>.5?1.:smoothstep(low-.58,low+.57,level);
+        // Clear fine branches with their leaves. Bare trees and the
+        // lower trunk never participate in the wider opening.
+        foliage=shoot.x==-1.?0.:cover*(shoot.x>.5?1.:smoothstep(1.58,2.45,position.y));
         canopy=shoot.x==-1.?0.:wood*cover*(.48+.52*mass);
       `)
-    s.fragmentShader='uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float canopy; varying vec2 powder;\n'+s.fragmentShader
+    s.fragmentShader='uniform vec4 clearing,recovery; varying float foliage; uniform float opening; uniform bool useCoverage; varying vec3 toSubject; varying float canopy; varying vec2 powder;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         // Reuse the painted needle values for patches of wind-scoured ice.
         float paint=diffuseColor.r;
@@ -435,6 +442,27 @@ export function forest(scene:T.Scene,trees:Tree[],heightAt=ground,capacity=0) {
         float reach=mix(.24,.46,canopy);
         float visibility=1.-smoothstep(.0,.44,canopy)*smoothstep(.06,.38,toSubject.z)
           *(1.-smoothstep(reach,reach+.27*opening,radius));
+        // Only a leafy crown yields to the wider window. Keep the bole,
+        // the ground shadows and the narrow shoulder cutout unchanged.
+        if(foliage>.01 && (clearing.z>.06 || recovery.w>.01)){
+          vec2 q=toSubject.xy+vec2(0.,.75);
+          float hole=0.;
+          if(clearing.z>.06){
+            vec2 delta=q-clearing.xy;
+            delta.y/=clearing.w;
+            float d=length(delta)+.057*delta.x*delta.y/max(1.,clearing.z);
+            float front=smoothstep(.1,.55,toSubject.z+.56+q.y/clearing.w*.7);
+            hole=front*(1.-smoothstep(clearing.z*.55,clearing.z*1.18,d));
+          }
+          if(recovery.w>.01){
+            vec2 line=recovery.xy;
+            float t=clamp(dot(q,line)/max(.001,dot(line,line)),0.,1.);
+            float front=smoothstep(.03,.38,toSubject.z+.6-t*recovery.z);
+            float d=length((q-t*line)*vec2(1.,1.14));
+            hole=max(hole,recovery.w*front*(1.-smoothstep(.64+.57*t,1.61+.58*t,d)));
+          }
+          visibility=min(visibility,1.-hole*foliage);
+        }
         if(visibility<=0.) discard;
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         if(useCoverage && visibility<1.) {

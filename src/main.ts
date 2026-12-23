@@ -1,3 +1,4 @@
+import {canopy,sightlines} from './canopy'
 import {walker} from './high/walk'
 import {radius} from './high/land'
 import {enableSound,listen,quiet} from './sound'
@@ -229,6 +230,7 @@ function boot(){
    const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
    return day.inside?40:free.checked?fixedPitch:day.away?Math.max(40,guard):Math.max(guard,40-6*vistaFactor()+15*climb)
  }
+ const localTrees=()=>day.away&&play?play.crossing().trees:w.trees
  function draw(){
    const aspect=innerWidth/innerHeight
    const vista=vistaFactor()
@@ -255,6 +257,9 @@ function boot(){
      return
    }
    if(!arriving.hidden)arriving.hidden=true
+   if(!legacy&&play&&!title)sightlines(elapsed,day,player,camera,localTrees,w.player.root.rotation.y,
+     play.hunt.stalking,day.away?riverFloor:floor)
+   else canopy.clearing.z=canopy.recovery.w=0
    if(title){
      play?.living.reset()
      w.player.root.visible=false
@@ -317,7 +322,7 @@ function boot(){
    requestAnimationFrame(frame)
  }
  if(test){
-   Object.assign(window,{boreal:{day,play,walk,player,ui,saves,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
+   Object.assign(window,{boreal:{canopy,day,play,walk,player,ui,saves,openLab,get lab(){return lab},environment,state,step,draw,jump,trails,nav,preset,landmarks,renderer,
      view(key:keyof typeof landmarks,light=0,size=1){
        jump(key)
        environment.setHour(light===0?14.25:light===1?environment.sunset+.28:light)
