@@ -32,6 +32,22 @@ const state=()=>page.evaluate(()=>{
     thirst:body.thirst,hunger:body.hunger,water:stores.water,pack:stores.pack,route:expedition,
     action:g.work.active?.id,error:g.saves.error,notice:document.getElementById('message').textContent}
 })
+async function readMenu(paused=false){
+  const before=await state()
+  await page.keyboard.down('d')
+  const elapsed=await page.evaluate(()=>{
+    const g=window.survey
+    for(let i=0;i<100;i++)g.step(.05)
+    return 5*g.env.speed
+  })
+  await page.keyboard.up('d')
+  const after=await state()
+  assert.equal(before.x,after.x)
+  assert.equal(before.z,after.z)
+  assert(elapsed>1)
+  assert(Math.abs(after.minutes-before.minutes-(paused?0:elapsed))<.01)
+  return after
+}
 async function walk(x){
   await tap('#walk')
   if(await page.locator(button('risk')).isVisible())await choose('risk')
@@ -87,11 +103,17 @@ try{
   await shoot('portrait')
   await tap('#satchelBtn')
   await shoot('smallPack')
+  const clock=page.locator('#folio header small')
+  const stamp=await clock.innerText()
+  await readMenu()
+  assert.notEqual(await clock.innerText(),stamp)
   await close()
   await page.setViewportSize({width:844,height:390})
   await tap('#menu')
   await choose('pace')
   await shoot('journal')
+  assert.match(await clock.innerText(),/paused/i)
+  await readMenu(true)
   await close()
   await walk(-509)
   await shoot('cinder')
@@ -100,6 +122,7 @@ try{
   await choose('store-dried')
   await choose('store-wood')
   await shoot('cache')
+  await readMenu()
   await close()
   await close()
   assert.equal((await saved()).expedition.camps[0].stock.dried,1)
@@ -122,6 +145,7 @@ try{
   await tap('#walk')
   assert(await page.locator(button('risk')).isVisible())
   await shoot('warning')
+  await readMenu()
   await choose('stay')
   await task('dried','#satchelBtn')
   await task('canteen','#satchelBtn')
@@ -153,6 +177,7 @@ try{
   assert(evening.route.camps[3].fire.fuel>0)
   assert.equal(evening.pack.bedroll,0)
   await tap('#interact')
+  assert((await readMenu()).route.camps[3].fire.fuel<evening.route.camps[3].fire.fuel)
   await page.locator(button('sleep')).first().tap()
   await advance(5)
   await shoot('sleep')

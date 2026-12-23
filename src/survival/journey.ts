@@ -6,7 +6,7 @@ export const trailMinutes=(day:Day)=>Math.round(105/day.stores.slow)
 export type Hazard=keyof typeof critical
 export type JourneyWarning=ReturnType<typeof assessJourney>
 
-// Run once when the sign opens, never in the proximity scan. Walk the
+// Refresh at the sign and before departure, never during proximity scans. Walk the
 // exposed trail on copies, including prior exposure and the fixed fires.
 // Remote camp rings cannot warm the trail, so leave them out of the forecast.
 // Sample each minute so even a brief cold spell along the way counts.

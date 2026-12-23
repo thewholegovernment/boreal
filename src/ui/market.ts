@@ -4,7 +4,7 @@ import {likeness} from '../folk/likeness'
 import {roster} from '../folk/roster'
 import {icon} from './icons'
 import {illustration} from './items'
-import {fibres} from './book'
+import {fibres,refreshPage} from './book'
 import {actionTaps} from './context'
 import './market.css'
 
@@ -76,7 +76,7 @@ function availability(o:Offer,carried:number){
 
 export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,changed:()=>void,service:(offer:Offer)=>void){
   const shop=merchants[id],stores=day.stores
-  const open=isOpen(day,id)
+  let open=isOpen(day,id)
   const panel=document.createElement('section')
   panel.className='mk-counter'
   panel.style.setProperty('--fibres',fibres())
@@ -88,7 +88,7 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
   panel.innerHTML=`<header>
     <div class="mk-portrait">${portrait(id)}</div>
     <div class="mk-name"><h2>${shop.name}</h2><span>${shop.keeper}</span></div>
-    <div class="mk-hours">${icon('clock')} ${open?'Open':'Closed'} · ${shop.hours}</div>
+    <div class="mk-hours"></div>
     <div class="mk-pack"></div>
     <button data-leave aria-label="Leave counter">${icon('close')}</button>
   </header>
@@ -101,6 +101,7 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
   const tabs=find('.mk-tabs'),list=find('.mk-rows'),study=find('.mk-study')
   const status=find('.mk-feedback'),order=find('.mk-order')
   let catalog=offers(day,id)
+  let minute=Math.floor(day.body.minutes),weight=stores.weight
   const kinds:Offer['kind'][]=id==='store'?['buy','sell','service']:
     id==='fur'?['sell','buy','service']:['service','buy','sell']
   const names={buy:'Buy',sell:'Sell',service:id==='tavern'?'Board & lodging':'Services'}
@@ -122,9 +123,9 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     status.classList.toggle('mk-warning',!!reason&&!feedback)
     status.textContent=feedback||reason||(multi?'Up to '+o.max+' · ':'')+'Purse afterwards '+money(purse)
   }
-  function select(o:Offer,feedback=''){
+  function select(o:Offer,feedback='',quantity=1){
     chosen=o
-    count=1
+    count=Math.max(1,Math.min(quantity,o.max))
     list.querySelectorAll('button').forEach(row=>row.setAttribute('aria-pressed',String(row.dataset.offer===o.id)))
     const facts=o.kind==='service'?'':`${stores.pack[o.item]} carried · ${kg(stores.amount(o.item))} each`
     study.innerHTML=`<div class="mk-specimen"><div class="mk-plate">${art(o)}</div>
@@ -133,15 +134,18 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     study.scrollTop=0
     bill(feedback)
   }
-  function render(feedback=''){
+  function render(feedback='',live=false){
+    open=isOpen(day,id)
+    weight=stores.weight
+    find('.mk-hours').innerHTML=`${icon('clock')} ${open?'Open':'Closed'} · ${shop.hours}`
     const top=feedback?list.scrollTop:0
     find('.mk-pack').innerHTML=`<span title="Twelve pence (d) to a shilling (s)" aria-label="Purse">${coin}${money(day.market.purse)}</span>
-      <span aria-label="Pack weight">${icon('satchel')}${Number(stores.weight.toFixed(1))} / ${stores.capacity} kg</span>`
+      <span aria-label="Pack weight">${icon('satchel')}${Number(weight.toFixed(1))} / ${stores.capacity} kg</span>`
     tabs.innerHTML=sections.map(k=>
       `<button data-tab="${k}" aria-pressed="${k===mode}">${names[k]}</button>`).join('')
     const rows=catalog.filter(o=>o.kind===mode)
     if(mode==='sell')rows.sort((a,b)=>Number(!!b.premium)-Number(!!a.premium))
-    const current=feedback?rows.find(o=>o.id===chosen.id):rows.find(o=>o.max>0)??rows[0]
+    const current=live||feedback?rows.find(o=>o.id===chosen.id):rows.find(o=>o.max>0)??rows[0]
     list.innerHTML=rows.map(o=>{
       const stock=availability(o,stores.pack[o.item])
       return `<button data-offer="${o.id}" class="${o.max<1?'mk-limited':''}">
@@ -152,9 +156,9 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     // The last sale can remove the entire offer. Never shift a second
     // tap onto the next item in the merchant's list.
     if(current){
-      select(current,feedback)
+      select(current,feedback,live?count:1)
       // The first item we can sell may be near the foot of a long price list.
-      if(!feedback){
+      if(!feedback&&!live){
         const row=find('[data-offer][aria-pressed=true]')
         list.scrollTop=Math.max(0,row.offsetTop+row.offsetHeight-list.clientHeight)
       }
@@ -184,6 +188,9 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
       bill()
       focus=count===chosen.max?'[data-quantity=less]':count===1?'[data-quantity=more]':'[data-quantity="'+d.quantity+'"]'
     }else if('confirm' in d){
+      // The shift may end between the last paint and this tap. Check
+      // services here too, including a free visit to the stove.
+      if(!isOpen(day,id)){update();return}
       if(chosen.kind==='service')return service(chosen)
       const result=trade(day,id,chosen,count)
       if(result.ok)changed()
@@ -208,7 +215,21 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
       e.preventDefault()
     }
   }
+  function update(){
+    const now=Math.floor(day.body.minutes)
+    if(open===isOpen(day,id)&&(minute===now||panel.querySelector('button:active')))return
+    minute=now
+    const next=offers(day,id)
+    const revised=next.some((o,i)=>{
+      const prev=catalog[i]
+      return o.stock!==prev.stock||o.price!==prev.price||o.max!==prev.max||o.note!==prev.note||o.reason!==prev.reason
+    })
+    if(!revised&&weight===stores.weight&&open===isOpen(day,id))return
+    catalog=next
+    refreshPage(panel,()=>render('',true))
+  }
   actionTaps(panel)
   render()
   panel.focus({preventScroll:true})
+  return update
 }

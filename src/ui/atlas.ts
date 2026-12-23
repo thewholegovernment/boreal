@@ -26,7 +26,7 @@ const pages=[
 
 export function atlas(sheet:HTMLElement,day:Day,rose:string,sketch:()=>void,back:()=>void,close:()=>void){
   const travelling=day.away&&!day.expedition.out
-  const flood=day.reach.level>=floodsAt
+  let flood=day.reach.level>=floodsAt
   const [x,z]=travelling&&day.observer?[day.observer.x,day.observer.z]:stops.Portage
   const names=Object.keys(stops).sort((a,b)=>stops[a][1]-stops[b][1])
   let destination=z>750?'Portage':'Alderwick'
@@ -140,4 +140,13 @@ export function atlas(sheet:HTMLElement,day:Day,rose:string,sketch:()=>void,back
   button('[data-next]').onclick=()=>{if(!edge.inert)turn(1)}
   button('.chart-close').onclick=back
   turn(0)
+  let minute=Math.floor(day.body.minutes)
+  return ()=>{
+    const next=day.reach.level>=floodsAt
+    if(next!==flood){
+      flood=next
+      turn(0)
+    }else if(minute!==Math.floor(day.body.minutes))preview()
+    minute=Math.floor(day.body.minutes)
+  }
 }

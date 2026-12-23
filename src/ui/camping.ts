@@ -29,7 +29,7 @@ export function camping(el:HTMLElement,day:Day,play:Play,close:()=>void){
     for(const b of el.querySelectorAll<HTMLButtonElement>('[data-style]')){
       b.setAttribute('aria-pressed',String(b.dataset.style===mode))
     }
-    const wind=p?.wind
+    const wind=p?play.exposure(p):1
     const exposure=!p?'':day.air.wind<.08?'Calm':wind<.33?'In the lee':wind<.64?'Some shelter':'Exposed'
     el.querySelector('.sites span')!.innerHTML=p?`Site ${i+1} of ${options.length}<small>${icon('wind')}${exposure}</small>`:'No clear site'
     prev.disabled=next.disabled=options.length<2
@@ -55,4 +55,12 @@ export function camping(el:HTMLElement,day:Day,play:Play,close:()=>void){
   }
   accept.onclick=()=>{close();play.pitch(options[i])}
   display()
+  let minute=Math.floor(day.body.minutes),canWork=day.body.canWork
+  return ()=>{
+    if(minute===Math.floor(day.body.minutes)&&canWork===day.body.canWork)return
+    minute=Math.floor(day.body.minutes)
+    canWork=day.body.canWork
+    // Keep the selected site even when the wind changes the ranking.
+    display()
+  }
 }

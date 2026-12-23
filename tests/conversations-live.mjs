@@ -65,7 +65,7 @@ for(const mode of args.length?args:Object.keys(modes)){
         for(let i=0;i<30;i++)g.step(1/30)
         return g.day.body.minutes-t
       })
-      assert.equal(elapsed,0)
+      assert(Math.abs(elapsed-.45)<.001,'Conversation should advance at ordinary speed')
       await page.waitForTimeout(275)
     }
     async function ask(id){

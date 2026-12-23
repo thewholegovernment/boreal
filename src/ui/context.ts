@@ -260,9 +260,38 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
     panel.id='verbs'
     actionTaps(panel)
     el.append(panel)
-    function render(index:number){
-      const site=sites[index]
+    // Targets can walk away, fires burn down and the same journey can
+    // become dangerous while reading. Refresh the visible choices only
+    // when their terms change. Always resolve the chosen action afresh.
+    let current:Site,signature='',minute=-1
+    function terms(list:Choice[]){
+      return JSON.stringify(list.map(t=>[t.id,t.name,t.reason,t.minutes,t.warning]))
+    }
+    function locate(site:Site){
+      return play.nearby().find(t=>t.kind===site.kind&&t.id===site.id)
+    }
+    function refresh(){
+      const now=Math.floor(day.body.minutes)
+      if(now===minute&&!current.quarry)return
+      minute=now
+      const site=locate(current)
+      if(!site)return close()
+      const index=sites.indexOf(current)
+      sites[index]=site
       const list=play.tools.choices(site,'menu')
+      const key=detail(site,day)+terms(list)
+      current=site
+      if(key===signature)return
+      const top=panel.scrollTop
+      const focus=panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.action:undefined
+      render(index,list)
+      if(focus)panel.querySelector<HTMLButtonElement>('[data-action="'+focus+'"]')?.focus({preventScroll:true})
+      panel.scrollTop=top
+    }
+    function render(index:number,list=play.tools.choices(sites[index],'menu')){
+      const site=current=sites[index]
+      minute=Math.floor(day.body.minutes)
+      signature=detail(site,day)+terms(list)
       panel.innerHTML='<header><div><small>'+ (detail(site,day)||'Nearby')+'</small><h2>'+subject(site,day)+'</h2></div><button aria-label="Close">'+icon('close')+'</button></header>'
       panel.querySelector('button')!.onclick=close
       if(sites.length>1){
@@ -309,7 +338,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
           r.dry===1?'Ready to soften and smoke. Bring one piece of firewood.':
           'Allow about '+cureHours(r.kind)+' hours in fair weather. Wet or freezing days take longer.'
         panel.append(note)
-      }else if(site.kind==='animal'&&travel.id==='aim'&&!travel.reason){
+      }else if(site.kind==='animal'&&travel?.id==='aim'&&!travel.reason){
         const note=document.createElement('p')
         note.textContent=mobile?'Wait for Steady, then tap Fire. Tap Lower to let it pass.':'Wait for Steady, then press E to fire. Press Q to lower the gun.'
         panel.append(note)
@@ -330,7 +359,7 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
         panel.append(note)
       }
       let onRack=false
-      for(const task of list){
+      for(const [i,task] of list.entries()){
         if(!!task.rackSize!==onRack){
           onRack=!!task.rackSize
           const mark=document.createElement('small')
@@ -339,11 +368,20 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
           panel.append(mark)
         }
         pick(task.id,task.name,verbs[task.id]||(task.id==='watch'?site.quarry!.range.species:site.run?atRun(day,site.run)?.kind||'snare':glyph[site.kind]),()=>{
-          close();play.start(task,site)
+          const target=locate(site)
+          if(!target)return close()
+          const choices=play.tools.choices(target,'menu')
+          if(terms(choices)!==terms(list)){
+            sites[index]=target
+            render(index,choices)
+            return
+          }
+          close();play.start(choices[i],target)
         },task.reason)
       }
       // Leave all existing interaction shortcuts in their usual order.
       if(neighbour)pick('talk','Talk · '+(familiar(neighbour)?neighbour.person.name:neighbour.occupation),'hand',()=>{
+        if(greet()?.person.name!==neighbour?.person.name)return close()
         const who=greet(true)
         if(who)talk(who)
         else close()
@@ -351,8 +389,9 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
       panel.scrollTop=0
     }
     if(!sites.length)scan()
-    if(sites.length)render(0)
-    else close()
+    if(!sites.length)return close()
+    render(0)
+    return refresh
   }
   return {update,action,list,refresh(){next=0;update()}}
 }

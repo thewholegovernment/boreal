@@ -112,3 +112,4 @@ jobs:
           node tests/provisions.mjs
           node tests/windfalls.mjs
           node tests/market-live.mjs
+          node tests/live-menus.mjs

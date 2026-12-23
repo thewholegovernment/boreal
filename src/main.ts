@@ -158,16 +158,22 @@ function boot(){
  function step(dt:number){
    if(!legacy&&(!$('panel').hidden||s.cause||ui?.paused)){ui?.update();return}
    if(day.away&&play&&!play.crossing().ready(false,!!play.active))return
-   const n=walk?.pace??1
+   // Reading a map or choosing an item stops travel, including the
+   // extra substeps of 3× walking. The world keeps its ordinary pace.
+   const n=ui?.screen?1:walk?.pace??1
    for(let k=0;k<n;k++){
      advance(dt)
-     if(!walk?.active||s.cause)break
+     if(ui?.screen||!walk?.active||s.cause)break
    }
  }
  function advance(dt:number){
    elapsed+=dt
+   const managing=!!ui?.screen
    const v=input.direction().rotateAround(origin,-yaw)
-   if(!free.checked)walk?.steer(dt,v)
+   if(managing){
+     v.set(0,0)
+     velocity.set(0,0)
+   }else if(!free.checked)walk?.steer(dt,v)
    if(!legacy&&!free.checked){
      if(!s.canRun||day.inside||day.stores.pack.log)v.clampLength(0,2.25)
      if(day.wading>.03)v.clampLength(0,1.55)
@@ -182,7 +188,7 @@ function boot(){
        focus.z=clamp(focus.z+v.y*dt*3,day.away?player.z-18:-101,day.away?player.z+18:101)
        focus.y=(day.away?riverFloor:floor)(focus.x,focus.z)+1.3
      }
-   } else {
+   } else if(!managing){
      if(play)play.move(dt,velocity)
      else {
        const n=Math.ceil(dt*60)
@@ -221,7 +227,7 @@ function boot(){
    if(legacy)environment.advance(dt)
    else {
      saves?.tick(dt)
-     ui?.update()
+     ui?.update(dt)
    }
  }
  const origin=new T.Vector2()
@@ -307,8 +313,8 @@ function boot(){
    if(lab||ui?.paused||s.cause||!$('panel').hidden)quiet()
    if(lab){lab.tick(dt);lab.draw();requestAnimationFrame(frame);return}
    if(ui?.title)elapsed+=dt
-   // The journal and pause screens are DOM overlays. Keep their last
-   // stationary background until resize, a settings change or resuming.
+   // Only suspended screens can reuse a still frame. Wind, water,
+   // wildlife and the village remain visible behind live panels.
    const freeze=!!ui?.paused&&!ui.title
    if(freeze&&pausedScene&&lastPitch===play?.revision){requestAnimationFrame(frame);return}
    lastPitch=play?.revision??-1

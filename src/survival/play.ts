@@ -21,7 +21,7 @@ import {approach,boardStand,waterSite} from './approach'
 import {activities,type Choice} from './activities'
 import {canCook} from './sim'
 import {campOpen,maxDrops,offset,type Drop,type Camp} from './camp'
-import {pitches,lee,type Pitch,type Style} from './pitch'
+import {pitches,pitchWind,lee,type Pitch,type Style} from './pitch'
 import {makePitch,putDown,campSites} from './fieldwork'
 import {fishingSession,fishingSites,floatHeight} from './fishing'
 import {rises} from './rises'
@@ -97,6 +97,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     return {open,height:surface(),trees:day.away?crossing().trees:w.trees,sites:extra?[...fixed(),...extra]:fixed()}
   }
   function scout(style:Style){return pitches(day,pos,terrain(),style)}
+  function exposure({camp}:Pitch){return pitchWind(surface(),day.air,camp,camp.bed,camp.cover)}
   function showPitch(c?:Camp){
     if(c===preview)return
     preview=c;revision++;w.invalidate()
@@ -519,7 +520,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
   }
   sites=outdoors
-  return {living,room,nav,acknowledge,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,showPitch,
+  return {living,room,nav,acknowledge,crossing,fishing,hunt,toggleHunt,makeCamp,drop,scout,pitch,exposure,showPitch,
     get preview(){return preview},get revision(){return revision},get sleepingSite(){return bed},events,move,advance,nearby,relocate,tools,start,cancel,draw,wild,root,
     get container(){return cache??stores.chest},
     get active(){return request},get site(){return site},

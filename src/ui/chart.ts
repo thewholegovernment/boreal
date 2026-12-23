@@ -161,19 +161,20 @@ export function riverChart(el:HTMLElement,day:Day,back:()=>void,close:()=>void){
   const sheet=document.createElement('section')
   sheet.style.setProperty('--fibres',fibres())
   el.append(sheet)
-  const regional=()=>atlas(sheet,day,rose(),local,back,close)
-  const local=()=>sketchbook(sheet,day.reach.level,regional,back)
+  let update:()=>void
+  const regional=()=>{update=atlas(sheet,day,rose(),local,back,close)}
+  const local=()=>{update=sketchbook(sheet,day,regional,back)}
   if(day.away)regional()
   else local()
+  return ()=>update()
 }
 
-function sketchbook(sheet:HTMLElement,level:number,regional:()=>void,back:()=>void){
-  const flood=level>=floodsAt
+function sketchbook(sheet:HTMLElement,day:Day,regional:()=>void,back:()=>void){
+  let flood=false
   sheet.className='river-chart'
   sheet.innerHTML=`<div class="chart-map"></div><div class="chart-edge">
     <h2>High Water</h2>
-    <div class="chart-reading ${flood?'flood':''}">${flood?'Fords flooded':level>=.36?'Deep fords':'Fords open'}</div>
-    <p>${flood?'Use the timber bridge or the log bridge downstream.':'Only cross when you can see the red bands.'}</p>
+    <div class="chart-reading"></div><p></p>
     <div class="chart-notes" aria-live="polite"><h3></h3><p></p></div>
     <div class="chart-turn"><button data-prev aria-label="Previous sketch">${icon('left')}</button><span></span>
       <button data-next aria-label="Next sketch">${icon('right')}</button></div>
@@ -192,5 +193,17 @@ function sketchbook(sheet:HTMLElement,level:number,regional:()=>void,back:()=>vo
   sheet.querySelector<HTMLButtonElement>('[data-prev]')!.onclick=()=>turn(-1)
   sheet.querySelector<HTMLButtonElement>('[data-next]')!.onclick=()=>turn(1)
   sheet.querySelector<HTMLButtonElement>('.chart-close')!.onclick=back
-  turn(0)
+  const reading=sheet.querySelector('.chart-reading')!
+  function update(){
+    const {level}=day.reach
+    flood=level>=floodsAt
+    const text=flood?'Fords flooded':level>=.36?'Deep fords':'Fords open'
+    if(text===reading.textContent)return
+    reading.textContent=text
+    reading.classList.toggle('flood',flood)
+    reading.nextElementSibling!.textContent=flood?'Use the timber bridge or the log bridge downstream.':'Only cross when you can see the red bands.'
+    turn(0)
+  }
+  update()
+  return update
 }

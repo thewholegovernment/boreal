@@ -40,7 +40,7 @@ Choose **Pitch canvas & bed**, light the fire and add wood. Tap the satchel to e
 
 ## Controls and checks
 
-On touchscreens, steer with the stick, tap the contextual action and use the journal for either direction. [Portrait view](portrait.jpg). On desktop use WASD, Shift to run, T to follow or stop, E to interact, I for provisions, M or Esc for the journal. The journal pauses play. **Save & return to title** and **Continue** resume in the valley. Refreshing during work keeps committed effects and elapsed time. It cancels unfinished work.
+On touchscreens, steer with the stick, tap the contextual action and use the journal for either direction. [Portrait view](portrait.jpg). On desktop use WASD, Shift to run, T to follow or stop, E to interact, I for provisions, M or Esc for the journal. The Trail journal pauses play and quiets the soundscape. Time and sound continue while you inspect provisions, manage a cache, choose a camp or consider a journey. Set out again with Walk east or Walk west when you’re ready. **Save & return to title** and **Continue** resume in the valley. Refreshing during work keeps committed effects and elapsed time. It cancels unfinished work.
 
 The trail uses four fixed camps. The transition between cabin and trailhead loads a separate landscape. Free placement, hunting and trading stay in the existing regions. The trail uses the same local survival slot, with a backup of the previous version on migration.
 

@@ -6,6 +6,8 @@
 
 ## The Human Frontier
 
+**For a later conversation pass.** Instant replies make the exchange feel weightless. Try a short, varied beat or a glance before the speaker answers. Keep repeated questions quick to advance.
+
 [Alderwick’s first households](docs/inhabitants) have daily work, walks, greetings and places to meet after dark. Follow a worker from home to a shift and back, try an arrival during bad weather and test how well people can be recognized on a phone. [Situational conversations](docs/conversations) now let travellers ask about the road, the river and who is still at work. Try returning in a second season or when a familiar face has taken shelter. A field journal could preserve selected directions in the speaker’s own words, with the date heard so an old river report never masquerades as current news.
 
 ## The Changing Wilderness

@@ -104,9 +104,12 @@ try{
   await tap('[data-category=Tools]')
   await tap('[data-item=axe]')
   await tap('[data-do=equip]')
+  const opened=await tick(0)
   const packed=await tick(120)
   assert(packed.equipped.axe)
-  assert.equal(packed.minutes,done.minutes,'No clock passage in journal')
+  assert.equal(packed.screen,'satchel')
+  assert(Math.abs(packed.minutes-opened.minutes-4*.45)<.001,'Journal keeps ordinary time')
+  assert(packed.hunger>opened.hunger,'Survival continues in the journal')
   await tap('[data-category=Food]')
   await tap('[data-item=bread]')
   await tap('[data-do=eat]')
@@ -118,7 +121,11 @@ try{
 
   await hud(844,390)
   await tap('#menu')
+  assert.equal((await tick(60)).minutes,fed.minutes,'Pause freezes time')
   await choose('River sketch')
+  const mapped=await tick(60)
+  assert.equal(mapped.screen,'chart')
+  assert(Math.abs(mapped.minutes-fed.minutes-2*.45)<.001,'Opening the map resumes the clock')
   const pages=['The river country','At the fork','Long Lake','Wintering post','Beaver flats','Old Burn']
   for(const title of pages){
     assert.equal(await page.innerText('.chart-notes h3'),title)
@@ -127,7 +134,9 @@ try{
   }
   assert.equal(await page.innerText('.chart-notes h3'),pages[0])
   await tap('.chart-close')
-  assert.equal((await tick(60)).screen,'pause')
+  const returned=await tick(60)
+  assert.equal(returned.screen,'pause')
+  assert.equal(returned.minutes,mapped.minutes,'Returning to Pause freezes the clock again')
   await choose('Resume')
   await page.keyboard.press('m')
   await page.keyboard.press('ArrowLeft')
@@ -146,7 +155,7 @@ try{
   assert(!await page.isChecked('#mobile'))
   await choose('Touch controls')
   await choose('Back')
-  assert.equal((await tick(60)).minutes,fed.minutes,'Pause freezes time')
+  assert.equal((await tick(60)).minutes,mapped.minutes,'Pause still freezes time after settings')
   await choose('Resume')
   await travel('Hearth')
   await tap('#interact')
@@ -198,7 +207,7 @@ try{
   assert.equal((await tick()).screen,'action','Touch release must leave the picker open')
   await page.locator('#verbs').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   await tap('[data-action=bed]')
-  // Let the release close the picker before advancing the frozen game clock.
+  // Let the release close the picker before stepping the approach.
   await page.locator('#verbs').waitFor({state:'detached',timeout:5000})
   const bed=await tick(60)
   assert.equal(bed.screen,'sleep')

@@ -24,7 +24,7 @@ async function shot(name){
 async function scenario(label){
   await page.evaluate(label=>{
     const {day,ui}=window.boreal
-    if(ui.paused)ui.close()
+    if(ui.screen)ui.close()
     const scenarios=document.querySelector('#scenario')
     scenarios.value=Array.from(scenarios.options).find(o=>o.value.startsWith(label)).value
     document.querySelector('#applyScenario').click()
@@ -34,7 +34,7 @@ async function scenario(label){
 async function home(x,z){
   await page.evaluate(({x,z})=>{
     const {play,day,ui}=window.boreal
-    if(ui.paused)ui.close()
+    if(ui.screen)ui.close()
     play.relocate(false,{x,z},.65)
     const e=day.env
     e.speed=0;e.automatic=false;e.seek(247);e.setHour(9);e.setWeather('partly');e.temperature=18

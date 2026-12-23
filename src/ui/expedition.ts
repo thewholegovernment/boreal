@@ -3,7 +3,7 @@ import {icon} from './icons'
 import {illustration} from './items'
 import {stockReport,lifeLeft} from '../survival/larder'
 import {gameURL,prepare,stations,trailhead,hollow} from '../survival/expedition'
-import {items,isPerishable,type Item,type Stock} from '../survival/supplies'
+import {items,isPerishable,perishableKeys,type Item,type Stock} from '../survival/supplies'
 import type {Day} from '../survival/day'
 import type {Journal} from '../survival/save'
 import {section,profile,hazards,hours,terminus} from '../survey/itinerary'
@@ -49,7 +49,15 @@ export function exchange(el:HTMLElement,day:Day,saves:Journal,stock:Stock,title:
   const s=day.stores
   const {a,b}=note(el,'Take or leave one at a time',title,back)
   const cache=stock!==s.chest
+  function keeping(from:Stock,k:Item){
+    const life=isPerishable(k)?lifeLeft(day,from,k):0
+    return life?' · '+(life>=1440?Math.floor(life/1440)+' d':Math.floor(life/60)+' h')+' left':''
+  }
+  // Only rebuild a scrolled list when a displayed count or shelf life changes.
+  const signature=()=>[stock,s.pack].map(from=>perishableKeys.map(k=>from[k]?from[k]+keeping(from,k):'').join('/')).join('|')
+  let last=''
   function render(){
+    last=signature()
     const top=el.querySelector('.leaves')!.scrollTop
     for(const [panel,from,put] of [[a,stock,false],[b,s.pack,true]] as const){
       const scroll=panel.scrollTop
@@ -57,8 +65,7 @@ export function exchange(el:HTMLElement,day:Day,saves:Journal,stock:Stock,title:
       const rows=(Object.keys(items) as Item[]).filter(k=>from[k]&&k!=='log'&&!(cache&&['bedroll','canvas'].includes(k)))
       if(!rows.length)panel.insertAdjacentHTML('beforeend','<p>Empty</p>')
       for(const k of rows){
-        const life=isPerishable(k)?lifeLeft(day,from,k):0
-        const left=life?' · '+(life>=1440?Math.floor(life/1440)+' d':Math.floor(life/60)+' h')+' left':''
+        const left=keeping(from,k)
         const row=line(panel,illustration(k)+'<span>'+items[k].name+' × '+from[k]+'<small>'+s.amount(k).toFixed(2)+' kg'+left+'</small></span>',()=>{
           const result=s.transfer(k,1,put,stock,cache)
           render()
@@ -71,40 +78,80 @@ export function exchange(el:HTMLElement,day:Day,saves:Journal,stock:Stock,title:
     el.querySelector('.leaves')!.scrollTop=top
   }
   render()
+  return ()=>{if(signature()!==last)render()}
 }
 
 export function plan(el:HTMLElement,day:Day,saves:Journal,near:boolean,back:()=>void){
-  const s=day.stores,p=s.pack,time=hours(day,trailhead.x,terminus),e=day.env
-  const redraw=()=>plan(el,day,saves,near,back)
-  const {a,b}=note(el,'Western Spruce  ·  '+stamp(e.hour)+'  ·  Sunset '+stamp(e.sunset),'Overnight expedition',back)
-  const visited=day.expedition.camps[hollow]
-  a.innerHTML='<h3>East Hollow · '+section(trailhead.x,terminus)+' m one way</h3>'+profile(trailhead.x)+
-    '<p>Allow '+span(time)+' each way on foot. Check your water at Gravel Ford. Four stone rings mark camps where you can leave supplies.</p>'+
-    (visited?history(day)||'<p>The caches are empty.</p>':'<p>A trapper left hides and powder in East Hollow. Carry what you can over the ridge to use at home or trade at Pine Bank.</p>')
-  b.innerHTML=supplies(day)
-  if(!near||p.log){
-    b.innerHTML+='<p>'+(p.log?'Set down the log first.':'Return to your cabin to set out.')+'</p>'
-    line(b,'Back',back,'back','back')
-    return
-  }
-  if(s.chest.bedroll&&s.chest.canvas)line(b,'Take camp kit',()=>{
-    const msg=s.takeCampKit()
-    redraw();el.querySelector('header small')!.textContent=saves.save()?msg:saves.error
-  },'kit','tent','2.85 kg',true)
-  else b.innerHTML+='<p>'+(p.bedroll?'Bedroll packed':'Bedroll away')+' · '+(p.canvas?'Canvas packed':'Canvas away')+'</p>'
-  line(b,'Pack from chest',()=>exchange(el,day,saves,s.chest,'Cabin provisions',redraw),'chest','satchel')
-  const warnings=hazards(day,trailhead.x,terminus,true)
-  if(warnings.length)b.insertAdjacentHTML('beforeend','<p class="caution">'+warnings.join(' · ')+'</p>')
-  function depart(){
-    const old={...day.expedition}
-    prepare(day)
-    if(!saves.save()){
-      day.expedition=old
-      el.querySelector('header small')!.textContent=saves.error
+  let refresh:()=>void
+  function redraw(){
+    const s=day.stores,p=s.pack,e=day.env
+    const clock=()=>'Western Spruce  ·  '+stamp(e.hour)+'  ·  Sunset '+stamp(e.sunset)
+    const {a,b}=note(el,clock(),'Overnight expedition',back)
+    const visited=day.expedition.camps[hollow]
+    a.innerHTML='<h3>East Hollow · '+section(trailhead.x,terminus)+' m one way</h3>'+profile(trailhead.x)+
+      '<div></div>'
+    const stock=document.createElement('div')
+    b.append(stock)
+    function update(){
+      const time=hours(day,trailhead.x,terminus)
+      el.querySelector('header small')!.textContent=clock()
+      stock.innerHTML=supplies(day)
+      a.lastElementChild!.innerHTML='<p>Allow '+span(time)+' each way on foot. Check your water at Gravel Ford. Four stone rings mark camps where you can leave supplies.</p>'+
+        (visited?history(day)||'<p>The caches are empty.</p>':'<p>A trapper left hides and powder in East Hollow. Carry what you can over the ridge to use at home or trade at Pine Bank.</p>')
+    }
+    update()
+    if(!near||p.log){
+      b.insertAdjacentHTML('beforeend','<p>'+(p.log?'Set down the log first.':'Return to your cabin to set out.')+'</p>')
+      line(b,'Back',back,'back','back')
+      refresh=update
       return
     }
-    location.replace(gameURL('expedition'))
+    if(s.chest.bedroll&&s.chest.canvas)line(b,'Take camp kit',()=>{
+      const msg=s.takeCampKit()
+      redraw();el.querySelector('header small')!.textContent=saves.save()?msg:saves.error
+    },'kit','tent','2.85 kg',true)
+    else b.insertAdjacentHTML('beforeend','<p>'+(p.bedroll?'Bedroll packed':'Bedroll away')+' · '+(p.canvas?'Canvas packed':'Canvas away')+'</p>')
+    line(b,'Pack from chest',()=>{refresh=exchange(el,day,saves,s.chest,'Cabin provisions',redraw)},'chest','satchel')
+    const caution=document.createElement('p')
+    caution.className='caution'
+    b.append(caution)
+    function forecast(){
+      const next=hazards(day,trailhead.x,terminus,true).join(' · ')
+      const changed=next!==caution.textContent
+      caution.textContent=next
+      caution.hidden=!next
+      go.querySelector('span')!.textContent=next?'Risk the journey':'Set out east'
+      go.classList.toggle('lead',!next)
+      return changed&&!!next
+    }
+    function depart(){
+      // The forecast costs a simulated walk. Recheck on departure before
+      // accepting any risk that arrived while the pack was open.
+      if(day.body.cause||forecast())return
+      const old={...day.expedition}
+      prepare(day)
+      if(!saves.save()){
+        day.expedition=old
+        el.querySelector('header small')!.textContent=saves.error
+        return
+      }
+      location.replace(gameURL('expedition'))
+    }
+    const go=line(b,'Set out east',depart,'depart','trail')
+    b.insertAdjacentHTML('beforeend','<p>Continue resumes on the trail. Walk west to return home.</p>')
+    forecast()
+    let last=day.body.minutes
+    refresh=()=>{
+      update()
+      if(day.body.minutes-last>=10){forecast();last=day.body.minutes}
+    }
   }
-  line(b,warnings.length?'Risk the journey':'Set out east',depart,'depart','trail','',!warnings.length)
-  b.insertAdjacentHTML('beforeend','<p>Continue resumes on the trail. Walk west to return home.</p>')
+  redraw()
+  let minute=Math.floor(day.body.minutes)
+  return ()=>{
+    const now=Math.floor(day.body.minutes)
+    if(minute===now)return
+    minute=now
+    refresh()
+  }
 }

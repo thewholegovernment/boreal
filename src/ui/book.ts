@@ -4,7 +4,7 @@ import {weatherNames} from '../climate'
 import type {Day} from '../survival/day'
 import type {Play} from '../survival/play'
 import type {Journal} from '../survival/save'
-import {food,items,isPerishable,type Item,type Food,type Category} from '../survival/supplies'
+import {food,items,isPerishable,perishableKeys,type Item,type Food,type Category} from '../survival/supplies'
 import {lifeLeft} from '../survival/larder'
 import {illustration,larderStudy} from './items'
 import {shelfLife,useSoon,winterNotes} from './larderbook'
@@ -61,7 +61,7 @@ const divider='<i class="bk-rule" aria-hidden="true"><svg viewBox="0 0 38 10"><p
 const heading=(name:string)=>'<h2 class="bk-heading">'+name+'</h2>'
 const change=(target:Leaf,label:string)=>'<button class="bk-link" data-open="'+target+'">'+icon(target==='satchel'?'satchel':'health')+label+icon('right')+'</button>'
 
-function condition(day:Day){
+function readings(day:Day){
   const {body:b,stores,air:env}=day
   const room=day.inside
   const warm=b.warmth>=48
@@ -87,20 +87,66 @@ function condition(day:Day){
     !day.sheltered&&env.rain>.1?'Rain is soaking your clothes. Find shelter.':
     env.temperature<3?'Keep dry and return to shelter before nightfall.':
     'In good condition for the trail.'
-  const values=indicators.map(([key,label,value,description])=>{
-    const critical=['hunger','fatigue'].includes(key)?value>68:value<40
-    const measure=key==='stamina'?Math.round(value)+' / '+Math.round(b.maxStamina):pct(value)
-    return '<div class="bk-stat'+(critical?' bk-low':'')+'">'+icon(key)+label+'<i></i><em>'+description+'</em><strong>'+measure+'</strong></div>'
-  }).join('')
   const air=room?b.indoorTemp:env.temperature
   const wind=room?'Outside · '+Math.round(env.temperature)+'°C':'Wind · '+Math.round(env.windSpeed)+' m/s'
-  return '<div class="bk-leaf bk-a bk-portrait">'+heading('Woodsman')+divider+
+  const climate=[
+    (room?'Inside':day.sheltered?'Sheltered':weatherNames[env.weather])+' · '+Math.round(air)+'°C',wind,
+    'Wetness · '+pct(b.wetness),'Insulation · '+pct(b.insulation*100)
+  ]
+  return {indicators,climate,advice}
+}
+
+// Keep the portrait, its engraving and the keyboard target mounted. The
+// survival clock can tick several times before a rounded value changes.
+function condition(spread:HTMLElement,day:Day){
+  const {indicators,climate}=readings(day)
+  spread.innerHTML='<div class="bk-leaf bk-a bk-portrait">'+heading('Woodsman')+divider+
     '<div class="bk-figure">'+vignette+portrait()+'</div><div class="bk-climate">'+
-    '<span>'+(room?'Inside':day.sheltered?'Sheltered':weatherNames[env.weather])+' · '+Math.round(air)+'°C</span><span>'+wind+'</span>'+
-    '<span>Wetness · '+pct(b.wetness)+'</span><span>Insulation · '+pct(b.insulation*100)+'</span></div>'+
-    '<div class="bk-foot">'+change('satchel','Satchel')+'<span>Day '+day.days+'</span></div></div>'+
+    '<span></span>'.repeat(climate.length)+'</div>'+
+    '<div class="bk-foot">'+change('satchel','Satchel')+'<span></span></div></div>'+
     '<div class="bk-leaf bk-b bk-vitals">'+heading('Condition')+divider+
-    '<div class="bk-stats">'+values+'</div>'+divider+'<p>'+advice+'</p></div>'
+    '<div class="bk-stats">'+indicators.map(([key,label])=>
+      '<div class="bk-stat">'+icon(key)+label+'<i></i><em></em><strong></strong></div>').join('')+
+    '</div>'+divider+'<p></p></div>'
+  const rows=[...spread.querySelectorAll('.bk-stat')].map(row=>({
+    row,description:row.querySelector('em')!,measure:row.querySelector('strong')!
+  }))
+  const fields=spread.querySelectorAll('.bk-climate span')
+  const advice=spread.querySelector('p')!,date=spread.querySelector('.bk-foot > span')!
+  function update(){
+    const current=readings(day)
+    current.indicators.forEach(([key,,value,description],i)=>{
+      const stat=rows[i]
+      stat.row.classList.toggle('bk-low',key==='hunger'||key==='fatigue'?value>68:value<40)
+      write(stat.description,description)
+      write(stat.measure,key==='stamina'?Math.round(value)+' / '+Math.round(day.body.maxStamina):pct(value))
+    })
+    current.climate.forEach((text,i)=>write(fields[i],text))
+    write(date,'Day '+day.days)
+    write(advice,current.advice)
+  }
+  update()
+  return update
+}
+
+function write(el:Node,text:string){
+  if(el.textContent!==text)el.textContent=text
+}
+
+// A fresh stock count or a closing shop can change the buttons on a page.
+// Restore the same control by identity, never by its position in the list.
+export function refreshPage(page:HTMLElement,paint:()=>void){
+  const focus=document.activeElement
+  const button=focus instanceof HTMLButtonElement&&page.contains(focus)?focus:undefined
+  const key=button&&Object.keys(button.dataset)[0]
+  const scrollers='.bk-entries,.bk-runs,.mk-rows,.mk-study'
+  const scroll=[...page.querySelectorAll(scrollers)].map(e=>e.scrollTop)
+  paint()
+  page.querySelectorAll(scrollers).forEach((el,i)=>el.scrollTop=scroll[i]??0)
+  if(button&&key){
+    const target=[...page.querySelectorAll<HTMLButtonElement>('button:enabled')].find(b=>b.dataset[key]===button.dataset[key])
+    target?.focus({preventScroll:true})
+  }
 }
 
 export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,close:()=>void,open:(screen:Leaf)=>void){
@@ -130,11 +176,33 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
   let selected:Item|undefined=screen==='satchel'&&!day.inside&&s.pack.log?'log':undefined
 
   let pageScroll=0
+  let sheet:'winter'|'trapline'|undefined
+  let minute=0,lastNotes='',lastStock='',selectedCount=0
+  function notesPage(){
+    return sheet==='winter'?winterNotes(day,divider):lineNotes(day,divider)
+  }
+  // Only spoilage, shelf-life warnings and coat wear can change the
+  // inventory while the player is reading it.
+  function stockKey(){
+    const visible=stacks[source]
+    let key=s.weight+'|'+s.durability.coat
+    for(const item of perishableKeys){
+      if(visible[item])key+='|'+item+':'+visible[item]+':'+useSoon(item,lifeLeft(day,visible,item))
+    }
+    if(selected)key+='|'+stacks[putAway?'larder':shelf][selected]+':'+s.pack[selected]+':'+canDiscard(selected)
+    return key
+  }
   function canDiscard(item:Item){
     return screen==='satchel'&&s.pack[item]>0&&isPerishable(item)&&!(item in food)&&lifeLeft(day,s.pack,item)<120
   }
+  function expiryLabel(left:number,count:number){
+    return left?(count>1?'First spoils in ~':'Spoils in ~')+shelfLife(left):'Spoiled'
+  }
   function detail(item:Item){
     const def=items[item],n=stacks[source][item],on=s.equipped[item],equippable=s.canEquip(item)
+    if(!n&&isPerishable(item)&&(!storage||(!s.pack[item]&&!stacks[putAway?'larder':shelf][item]))){
+      return '<div class="bk-study">'+vignette+illustration(item)+'</div><h2>'+def.name+'</h2>'+divider+'<p>This food has spoiled.</p>'
+    }
     const portions=n===1?'1 item':n+' items'
     const kit=item==='bedroll'||item==='canvas'
     const kind=item==='log'?'On shoulder':equippable?(on?'Equipped':'In satchel'):portions
@@ -145,8 +213,8 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(n&&isPerishable(item)){
       const left=lifeLeft(day,stacks[source],item)
       const warning=useSoon(item,left)
-      const label=left?(n>1?'First spoils in ~':'Spoils in ~')+shelfLife(left):'Spoiled'
-      caption='<div class="bk-life'+(warning?' bk-low':'')+'">'+icon('clock')+label+'</div>'
+      const label=expiryLabel(left,n)
+      caption='<div class="bk-life'+(warning?' bk-low':'')+'">'+icon('clock')+'<span>'+label+'</span></div>'
     }
     if(n&&item==='bread')caption='<div class="bk-life">'+icon('clock')+'Keeps indefinitely</div>'
     if(item==='gun'&&n){
@@ -233,11 +301,14 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       '<p>'+description+'</p><div class="bk-actions">'+actions+'</div>'
   }
   function render(feedback='',keepScroll=true){
-    if(screen==='status'){spread.innerHTML=condition(day);return}
+    sheet=undefined
+    minute=Math.floor(day.body.minutes)
     const index=spread.querySelector('.bk-entries')
     const scroll=keepScroll&&index?index.scrollTop:0
     const visible=keys.filter(k=>stacks[source][k]>0&&(filter==='All'||items[k].category===filter))
     if(!selected)selected=visible[0]
+    selectedCount=selected?stacks[source][selected]:0
+    lastStock=stockKey()
     const satchel=fieldNotes?
       '<div class="bk-titles bk-tools"><span>'+icon('satchel')+'Satchel</span>'+
       '<button data-do="trapline">'+icon('snare')+'Trapline</button>'+
@@ -292,7 +363,9 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       pageScroll=spread.querySelector('.bk-entries')!.scrollTop
       discard=false
       const winter=d.do==='winter'
-      spread.innerHTML=winter?winterNotes(day,divider):lineNotes(day,divider)
+      sheet=d.do
+      minute=Math.floor(day.body.minutes)
+      spread.innerHTML=lastNotes=notesPage()
       if(!ev.detail)spread.querySelector<HTMLButtonElement>(winter?'[data-do=back]':'[data-do=pack]')!.focus()
       return
     }
@@ -327,6 +400,10 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     }
     if(!selected)return
     const item=selected
+    if(isPerishable(item)&&stacks[source][item]!==selectedCount){
+      discard=false
+      return render('Some food spoiled · Check the remaining portions')
+    }
     if(d.do==='discard'||d.do==='cancel'){
       discard=d.do==='discard'&&canDiscard(item)
       render()
@@ -389,5 +466,21 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
     if(item==='coat'||item==='lining')day.body.insulation=s.insulation
     render(saves.save()?notice:saves.error)
   }
+  if(screen==='status')return condition(spread,day)
   render()
+  return ()=>{
+    const now=Math.floor(day.body.minutes)
+    if(minute===now||root.querySelector('button:active'))return
+    minute=now
+    if(sheet){
+      const next=notesPage()
+      if(next!==lastNotes)refreshPage(spread,()=>{spread.innerHTML=lastNotes=next})
+    }else if(stockKey()!==lastStock){
+      if(selected&&selectedCount!==stacks[source][selected])discard=false
+      refreshPage(spread,()=>render())
+    }else if(selected&&selectedCount&&isPerishable(selected)){
+      const left=lifeLeft(day,stacks[source],selected)
+      write(spread.querySelector('.bk-life span')!,expiryLabel(left,selectedCount))
+    }
+  }
 }

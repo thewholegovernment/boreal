@@ -42,6 +42,7 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
     const p=document.createElement('p')
     p.textContent=copy
     pane.append(p)
+    return p
   }
   const choice=(label:string,action:()=>void,primary=false,symbol?:string)=>{
     const b=document.createElement('button')
@@ -144,26 +145,51 @@ export function menu(el:HTMLElement,screen:Menu,day:Day,save:Journal,h:Handlers)
   }else if(screen==='sleep'){
     const room=day.inTavern&&!day.inBedroll
     const lodging=room?'The Moon Tavern':day.away&&!day.inBedroll&&day.observer&&day.observer.z< -500?'Mirror Ponds lean-to':''
-    title((lodging||(day.inBedroll?day.sheltered?'Canvas shelter':'Open bedroll':day.away?'Trail shelter':'Cabin'))+'  ·  '+clock(day.env.hour),'Sleep')
-    const {fuel}=day.fire
-    const warmth=!day.inside?Math.round(day.air.temperature)+'°C outside':Math.round(day.body.indoorTemp)+'°C indoors'
-    if(room)paragraph('Warm lodging · '+(prepaid(day)?'Bed paid':money(fee)+' per sleep · Purse '+money(day.market.purse)))
-    else paragraph(lodging?'Under cover · '+warmth:(!day.inside?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth)
-    if(room&&!prepaid(day)&&day.market.purse<fee){paragraph('No coin for lodging. Rest on a bench or pitch camp outside the village.');back();return}
+    const location=lodging||(day.inBedroll?day.sheltered?'Canvas shelter':'Open bedroll':day.away?'Trail shelter':'Cabin')
+    title('','Sleep')
+    const heading=pane.querySelector('.menu-kicker')!
+    const conditions=paragraph('')
+    let paid=room&&prepaid(day)
+    // If a reservation just expired, show the new price before accepting a tap.
+    function rest(minutes:number){
+      if(paid&&!prepaid(day)){refresh();return}
+      h.sleep(minutes)
+    }
     let hours=8
     const control=document.createElement('div')
     control.className='rest-hours'
     control.innerHTML='<button aria-label="One hour less">'+icon('left')+'</button><output></output><button aria-label="One hour more">'+icon('right')+'</button>'
     pane.append(control)
-    const time=choice('',()=>h.sleep(hours*60),true)
+    const time=choice('',()=>rest(hours*60),true)
     const select=(n:number)=>{
       hours=Math.max(1,Math.min(12,n))
       control.querySelector('output')!.textContent=hours+(hours===1?' hour':' hours')
       time.textContent='Sleep until '+clock(day.env.hour+hours)
     }
-    select(hours)
     control.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>select(hours+(i?1:-1)))
-    choice('Until morning · '+clock(day.env.hour+day.morning/60),()=>h.sleep(day.morning))
+    const morning=choice('',()=>rest(day.morning))
     back()
+    function refresh(){
+      const {fuel}=day.fire
+      const warmth=!day.inside?Math.round(day.air.temperature)+'°C outside':Math.round(day.body.indoorTemp)+'°C indoors'
+      heading.textContent=location+'  ·  '+clock(day.env.hour)
+      paid=room&&prepaid(day)
+      const short=room&&!paid&&day.market.purse<fee
+      conditions.textContent=short?'No coin for lodging. Rest on a bench or pitch camp outside the village.':
+        room?'Warm lodging · '+(paid?'Bed paid':money(fee)+' per sleep · Purse '+money(day.market.purse)):
+        lodging?'Under cover · '+warmth:(!day.inside?'Campfire':'Hearth')+(fuel?' burning · about '+Math.max(1,Math.round(fuel/60))+' h of fuel':' unlit')+' · '+warmth
+      control.hidden=time.hidden=morning.hidden=short
+      time.disabled=morning.disabled=short
+      select(hours)
+      morning.textContent='Until morning · '+clock(day.env.hour+day.morning/60)
+    }
+    refresh()
+    let minute=clock(day.env.hour)
+    return ()=>{
+      const now=clock(day.env.hour)
+      if(minute===now&&paid===(room&&prepaid(day)))return
+      minute=now
+      refresh()
+    }
   }
 }

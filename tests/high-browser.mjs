@@ -13,7 +13,7 @@ export async function setup(width=960,height=540,touch=false){
   async function at(x,z,hour=13,date=257,weather='clear',level=.12){
     await page.evaluate(({x,z,hour,date,weather,level})=>{
       const {day,play,ui}=window.boreal
-      if(ui.paused)ui.close()
+      if(ui.screen)ui.close()
       const e=day.env
       e.speed=0;e.automatic=false;e.seek(date);e.setHour(hour);e.setWeather(weather)
       day.reach.level=level

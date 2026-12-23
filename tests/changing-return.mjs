@@ -33,7 +33,7 @@ try{
   }
   await page.evaluate(()=>{
     const {day,ui}=window.boreal
-    if(ui.paused)ui.close()
+    if(ui.screen)ui.close()
     day.env.speed=day.body.rate=0
     day.env.setWeather('clear');day.env.seek(226);day.env.temperature=16
   })

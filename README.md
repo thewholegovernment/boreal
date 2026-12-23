@@ -105,6 +105,8 @@ Choose **Menu → Developer → Animation playground** or open Developer with th
 | Developer tools | Backtick or menu | Menu → Developer |
 | Hide or restore the interface | H | Developer → Field guide → Hide interface, then tap to restore |
 
+Time, weather and sound continue while you read the map, check supplies, trade or talk. Your traveller stands still. In High Water, trail following resumes when you close the panel. To step away, open **Pause** (the **Trail journal** in East Hollow). Settings and the field guide keep the game paused.
+
 A modern WebGL 2 browser is required. Landscape works without fullscreen. If orientation lock is unavailable, rotate the device manually. High is the desktop default. Balanced is the touch default. Try Low or reduce render scale in Settings if needed. Native screenshots remain available.
 
 ## Exploring the seasons
@@ -173,6 +175,8 @@ node tests/economy-bots.mjs
 node tests/market-live.mjs
 node tests/survival.mjs
 node tests/survival-touch.mjs
+node tests/live-menus.mjs
+node tests/sound.mjs
 OUT=docs/survival node tests/survival-gallery.mjs
 MOBILE=1 OUT=docs/survival node tests/survival-gallery.mjs
 ```

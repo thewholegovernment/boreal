@@ -29,6 +29,11 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   const {body}=day
   let screen:Screen|undefined,title=false
   const history:Screen[]=[]
+  let refreshPanel:(()=>void)|void
+  let refreshIn=0
+  // Settings and help belong to the pause/title screens. A map opened
+  // from Pause is the same live map as the keyboard shortcut.
+  const paused=()=>title||screen==='new'||screen==='pause'||screen==='settings'||screen==='guide'||screen==='death'
   const shortcuts:Record<string,Screen>={KeyI:'satchel',KeyC:'status',KeyM:'chart',Escape:'pause'}
   const display=hud(day,open)
   let speaker:Speaker|undefined
@@ -39,6 +44,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     play.showPitch()
     show()
     history.length=0
+    refreshPanel=undefined
     title=false;screen=undefined;el.hidden=true
     el.replaceChildren()
     counter.hidden=true
@@ -76,6 +82,15 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     if(next==='title'||next==='death'){
       title=next==='title';history.length=0
     }else if(screen&&!returning&&(next==='expedition'||next==='new'||next==='settings'||next==='guide'||next==='chart'))history.push(screen)
+    if(next==='death'){
+      play.showPitch()
+      speaker=merchant=undefined
+      counter.hidden=true
+      counter.replaceChildren()
+      document.body.classList.remove('clean')
+    }
+    refreshPanel=undefined
+    refreshIn=.25
     screen=next
     document.body.classList.add('managing')
     $('message').style.opacity='0'
@@ -87,7 +102,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       if(!merchant)return close()
       const id=merchant
       el.hidden=true;counter.hidden=false
-      market(counter,day,id,close,play.events.changed,offer=>{
+      refreshPanel=market(counter,day,id,close,play.events.changed,offer=>{
         close()
         if(offer.id==='warm'){
           play.start({id:'stove',name:'Warming by the stove',clip:'fire-palms',work:'warm',minutes:30},
@@ -99,18 +114,18 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
           speed:eat||drink?1.3:1.7,cue:eat?'taste':drink?'sip':'settle bag',effect:()=>trade(day,id,offer,1).message})
       })
     }
-    else if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)
+    else if(next==='satchel'||next==='status'||next==='chest')refreshPanel=book(el,next,day,play,saves,close,open)
     else if(next==='expedition'){
       const {x,z}=play.root.position
-      plan(el,day,saves,!day.away&&(day.inside||Math.hypot(x+4,z)<10),back)
+      refreshPanel=plan(el,day,saves,!day.away&&(day.inside||Math.hypot(x+4,z)<10),back)
     }
-    else if(next==='camp')camping(el,day,play,close)
+    else if(next==='camp')refreshPanel=camping(el,day,play,close)
     else if(next==='conversation'){
       if(!speaker)return close()
       speakTo(el,day,speaker,play.crossing().outer?.residents()??[],close)
     }
-    else if(next==='action')prompt.list(el)
-    else menu(el,next,day,saves,{open,close,back,submit,sleep:n=>{
+    else if(next==='action')refreshPanel=prompt.list(el)
+    else refreshPanel=menu(el,next,day,saves,{open,close,back,submit,sleep:n=>{
       if(body.danger)return message(body.danger)
       close();play.start(play.tools.sleep(n),play.sleepingSite??play.sites.find(t=>t.kind==='bed'))
     }})
@@ -164,14 +179,20 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   el.addEventListener('click',e=>{if(e.target===el&&(screen==='action'||screen==='camp'||screen==='conversation'))close()})
   let lastAlert='',lastWet=false,weak=false,error=''
   return {
-    get paused(){return !!screen},get title(){return title},get screen(){return screen},
+    get paused(){return paused()},get title(){return title},get screen(){return screen},
     action,open,close,
-    update(){
+    update(dt=0){
       if(body.cause){
-        if(!screen){document.body.classList.remove('clean');open('death')}
+        if(!paused())open('death')
         return
       }
-      if(screen)return
+      if(screen){
+        if(refreshPanel&&!paused()&&(refreshIn-=dt)<=0){
+          refreshIn=.25
+          refreshPanel()
+        }
+        return
+      }
       display();prompt.update()
       const alert=body.danger||(body.warmth<40?'You are cold · Seek a fire':body.thirst>=78?'You need a drink':body.hunger>=81?'You are hungry':body.fatigue>=85?'You need sleep':'')
       const wet=body.wetness>50,dying=day.fire.fuel>0&&day.fire.fuel<14&&day.fireDistance<5

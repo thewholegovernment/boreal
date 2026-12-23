@@ -186,21 +186,28 @@ export function survey(test:boolean,expedition=false){
   }
   function step(dt:number){
     if(!stream.ready(p.x,p.z)){stalls++;return}
-    if(menu.hidden&&!booting&&!trip?.paused){
+    if(menu.hidden&&!booting&&!trip?.paused&&!document.hidden){
       // Faster travel replays whole steps. It never shortens the walk,
       // skips a camp or advances the clock past missing terrain.
-      const repeats=follow&&trip?trip.speed:1
+      const repeats=follow&&trip&&!trip.reading?trip.speed:1
       for(let i=0;i<repeats;i++){
         elapsed+=dt
         if(!trip)env.advance(dt)
-        move(dt);updateCamera(dt)
+        if(trip?.reading&&work){
+          // A stop to consult the pack costs ordinary time, even when
+          // the last trail segment used fast playback. No input or steps.
+          work.tick(dt,0,0,false)
+          listen(day,p.x,p.z,0,bank(p.x,p.z))
+        }else move(dt)
+        updateCamera(dt)
         if(repeats>1){
           if(!follow||day.body.cause||!stream.ready(p.x,p.z))break
         }
       }
-    }else quiet()
+    }
     if(booting&&work){work.sync();day.sampleAir()}
     marks?.update(p);guidebook.update(p.y,grade,follow);refresh?.()
+    if(booting||!menu.hidden||trip?.paused||document.hidden)quiet()
     booting=false
   }
   function draw(){
@@ -229,8 +236,7 @@ export function survey(test:boolean,expedition=false){
   let previous=performance.now(),stamp=previous,frames=0
   function frame(t:number){
     const dt=clamp((t-previous)/1000,0,.1);previous=t
-    // A journal can stay open for minutes. Keep the last rendered frame
-    // under the paper until resize or resumed play.
+    // Only the pause journal and death screen can reuse a frozen frame.
     if(ready()&&(!trip?.paused||!pausedFrame)){
       step(dt);draw()
       pausedFrame=!!trip?.paused

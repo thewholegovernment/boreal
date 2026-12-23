@@ -45,7 +45,7 @@ Choose **New game → Begin**. The journey starts on a mild September morning in
 | Zoom | Wheel or + and −, R to reset | Pinch |
 | Fullscreen | F | Settings → Toggle fullscreen |
 
-The HUD rings drain toward danger. Stamina appears when spent. Condition shows exact readings, including accumulated hunger and fatigue. The pale section of the timepiece traces daylight between sunrise and sunset. When objects overlap, **Also nearby** cycles through them. Management screens pause the clock.
+The HUD rings drain toward danger. Stamina appears when spent. Condition shows exact readings, including accumulated hunger and fatigue. The pale section of the timepiece traces daylight between sunrise and sunset. When objects overlap, **Also nearby** cycles through them. The clock keeps running in the satchel, condition page, map, conversations and shops. Fires burn, food ages and the weather can change. Open **Pause** to stop time and sound.
 
 ## Gallery
 

@@ -10,7 +10,7 @@ Ask Ruth Moss where she fishes. Then follow the bank upstream past the mill whee
 
 Walk up to someone who has stopped. Tap **Greet** or press **E**. The woodsman turns toward them if he’s standing still. Choose **Talk** with the same control. On later visits you can go straight to **Talk**. Near a bench or another usable object, look at the end of **Actions**.
 
-Four questions fit on the page. Choose one and a follow-up takes its place in gold. Ask it, change subjects or leave at any time. On a keyboard use **1–4**, or move with the arrows and press **Enter**. **Farewell**, **Esc** or a tap outside returns to the walk. The simulation pauses while you read.
+Four questions fit on the page. Choose one and a follow-up takes its place in gold. Ask it, change subjects or leave at any time. On a keyboard use **1–4**, or move with the arrows and press **Enter**. **Farewell**, **Esc** or a tap outside returns to the walk. You stay in place while the village clock and ambient sounds continue.
 
 For a quick visit, use **Menu → Developer → Survival simulation → Alderwick · Workday → Apply**. Select **Alderwick · Supper** instead to start at the inn. Either option relocates the traveller and autosaves. Use a separate browser profile to keep a journey untouched.
 
@@ -75,5 +75,5 @@ The captures use Chromium with SwiftShader. Phone layouts and touch input are em
 
 - All 22 speakers produced four distinct choices in the ordinary workday check. The three-day schedule sweep found all 14 special exchanges. The paired encounter check withdrew Hector’s counter story when Abel was still walking.
 - The browser run recorded 38 views across five layouts. All measured conversations fit without scrolling and left the centre of the scene visible. Fourteen of those frames are shown here. The portrait sheet is a separate render of the same SVG artwork.
-- Tests exercised the clear-sky ford at low, deep and flooded levels, a return conversation, two workers together at supper and the same counter during a storm. The inn bench retained its action. Reading a reply left elapsed survival time unchanged.
+- Tests exercised the clear-sky ford at low, deep and flooded levels, a return conversation, two workers together at supper and the same counter during a storm. The inn bench retained its action. The conversation test now checks that survival time advances while reading.
 - A separate walk through the Workday scenario verified a touch greeting, keyboard and touch questions, autosave on farewell and a browser reload. A new game clears conversation memory. The journal suite covered upgrades from versions 1 through 11 and rejected invalid names, topic IDs and future timestamps.

@@ -41,6 +41,11 @@ export function lee(height:Ground['height'],p:Position,bearing:number){
   return shelter
 }
 
+export function pitchWind(height:Ground['height'],air:Day['air'],at:Position&{yaw:number},bed:boolean,cover:boolean){
+  const wind=1-.55*lee(height,bed?at:ringAt(at),air.bearing)
+  return cover?wind*canvasExposure(at.yaw,air):wind
+}
+
 // Estimate which crowns project over a bed or a fire before offering a
 // pitch. At the standard camera angle a metre toward the camera adds
 // about .84 m of clearance. Never move trees or cut a hole around a camp.
@@ -120,7 +125,7 @@ export function pitches(day:Day,pos:Position,ground:Ground,style:Style):Pitch[]{
       const u=pos.x+(stand.x-pos.x)*i/n,v=pos.z+(stand.z-pos.z)*i/n
       if(!open(u,v))return
     }
-    const wind=(1-.55*lee(height,start,air.bearing))*(cover?canvasExposure(yaw,air):1)
+    const wind=pitchWind(height,air,at,bed,cover)
     const screenX=(start.x-pos.x)*.914-(start.z-pos.z)*.407
     const viewCost=obstruction(trees,ring,fy)+(bed?1.4*obstruction(trees,at,y):0)
     // A tent hidden behind a stand of trees would depend on a cutaway.
