@@ -41,5 +41,5 @@ export function wilderness(day:Day,player:T.Vector3,trees:()=>readonly Tree[],op
     frame.reset=false
     shot=chop=false
   }
-  return {root,draw,reset,nearby:banks.nearby,report(){shot=true},chop(){chop=true}}
+  return {root,draw,reset,get trees(){return frame.trees},nearby:banks.nearby,report(){shot=true},chop(){chop=true}}
 }

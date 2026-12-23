@@ -56,6 +56,7 @@ function header(r:Report,a:ReturnType<typeof study>){
     r.runs.length+'/'+r.requested+' trials · '+a.days+' player-days · '+fixed(r.seconds)+' s · '+r.revision,
     a.totals,
     'Checks needing review — '+a.problems.length+' simulation runs, '+r.checks.filter(t=>!t.ok).length+' browser checks',
+    'Hares trapped '+sum(r.runs,'action.takeCatch')+' · Portions put by '+sum(r.runs,'put by')+' · Larder visits '+sum(r.runs,'larder'),
     'Camps raised '+sum(r.runs,'action.pitch')+' · Trout caught '+sum(r.runs,'action.fish')+' · Game dressed '+sum(r.runs,'action.dress')+' · Portions spoiled '+sum(r.runs,'spoiled')
   ]
 }

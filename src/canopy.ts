@@ -15,7 +15,7 @@ export const canopy={enabled:true,coverage:0,layers:0,clearing,recovery}
 
 // Project a coarse crown envelope across a patch of the player's floor.
 // Count the union, so a stack of trees on just one edge won't open a glade.
-export function density(trees:Tree[],p:Vector3,m:number[],leaves:number){
+export function density(trees:readonly Tree[],p:Vector3,m:number[],leaves:number){
   samples.fill(0)
   let covered=0,overlap=0,count=0
   for(const t of trees){
@@ -52,7 +52,7 @@ export function density(trees:Tree[],p:Vector3,m:number[],leaves:number){
   return count>=3?smooth(.41,.76,canopy.coverage+.15*canopy.layers):0
 }
 
-export function sightlines(time:number,d:Day,p:Vector3,camera:OrthographicCamera,trees:()=>Tree[],
+export function sightlines(time:number,d:Day,p:Vector3,camera:OrthographicCamera,trees:readonly Tree[],
   yaw:number,stalk:boolean,floor:(x:number,z:number)=>number){
   const m=camera.matrixWorldInverse.elements
   const reset=d.region!==region||Math.hypot(px-p.x,pz-p.z)>3||time<last
@@ -63,7 +63,7 @@ export function sightlines(time:number,d:Day,p:Vector3,camera:OrthographicCamera
     return
   }
   if(reset||checked<0||time-checked>.19||Math.abs(px-p.x)+Math.abs(pz-p.z)>.5){
-    goal=density(trees(),p,m,Math.min(d.air.leaves,1-d.air.leafFall))
+    goal=density(trees,p,m,Math.min(d.air.leaves,1-d.air.leafFall))
     checked=time;px=p.x;pz=p.z
   }
   const ease=reset?1:1-Math.exp(-dt*5)

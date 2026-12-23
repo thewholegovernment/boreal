@@ -47,8 +47,11 @@ export function recorder(d:Day,c:Trial){
     log.minHealth=Math.min(log.minHealth,frame.health)
     if(frame.kg>d.stores.capacity+.1&&!d.stores.pack.log)flag('overload','Pack exceeds capacity')
     if(Object.values(d.stores.pack).some(n=>!Number.isSafeInteger(n)||n<0))flag('inventory','Invalid stack')
-    for(const key of perishableKeys)if(d.stores.pack[key]!==foodDates(d.stores.pack)[key].length)
-      flag('food ledger',key+' count differs from expiration queue')
+    for(const store of ['pack','chest','larder'] as const){
+      const stock=d.stores[store],dates=foodDates(stock)
+      for(const key of perishableKeys)if(stock[key]!==dates[key].length)
+        flag('food ledger',store+' '+key+' count differs from expiration queue')
+    }
     if(log.last.length===18&&log.last.every(e=>e.choice===choice&&e.x===frame.x&&e.z===frame.z))
       flag('repetition','Same decision 18 times without moving. Check policy and availability.')
     if(d.body.cause){log.end=d.body.cause;flag('death',log.end)}

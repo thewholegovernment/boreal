@@ -230,7 +230,6 @@ function boot(){
    const climb=smooth(18,31,center.x)*smooth(-4,7,center.z)
    return day.inside?40:free.checked?fixedPitch:day.away?Math.max(40,guard):Math.max(guard,40-6*vistaFactor()+15*climb)
  }
- const localTrees=()=>day.away&&play?play.crossing().trees:w.trees
  function draw(){
    const aspect=innerWidth/innerHeight
    const vista=vistaFactor()
@@ -257,10 +256,8 @@ function boot(){
      return
    }
    if(!arriving.hidden)arriving.hidden=true
-   if(!legacy&&play&&!title)sightlines(elapsed,day,player,camera,localTrees,w.player.root.rotation.y,
-     play.hunt.stalking,day.away?riverFloor:floor)
-   else canopy.clearing.z=canopy.recovery.w=0
    if(title){
+     canopy.clearing.z=canopy.recovery.w=0
      play?.living.reset()
      w.player.root.visible=false
      w.render(elapsed,evening,camera,point,quality)
@@ -269,6 +266,9 @@ function boot(){
      return
    }
    play?.draw(elapsed,camera,center,quality)
+   if(play)sightlines(elapsed,day,player,camera,play.living.trees,w.player.root.rotation.y,
+     play.hunt.stalking,day.away?riverFloor:floor)
+   else canopy.clearing.z=canopy.recovery.w=0
    if(!day.inside&&!day.away)w.render(elapsed,environment,camera,center,quality,legacy?undefined:day)
    renderer.render(day.away&&play?play.crossing().scene:day.inside&&play?play.room.scene:scene,camera)
  }
@@ -280,6 +280,7 @@ function boot(){
      const {Lab}=await import('./animation/lab')
      input.show()
      main.hidden=true
+     canopy.clearing.z=canopy.recovery.w=0
      play?.living.reset()
      lab=new Lab({world:scene,renderer,player:w.player.root,
        render:(camera,center)=>w.render(elapsed,environment,camera,center,quality,legacy?undefined:day),

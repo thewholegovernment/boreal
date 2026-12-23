@@ -7,6 +7,8 @@ import {trailMinutes} from '../survival/journey'
 import {emptyStock,food,type Food} from '../survival/supplies'
 import {homeHarvests} from '../survival/homeHarvests'
 import {fishingSites,castChoice,drift} from '../survival/fishing'
+import {runs} from '../survival/runs'
+import {atRun,lineChoices} from '../survival/furwork'
 import {dress,routes,recoveryMinutes,recoverable} from '../survival/hunt'
 import {makePitch,campChoices,fieldCut} from '../survival/fieldwork'
 import {distance,nextId} from '../survival/camp'
@@ -31,7 +33,9 @@ const foods=Object.keys(food) as Food[]
 const banks={home:fishingSites('home'),crossing:fishingSites('crossing')}
 const plants=homeHarvests.map(([kind,serial,x,z])=>({kind,id:kind+'-'+serial,x,z,serial}))
 export function simulate(config:Trial){
-  const rng=random(config.seed),style=habits[config.persona],{reserve}=style
+  // A batch uses consecutive seeds. Spread the first draw as well as
+  // subsequent draws so neighbouring players make different trip plans.
+  const rng=random(Math.imul(config.seed,2654435761)>>>0),style=habits[config.persona],{reserve}=style
   const d=new Day(),{stores:s,body:b,env}=d,{pack:p,chest}=s
   env.seek(seasons[config.season])
   env.setHour(8)
@@ -47,6 +51,9 @@ export function simulate(config:Trial){
   if(travel||config.kit==='outfitted')s.takeCampKit()
   if(config.kit==='outfitted'){s.transfer('dried',2,false);s.transfer('bread',2,false)}
   if(config.persona!=='Newcomer'||rng()>.55)s.transfer('rod',1,false)
+  const prudent=reserve>50,trap=prudent||config.persona==='Hunter'
+  if(trap)s.transfer('snare',2,false)
+  const rounds=runs.filter(t=>t.region==='home').slice(0,2)
   b.insulation=s.insulation
   const action=activities(d,{enter:v=>{d.inside=v},open:()=>{},harvest:t=>{s.records[t.id]=1}})
   const known=new Map<string,Site>(),revisit=new Map<string,number>()
@@ -91,7 +98,11 @@ export function simulate(config:Trial){
     const rescue=['cook','roast','roastHareMeat'].includes(c.id)?'cook':c.id==='boil'?'boil':undefined
     const m=d.advance(c.minutes?4:3,c.work??'idle',c.minutes,rescue)
     if(b.cause||m+.0001<(c.minutes??0)){add(log.counts,'interrupted');return false}
-    c.effect?.()
+    const outcome=c.effect?.()
+    if(outcome&&/spoiled|slipped free|too low|could not store|no food left|no fresh catch/i.test(outcome)){
+      add(log.counts,'lost.'+c.id)
+      return false
+    }
     add(log.counts,'action.'+c.id)
     return true
   }
@@ -103,11 +114,13 @@ export function simulate(config:Trial){
       if(kind==='fish'&&t.bank?.region!==d.region)continue
       if((t.kind==='mushrooms'||t.kind==='berries')&&!ripe(t as typeof plants[number]))continue
       const m=distance(here,t)
+      if(d.away&&m>42)continue
       if(m<dist){best=t;dist=m}
     }
     return best
   }
-  const water=()=>banks[d.region].filter(t=>known.has(t.id)).sort((a,c)=>distance(a,here)-distance(c,here))[0]
+  const water=()=>banks[d.region].filter(t=>known.has(t.id)&&(!d.away||distance(t,here)<42))
+    .sort((a,c)=>distance(a,here)-distance(c,here))[0]
   const keep=new Map<string,number>()
   function forage(site:Site){
     walk(site)
@@ -123,25 +136,53 @@ export function simulate(config:Trial){
       if(hits===5)s.records[site.id]=1
     }))
   }
-  function hunt(){
-    if(!s.loaded&&!doWork(action.reload()))return false
+  function sighting(){
     for(const r of routes){
       if(r.range.region!==d.region)continue
       const id=r.range.id
       let a=d.wildlife[id]??=r.birth(b.minutes,env)
-      if(a.down>=0&&b.minutes-a.down>=recoveryMinutes(r)&&distance(here,a)>19)
-        a=d.wildlife[id]=r.birth(b.minutes,env)
-      if(distance(here,a)>sight||a.down>=0&&!recoverable(a,b.minutes))continue
-      if(a.down<0){
-        d.advance(16,'idle')
-        s.loaded=false
-        if(rng()>style.aim){add(log.counts,'miss');return false}
-        a.down=b.minutes
+      if(a.down>=0&&b.minutes-a.down>=recoveryMinutes(r)&&distance(here,a)>19){
+        const candidate=r.birth(b.minutes,env)
+        if(distance(here,candidate)>19)a=d.wildlife[id]=candidate
       }
-      walk(a)
-      return doWork(dress(d,r,a))
+      if(distance(here,a)<=sight&&(a.down<0||recoverable(a,b.minutes)))return {r,a}
     }
-    return false
+  }
+  function hunt({r,a}:NonNullable<ReturnType<typeof sighting>>){
+    if(a.down<0){
+      if(!s.loaded&&!doWork(action.reload()))return false
+      d.advance(16,'idle')
+      s.loaded=false
+      if(rng()>style.aim){add(log.counts,'miss');return false}
+      a.down=b.minutes
+    }
+    walk(a)
+    return doWork(dress(d,r,a))
+  }
+  // Only read a trap after walking to it. A remembered visit, not
+  // knowledge of when an animal was caught, determines the next round.
+  function checkLine(t:typeof rounds[number]){
+    walk(t)
+    revisit.set(t.id,b.minutes+620+240*rng())
+    const next=()=>lineChoices(d,t)[0]
+    const job=next()
+    if(!doWork(job))return false
+    if(job.id==='takeCatch')doWork(next())
+    return true
+  }
+  function preserve(kind:'smoke'|'dry'|'smokeHare'){
+    walk({x:3,z:1.7})
+    d.inside=false;d.fireDistance=1
+    if(!d.fire.fuel&&!use('fire',d.fire.embers&&p.wood?'fuel':'light'))return false
+    if(d.fire.fuel<110&&!use('fire','fuel'))return false
+    const result=kind==='smoke'?'smoked':kind==='dry'?'dried':'driedHare'
+    const before=p[result]
+    if(!use('fire',kind)||p[result]<=before)return false
+    const n=p[result]-before
+    enter()
+    s.transfer(result,n,true,s.larder)
+    add(log.counts,'put by',n)
+    return true
   }
   function angle(site:Site){
     walk(site)
@@ -154,6 +195,7 @@ export function simulate(config:Trial){
     return doWork(cast)
   }
   let nextTrip=0,goal='',path:number[][]=[]
+  const junction={...port}
   function cross(){
     const away=d.away
     walk(away?port:sign)
@@ -168,18 +210,23 @@ export function simulate(config:Trial){
   }
   function follow(){
     if(!d.away)return cross()
+    // Return to the last known point after leaving a road for water.
+    // Assisted planning can only start within five metres of a trail.
+    walk(junction)
     if(!path.length){
       if(goal==='Portage'){goal='';return cross()}
       const names=Object.keys(stops).slice(1)
-      goal=goal?'Portage':names[Math.floor(rng()*names.length)]
-      const route=plan(here.x,here.z,goal,d.reach.level)
-      if(!route){add(log.counts,'route closed');goal='';return false}
+      const target=goal?'Portage':names[Math.floor(rng()*names.length)]
+      const route=plan(here.x,here.z,target,d.reach.level)
+      if(!route){add(log.counts,'route closed');return false}
+      goal=target
       path=route.line.slice()
     }
     const start=log.metres
     while(path.length&&!b.cause&&log.metres-start<145){
       const [x,z]=path.shift()!
-      walk({x,z})
+      junction.x=x;junction.z=z
+      walk(junction)
     }
     if(!path.length){
       add(log.counts,'visited '+goal)
@@ -210,6 +257,8 @@ export function simulate(config:Trial){
     const foodItem=foods.filter(k=>p[k]).sort((i,j)=>Math.abs(food[i].nutrition-b.hunger)-Math.abs(food[j].nutrition-b.hunger))[0]
     const hungry=b.hunger>60-reserve*.37,low=!foodItem||b.hunger>73
     const cold=b.warmth<37+reserve*.36,bedtime=b.fatigue>81||night&&b.fatigue>24
+    const winterStores=s.larder.smoked+s.larder.dried+s.larder.driedHare
+    const saving=prudent&&env.day>=215&&env.day<320&&winterStores<16
     const cooking=p.raw?'cook':p.dressed?'roast':p.hare?'roastHareMeat':''
     const start=b.minutes
     let decision={name:'rest',why:'Catch breath',score:0,run:()=>!!d.advance(40/env.speed,'rest')}
@@ -231,6 +280,20 @@ export function simulate(config:Trial){
       return true
     })
     if(!d.away&&!near){
+      if(trap&&!cooking){
+        const run=rounds.find(t=>(p.snare||atRun(d,t))&&(revisit.get(t.id)??0)<=b.minutes)
+        if(run)consider('trapline','Check the line',54,()=>checkLine(run))
+      }
+      if(winterStores&&hungry&&!foodItem&&!cooking&&(env.day>=320||env.day<100||b.hunger>70))
+        consider('larder','Draw on reserves',87,()=>{
+          enter()
+          const item=s.larder.smoked?'smoked':s.larder.driedHare?'driedHare':'dried'
+          s.transfer(item,1,false,s.larder)
+          d.advance(2,'idle')
+          return p[item]>0
+        })
+      if(saving&&!hungry&&foodItem&&cooking&&p.wood&&p.tinder&&p.branches&&!cold)
+        consider('preserve','Smoke surplus outdoors',80,()=>preserve(p.raw?'dry':p.hare?'smokeHare':'smoke'))
       const supply=!foodItem&&(chest.bread||chest.dried||chest.raw&&!p.raw)
       if(supply||!p.wood&&chest.wood||!p.tinder&&chest.tinder||p.hide||p.pelt||p.wood>5)
         consider('stores','Repack at home',supply?77:45,()=>{
@@ -250,16 +313,22 @@ export function simulate(config:Trial){
         if(need)consider(kind,'Local supplies',kind==='tree'||kind==='branches'?65:57,()=>forage(t))
       }
     }
-    if(!near&&d.away&&p.bedroll&&(bedtime||cold||!!cooking&&low||goal&&goal!=='Portage'&&!path.length&&b.fatigue>45))
+    if(!near&&d.away&&p.bedroll&&!b.danger&&(bedtime||cold||!!cooking&&low||goal&&goal!=='Portage'&&!path.length&&b.fatigue>45))
       consider('pitch','Stop for shelter',90,shelter)
     if(near&&!b.danger&&b.fatigue>45&&!bedtime&&!cold)consider('nap','Rest before the return',83,()=>{
       d.inBedroll=true;const ok=doWork(action.sleep(225));d.inBedroll=false;return ok
     })
-    if(near&&(!bedtime&&!cold&&!cooking||b.danger)){
+    if(near&&(!bedtime&&!cold&&!cooking||b.danger||!near.fire.fuel&&!p.tinder)){
       consider('break camp','Resume journey',64,()=>{
         if(d.fire.fuel||d.fire.embers)use('fire','out')
         const ok=doWork(campChoices(d,near).find(x=>x.id==='pack'))
         if(ok){d.nearCamp=undefined;d.fireDistance=Infinity}
+        else if(b.danger||!s.fits(s.amount('bedroll')+(near.cover?s.amount('canvas'):0))){
+          // A critical condition can prevent packing. Leave real gear
+          // behind rather than get trapped retrying the timed action.
+          add(log.counts,'abandoned camp')
+          walk({x:here.x+4,z:here.z})
+        }
         return ok
       })
     }
@@ -287,9 +356,10 @@ export function simulate(config:Trial){
       const fish=nearest('fish')
       if(fish&&p.rod&&!p.trout&&!cooking&&(!foodItem||b.hunger>32))
         consider('fish','Seek protein',low?51:20,()=>angle(fish))
-      if(p.gun&&(s.loaded||p.shot)&&!cooking&&(low||hunting))
-        consider('hunt','Search for game',hunting?52:34,()=>hunt())
-      if(d.away||travel&&b.minutes>=nextTrip&&!bedtime&&d.water&&foodItem)
+      // Searches without a sighting are walks, not missed shots.
+      const seen=p.gun&&(s.loaded||p.shot)&&!cooking&&(low||hunting)&&sighting()
+      if(seen)consider('hunt','Game in sight',hunting?52:34,()=>hunt(seen))
+      if(d.away||travel&&b.minutes>=nextTrip&&!bedtime&&d.water>=2&&foodItem&&p.bedroll&&b.fatigue<55)
         consider('trail','Follow map',d.away?43:48,follow)
       if(!d.away)consider('scout','Look for forage and water',18,()=>{
         const theta=rng()*Math.PI*2,r=style.range*(.25+.75*rng())

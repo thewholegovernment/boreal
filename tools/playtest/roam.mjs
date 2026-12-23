@@ -45,13 +45,19 @@ try{
       if(site){
         const verb=site.kind==='water'?'fill':site.kind
         assert(!harvested.has(site.id),'Spent site offered twice '+site.id)
+        // Prompts rescan on a 70 ms wall clock. A stepped client can
+        // walk several metres in that interval, then stop rendering.
+        await page.evaluate(async()=>{
+          await new Promise(resolve=>setTimeout(resolve,90))
+          window.boreal.ui.update()
+        })
         const before=s
-        await page.locator('#interact').tap({timeout:4500})
+        await page.locator('#interact').tap({timeout:12000})
         s=await sense()
         if(s.screen==='action'){
           const btn=page.locator('[data-action='+verb+']')
-          for(let j=0;j<before.sites.length&&!await btn.count();j++)await page.locator('#verbs .another').tap({timeout:3500})
-          await btn.tap({timeout:3500})
+          for(let j=0;j<before.sites.length&&!await btn.count();j++)await page.locator('#verbs .another').tap({timeout:12000})
+          await btn.tap({timeout:12000})
         }
         s=await sense(630,true)
         assert(!s.active,'Action stalled '+verb)
@@ -80,7 +86,7 @@ try{
       if(bumps>=4||i===34)throw Error('Route needs review near '+[s.x,s.z]+' heading to '+[x,z])
     }
   }
-  assert(log.decisions.some(d=>d.verb==='branches')&&log.decisions.some(d=>d.verb==='berries'),'Missed both types of forage on the cabin circuit')
+  assert(log.decisions.some(d=>d.verb==='branches')&&log.decisions.some(d=>d.verb==='berries'),'Expected branches and berries on the cabin circuit')
   await snapshot('return')
   await page.evaluate(()=>{if(!window.boreal.saves.resume())throw Error('Could not reopen save');window.boreal.ui.close()})
   const resumed=await sense()
