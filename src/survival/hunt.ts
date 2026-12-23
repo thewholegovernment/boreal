@@ -26,7 +26,7 @@ export function reloadGun(day:Day):Choice{
     }}
 }
 
-function dress(day:Day,r:Route,a:Animal):Choice{
+export function dress(day:Day,r:Route,a:Animal):Choice{
   const s=day.stores,minutes=r.deer?38:12
   const mass=r.deer?5*s.amount('raw')+s.amount('hide'):s.amount('hare')+s.amount('pelt')
   function check(){
