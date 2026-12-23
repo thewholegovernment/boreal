@@ -40,6 +40,17 @@ Presets assign a horizon and initial conditions. Each bot completes its current 
 
 **Newcomers** tend to miss supplies and prepare late. **Homesteaders** and **Cautious** players tend snares and try to smoke and store spare food before winter. **Hunters** favour hunting and check traps. **Explorers** and **Wanderers** travel farther with different levels of preparation. Mixed hunting, expedition and exploration presets favour relevant profiles. The standard kit permits a starting visit to the cabin chest. Lean removes packed firewood and venison and reduces water and bread. Outfitted tries to take hunting and camping gear and extra provisions, subject to capacity.
 
+## Reading a winter result
+
+Use [winter](https://thewholegovernment.github.io/boreal/playtest.html?preset=winter) to test a January start with ordinary supplies. That group has had no autumn to stock a larder. It may stay in the cabin woods throughout the freeze. Check **Players entering High Water** before interpreting survival as evidence of safe travel.
+
+- For travel under snow, choose **expedition** with **Starting season** set to **winter**. The bots pack canvas, a bedroll and extra fuel after making a lining. They can turn back on the trail. Look at camps, mileage and the crossing map.
+- For the effect of advance preparation, start **overnight** in autumn. Its 90 days reach early winter. Choose **annual** to include the entire winter and spring thaw from a spring start.
+- In each incident, compare warmth, shelter, clothing, fire, packed supplies and wood at home. Hearth minutes are nominal fuel. They do not guarantee a safe sleep. A bot may be cold with plenty of wood if it lacks tinder or sticks.
+- **Frozen banks found** counts visits that reveal ice. The bot avoids further fishing trips in that area until thaw. These observations remain in the decision history but are excluded from the unsuccessful open-water fishing rate.
+
+The policies use ordinary cabin supplies, real hunting charges, trap stock, fur work, the trader’s limited stock, and the woodland renewal clock. They learn deer runs on foot, search farther for fuel as local wood runs low, and portion cold-night sleep according to available heat. The seasonal decisions are in `src/playtest/run.ts`, with equipment and fire sequences in `winter.ts` and wood observations in `wood.ts`.
+
 ## Reproduce a finding
 
 Use Node 22.12 or later in the repository. Set CHROME to the Chromium executable if needed.
@@ -93,6 +104,6 @@ The broader opening follows the projected coverage of leafy crowns. It eases out
 | --- | --- | --- |
 | [![Phone launch](lab.jpg)](lab.jpg) | [![Two heatmaps](maps.jpg)](maps.jpg) | [![Timeline](incident.jpg)](incident.jpg) |
 
-[Repeat the Newcomer trial](https://thewholegovernment.github.io/boreal/playtest.html?preset=overnight&days=90&players=1&persona=Newcomer&season=autumn&weather=natural&kit=standard&seed=1813). The player ran out of accessible food and alternated searching with failed attempts to sleep. Review the stock, known food sources and danger restrictions before changing the depletion rate.
+The example below used the earlier policy in revision `368da28`. [Try those Newcomer settings with the current policy](https://thewholegovernment.github.io/boreal/playtest.html?preset=overnight&days=90&players=1&persona=Newcomer&season=autumn&weather=natural&kit=standard&seed=1813). The player ran out of accessible food and alternated searching with failed attempts to sleep. Review the stock, known food sources and danger restrictions before changing the depletion rate.
 
 The first full local batch on revision 368da28 used 60 players beginning at seed 1765 with standard equipment and natural autumn weather. It took 106.6 seconds for 4,653.9 simulated player-days on the four-CPU Linux workspace with Node 24. This figure excludes the browser suite. Eleven players reached the horizon, 32 died from exposure and 17 starved. Ten of the eleven finishers used the Hunter policy. Roast trout contributed 75% of nutrition. Investigate access to alternate winter foods, tending fires and whether the bots use their reserves before drawing conclusions about balance. These are correlated trials on one weather calendar.

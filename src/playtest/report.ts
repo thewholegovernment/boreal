@@ -1,4 +1,4 @@
-import type {Result} from './record'
+import type {Finding,Result} from './record'
 import {add} from './record'
 import {people,type Trial} from './config'
 
@@ -30,15 +30,30 @@ function study(runs:Result[]){
     for(const [k,n] of Object.entries(r.calories))add(diet,k,n)
     for(const [k,n] of Object.entries(r.counts))if(k.startsWith('failed.'))add(reasons,k.slice(7),n)
   }
+  // The first inspection of a frozen bank stops before a cast. Keep those
+  // visits in the log, out of the failure rate for attempts on open water.
+  const ice=sum(runs,'icebound')
+  if(ice)reasons.fish=Math.max(0,(reasons.fish??0)-ice)
+  if(runs[0]?.config.season==='winter')
+    signals.push('January start. Players have their starting kit and cabin stores, with no autumn to build reserves.')
   const early=runs.filter(r=>fatal(r)&&days(r)<3).length
   const entries=top(diet),total=Object.values(diet).reduce((a,b)=>a+b,0)
   if(early)signals.push(early+' deaths in the first 72 hours. Review starting kit and first decisions.')
   if(total>500&&entries[0][1]>.55*total)signals.push('One food, '+label(entries[0][0])+', supplied '+pct(entries[0][1],total)+' of nutrition. Compare access to other foods.')
   const loops=sum(runs,'flag.repetition')
   if(loops)signals.push('Repeated stationary decisions in '+runs.filter(r=>r.counts['flag.repetition']).length+' runs. Inspect bot behavior.')
-  const failure=top(reasons).find(([k,n])=>n>=10&&n>sum(runs,k)*.5)
-  if(failure)signals.push(failure[0]+' unsuccessful '+failure[1]+' of '+sum(runs,failure[0])+' attempts. Check bot choices and resource availability.')
+  const attempts=(k:string)=>sum(runs,k)-(k==='fish'?ice:0)
+  const failure=top(reasons).find(([k,n])=>n>=10&&n>attempts(k)*.5)
+  if(failure)signals.push(failure[0]+' unsuccessful '+failure[1]+' of '+attempts(failure[0])+' attempts. Check bot choices and resource availability.')
   const deaths=runs.filter(fatal).sort((a,b)=>a.minutes-b.minutes)
+  const exposed=deaths.filter(r=>r.end==='Hypothermia')
+  if(exposed.length){
+    const empty=exposed.filter(t=>{
+      const f=t.last.at(-1)!
+      return !f.wood&&(f.region!=='home'||!f.storedWood)
+    }).length
+    signals.push(empty+' of '+exposed.length+' hypothermia deaths had no split wood in the pack or local cabin stores. Check tinder, heat and shelter in the last decisions.')
+  }
   if(deaths.length>=3&&deaths.length>=runs.length*.4)
     signals.push('Frequent deaths. Median time to death among those lost was '+fixed(days(deaths[Math.floor(deaths.length/2)]))+' days.')
   const rows=people.flatMap(person=>{
@@ -58,10 +73,17 @@ function header(r:Report,a:ReturnType<typeof study>){
     a.totals,
     'Checks needing review — '+a.problems.length+' simulation runs, '+r.checks.filter(t=>!t.ok).length+' browser checks',
     'Hares trapped '+sum(r.runs,'action.takeCatch')+' · Portions put by '+sum(r.runs,'put by')+' · Larder visits '+sum(r.runs,'larder'),
+    'Frozen banks found '+sum(r.runs,'icebound')+' · Fur linings made '+sum(r.runs,'action.sewLining')+
+      ' · Windfalls trimmed '+sum(r.runs,'action.limb')+' · Players entering High Water '+r.runs.filter(t=>Object.keys(t.cells).some(k=>k.startsWith('crossing,'))).length,
     'Camps raised '+sum(r.runs,'action.pitch')+' · Trout caught '+sum(r.runs,'action.fish')+' · Game dressed '+sum(r.runs,'action.dress')+' · Portions spoiled '+sum(r.runs,'spoiled')
   ]
 }
 const note='Seeded policies use the game clock, body and activities. Travel, spotting, aim and camp placement are estimates. Browser checks are separate fixed scenarios. Death and diet patterns are prompts for investigation.'
+function conditions(f:Finding['frame']){
+  return f.shelter+' · '+f.temp+' °C · Warmth '+f.warmth+' · Hunger '+f.hunger+' · Thirst '+f.thirst+
+    ' · Wood '+f.wood+' · Tinder '+f.tinder+' · Sticks '+f.sticks+' · Lining '+(f.lining?'on':'off')+
+    (f.region==='home'?' · Wood at home '+f.storedWood+' · Hearth '+f.hearth+' min':' · Fire '+f.fuel+' min')
+}
 const incidents=(r:Report,a:ReturnType<typeof study>)=>Array.from(new Set([...a.problems,...a.deaths,...r.runs.filter(t=>t.findings.length)])).slice(0,6)
 export function markdown(r:Report){
   const a=study(r.runs)
@@ -72,8 +94,8 @@ export function markdown(r:Report){
     '', '### Browser checks',r.checks.length?'':'Skipped for this run.',
     ...r.checks.map(t=>'- '+(t.ok?'Passed':'**Review**')+' · '+t.name+' · '+t.seconds+' s  \n  '+t.detail.replace(/[^\w., ·%/()+=-]/g,' ').slice(0,210)),
     '', '### Incidents',...incidents(r,a).map(t=>{
-      const f=t.findings[0],p=f.frame
-      return '- ['+t.config.persona+' '+t.config.seed+']('+url+recipe(t.config)+') · '+f.kind+' · '+f.detail+' · '+fixed(p.minute/1440)+' d · '+p.region+' ('+p.x+', '+p.z+')  \n  '+f.trace.slice(-4).map(e=>e.choice+(e.outcome==='ok'?'':' ×')).join(' → ')
+      const f=t.findings.find(item=>item.kind==='death')??t.findings[0],p=f.frame
+      return '- ['+t.config.persona+' '+t.config.seed+']('+url+recipe(t.config)+') · '+f.kind+' · '+f.detail+' · '+fixed(p.minute/1440)+' d · '+p.region+' ('+p.x+', '+p.z+')  \n  '+conditions(p)+'  \n  '+f.trace.slice(-4).map(e=>e.choice+(e.outcome==='ok'?'':' ×')).join(' → ')
     }),'','Incident links prefill a single repeat run. Download the artifact and open **index.html** for maps and decision histories.','',note,''].join('\n')
 }
 
@@ -105,7 +127,7 @@ export function report(r:Report,files=false){
       return '<details><summary>'+c.persona+' '+c.seed+' · '+fixed(days(t))+' d · '+escape(t.end)+(faults(t).length?' · Review':'')+'</summary>'+
         '<p>'+t.metres+' m · Lowest health '+t.minHealth+' · <a href="'+url+escape(recipe(c))+'">Repeat in lab</a></p>'+
         '<code>'+escape(replay(c))+'</code>'+t.findings.map(f=>'<h4>'+escape(f.kind+' · '+f.detail)+'</h4>'+table([['Hours','Action','Reason','Result'],...f.trace.map(e=>[fixed(e.minute/60),e.choice,e.reason,e.outcome==='unsuccessful'?'failed':'ok'])])+
-          '<small>Hours since start · '+f.frame.region+' ('+f.frame.x+', '+f.frame.z+') · '+f.frame.weather+' · '+f.frame.temp+' °C · Hunger '+f.frame.hunger+' · Thirst '+f.frame.thirst+' · Warmth '+f.frame.warmth+'</small>').join('')+
+          '<small>Hours since start · '+f.frame.region+' ('+f.frame.x+', '+f.frame.z+') · '+f.frame.weather+' · '+escape(conditions(f.frame))+'</small>').join('')+
         '<p>'+top(t.counts).map(([k,n])=>escape(k)+' '+n).join(' · ')+'</p></details>'
     }).join('')
 }

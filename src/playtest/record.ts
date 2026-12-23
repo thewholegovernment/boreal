@@ -10,7 +10,10 @@ function sample(d:Day){
   return {minute:round(b.minutes),date:e.day,year:e.year,hour:round(e.hour),weather:e.weather,
     temp:round(e.temperature),region:d.region,x:round(p?.x??0),z:round(p?.z??0),health:round(b.health),
     warmth:round(b.warmth),hunger:round(b.hunger),thirst:round(b.thirst),fatigue:round(b.fatigue),
-    stamina:round(b.stamina),wet:round(b.wetness),fuel:round(d.fire.fuel),kg:round(d.stores.weight)}
+    stamina:round(b.stamina),wet:round(b.wetness),fuel:round(d.fire.fuel),kg:round(d.stores.weight),
+    shelter:d.inside?'cabin':d.nearCamp?'camp':'outdoors',hearth:round(b.hearth.fuel),
+    water:d.water,wood:d.stores.pack.wood,tinder:d.stores.pack.tinder,sticks:d.stores.pack.branches,
+    storedWood:d.stores.chest.wood+d.stores.pile,lining:!!d.stores.equipped.lining}
 }
 type Entry=ReturnType<typeof sample>&{choice:string,reason:string,outcome:string}
 export type Finding={kind:string,detail:string,frame:ReturnType<typeof sample>,trace:Entry[],pack:Stock}
