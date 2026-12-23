@@ -1,3 +1,4 @@
+import {money} from '../survival/market'
 import {weatherNames} from '../climate'
 import type {Day} from '../survival/day'
 import type {Play} from '../survival/play'
@@ -257,7 +258,7 @@ export function book(el:HTMLElement,screen:Leaf,day:Day,play:Play,saves:Journal,
       '<div class="bk-study">'+vignette+illustration('satchel')+'</div>'
     spread.innerHTML='<div class="bk-leaf bk-a">'+sources+divider+
       '<div class="bk-cats'+(cold?' bk-foodonly':'')+'">'+nav+'</div><div class="bk-entries">'+(catalog||empty)+'</div>'+
-      '<div class="bk-foot">'+(home?notes:storage?'<span>Carried</span>':change('status','Condition'))+weight+'</div></div>'+
+      '<div class="bk-foot">'+(home?notes:storage?'<span>Carried</span>':change('status','Condition')+'<span class="bk-purse" title="Purse · twelve pence per shilling">'+money(day.market.purse)+'</span>')+weight+'</div></div>'+
       '<div class="bk-leaf bk-b bk-description">'+detailPage+'</div>'
     spread.querySelector('.bk-entries')!.scrollTop=scroll
     if(feedback){

@@ -1,4 +1,5 @@
 import {bankChoice} from '../changing/banks'
+import {isMerchant,merchants} from './merchants'
 import {barter} from './barter'
 import {lineChoices,frameChoices} from './furwork'
 import {reloadGun} from './hunt'
@@ -81,7 +82,8 @@ export function activities(day:Day,hooks:Hooks){
       if(salvage)return [salvage]
     }
     switch(kind){
-      case 'trade':return barter(day)
+      case 'trade':return isMerchant(site.id)?
+        [{id:'market',name:merchants[site.id].name}]:barter(day)
       case 'run':return lineChoices(day,site.run!)
       case 'hideFrame':return frameChoices(day)
       case 'tracks':case 'carcass':case 'animal':return hooks.wild?.(site)??[]

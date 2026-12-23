@@ -9,6 +9,8 @@ import {camping} from '../ui/camping'
 import {plan} from '../ui/expedition'
 import {speakTo} from '../ui/conversation'
 import type {Speaker} from '../folk/talk'
+import {market} from '../ui/market'
+import {trade,type Merchant} from './market'
 import {context} from '../ui/context'
 
 export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>void){
@@ -20,6 +22,10 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   const el=document.createElement('div')
   el.id='folio';el.hidden=true;el.setAttribute('role','dialog')
   el.setAttribute('aria-modal','true')
+  const counter=document.createElement('div')
+  counter.id='market';counter.hidden=true
+  document.body.append(counter)
+  let merchant:Merchant|undefined
   const {body}=day
   let screen:Screen|undefined,title=false
   const history:Screen[]=[]
@@ -35,6 +41,9 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     history.length=0
     title=false;screen=undefined;el.hidden=true
     el.replaceChildren()
+    counter.hidden=true
+    counter.replaceChildren()
+    merchant=undefined
     document.body.classList.remove('managing')
     display()
     prompt.refresh()
@@ -74,7 +83,18 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     el.replaceChildren()
     el.hidden=false;el.dataset.screen=next
     el.setAttribute('aria-label',next)
-    if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)
+    if(next==='market'){
+      if(!merchant)return close()
+      const id=merchant
+      el.hidden=true;counter.hidden=false
+      market(counter,day,id,close,play.events.changed,offer=>{
+        close()
+        const result=trade(day,id,offer,1)
+        if(result.ok)play.events.changed()
+        message(result.message)
+      })
+    }
+    else if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)
     else if(next==='expedition'){
       const {x,z}=play.root.position
       plan(el,day,saves,!day.away&&(day.inside||Math.hypot(x+4,z)<10),back)
@@ -91,6 +111,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
     }})
   }
   play.events.open=open
+  play.events.market=id=>{merchant=id;open('market')}
   function action(){
     if(!screen&&$('panel').hidden&&!body.cause&&!field('free').checked)prompt.action()
   }
@@ -98,6 +119,7 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
   window.addEventListener('keydown',e=>{
     if(!$('panel').hidden||document.getElementById('animation-lab')||e.ctrlKey||e.altKey||e.metaKey)return
     if(screen){
+      if(screen==='market'&&e.code!=='Escape'&&counter.contains(e.target as Node))return
       e.stopImmediatePropagation()
       if(e.repeat)return
       if(e.code==='Escape'||(e.code==='KeyB'&&screen==='camp')||shortcuts[e.code]===screen)back()

@@ -4,6 +4,7 @@ import {motes,timberWeather} from '../cabin'
 import type {Environment} from '../environment'
 import {town,wharf} from './land'
 import type {Estate,Box,Porch} from './villageLot'
+import {merchants,type Merchant} from '../survival/merchants'
 import {residents} from '../folk'
 import {worksites} from '../folk/worksites'
 import {homes} from './villageHouse'
@@ -82,6 +83,12 @@ function* build(scene:T.Scene,estate:Estate){
 
 export function village(scene:T.Scene){
   const estate:Estate={boxes:[],sites:[],lamps:[],chimneys:[],glass:[],rooms:[]}
+  // Basin.focus takes a snapshot as soon as the first parcel is made.
+  // Publish every counter now, including those across the green.
+  for(const id of Object.keys(merchants) as Merchant[]){
+    const {x,z}=merchants[id]
+    estate.sites.push({kind:'trade',id,x,z,stand:{x,z,yaw:Math.PI}})
+  }
   const parcels=build(scene,estate)
   // The inn is first. Its bed and benches must be published to the survival
   // controller before the rest of the neighbourhood reaches the screen.

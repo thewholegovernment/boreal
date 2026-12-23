@@ -186,7 +186,7 @@ function expectedV12(page){
   const woodland=prior.version===8?prior.woodland:newWoodland(prior.stores.records,prior.body.minutes,prior)
   const winterPost={...emptyStock(),shot:5,bread:1,tinder:1}
   const freshness=[...prior.freshness.slice(0,-1),foodDates(winterPost),prior.freshness.at(-1)]
-  return {...prior,version:12,conversations:{},changes:new Day().changes,expedition:new Day().expedition,woodland,freshness,reach:{...prior.reach,winterPost}}
+  return {...prior,version:13,market:new Day().market,conversations:{},changes:new Day().changes,expedition:new Day().expedition,woodland,freshness,reach:{...prior.reach,winterPost}}
 }
 const original=readFileSync(new URL('fixtures/cabin-v1.json',import.meta.url),'utf8')
 records.set(key,original)
@@ -801,6 +801,7 @@ const ten=JSON.parse(extended)
 ten.version=10
 delete ten.changes
 delete ten.conversations
+delete ten.market
 records.set(key,JSON.stringify(ten))
 const fromTen=boot()
 assert(fromTen.j.resume(),fromTen.j.error)
@@ -823,6 +824,7 @@ rejectsEdits(extended,[
 const eleven=JSON.parse(extended)
 eleven.version=11
 delete eleven.conversations
+delete eleven.market
 eleven.changes.home.stress=.37
 const priorJourney=JSON.stringify(eleven)
 records.set(key,priorJourney)
@@ -832,7 +834,7 @@ assert.equal(records.get(key),priorJourney)
 assert(!records.has(key+'.v11'))
 assert(village.j.resume(),village.j.error)
 assert.equal(records.get(key+'.v11'),priorJourney)
-assert.deepEqual(JSON.parse(records.get(key)),{...eleven,version:12,conversations:{}})
+assert.deepEqual(JSON.parse(records.get(key)),{...eleven,version:13,market:new Day().market,conversations:{}})
 assert.deepEqual(village.d.conversations,{})
 
 // Include winter's full roster, zero and fractional minutes, all topics,
@@ -879,6 +881,7 @@ const previousNine=JSON.parse(extended)
 previousNine.version=9
 delete previousNine.changes
 delete previousNine.conversations
+delete previousNine.market
 delete previousNine.expedition
 records.set(key,JSON.stringify(previousNine))
 const trek=boot()
@@ -946,3 +949,29 @@ assert.equal(denied.j.begin(),false)
 assert.match(denied.j.error,/unavailable/)
 assert.equal(denied.restored,1)
 console.log('v1–11 migrations, conversation history, expedition caches, gear, camps, wintering post, fishing, trapping, larder, woodland, fractional spoilage, backups and invalid storage passed')
+
+// The currency, stock ledger and bed pass did not exist before version 13.
+localStorage.getItem=k=>records.get(k)??null
+const v12=JSON.parse(extended)
+v12.version=12
+delete v12.market
+const oldBytes=JSON.stringify(v12)
+records.set(key,oldBytes)
+const migrant=boot()
+assert(migrant.j.resume(),migrant.j.error)
+assert.equal(records.get(key+'.v12'),oldBytes)
+assert.deepEqual(migrant.d.market,new Day().market)
+migrant.d.market.purse=39
+migrant.d.market.lots['store/buy-shot']={used:4,at:0}
+migrant.d.market.bedUntil=migrant.d.body.minutes+120
+assert(migrant.j.save(),migrant.j.error)
+const reopened=boot()
+assert(reopened.j.resume(),reopened.j.error)
+assert.deepEqual(reopened.d.market,migrant.d.market)
+rejectsEdits(records.get(key),[
+  p=>delete p.market,
+  p=>p.market.purse=-1,
+  p=>p.market.lots['store/buy-shot'].used=999,
+  p=>p.market.bedUntil=p.body.minutes+5000
+])
+console.log('Version 12 backup, purse, stock, lodging and invalid ledgers passed')

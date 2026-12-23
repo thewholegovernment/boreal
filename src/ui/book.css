@@ -276,3 +276,4 @@
 @media(max-height:345px),(max-height:630px) and (max-width:540px) and (orientation:portrait){
  .ledger .bk-priority p{display:none}
 }
+.bk-purse{font-weight:700;color:#744517;white-space:nowrap;font-variant-numeric:tabular-nums}

@@ -1,0 +1,184 @@
+/* A printed price list on the keeper's counter and a loose sheet for the order. */
+#market{
+  position:fixed;inset:0;z-index:12;display:grid;place-items:center;isolation:isolate;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
+  padding:var(--t) var(--r) var(--b) var(--l);pointer-events:auto;
+  background:radial-gradient(ellipse at 50% 35%,#111b1873,#0d1717d9)
+}
+#market[hidden]{display:none}
+.mk-counter,.mk-counter *{touch-action:pan-y}
+.mk-counter{
+  --brass:#e6c184;--trim:#ddba7a69;--pine:#243b2f;--ink:#30261d;--sepia:#744328;
+  --gap:clamp(12px,2.3vmin,23px);--rim:clamp(8px,1.4vmin,13px);
+  position:relative;isolation:isolate;display:grid;
+  grid-template-columns:50% 50%;grid-template-rows:auto minmax(0,1fr);
+  width:min(965px,100%);height:min(665px,100%);min-height:0;min-width:0;
+  padding:var(--rim);color:#fff0d4;outline:1px solid var(--trim);outline-offset:-5px;
+  background:var(--fibres),radial-gradient(ellipse at 36% -30%,#48604677,transparent 67%),
+    repeating-linear-gradient(8deg,#e8bd6e08,transparent 1px,transparent 5px),linear-gradient(141deg,#24382d,#101d19 85%);
+  box-shadow:0 16px 44px #07050099,inset 0 0 0 1px #e2bd7ab3,inset 0 0 70px #030b0666;
+  font:normal clamp(16px,min(2.1vw,2.55vh),20px)/1.25 Georgia,'Times New Roman',serif;
+  font-variant-numeric:tabular-nums
+}
+.mk-counter button{
+  font:inherit;background:none;border:none;border-radius:0;box-shadow:none;
+  padding:0;color:inherit;min-width:0;min-height:44px;position:relative
+}
+.mk-counter button:disabled{cursor:default}
+.mk-counter button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.mk-counter button:not(:disabled):active{filter:brightness(.82)}
+.mk-counter .glyph{flex:none;width:1.1em;height:1.1em}
+.mk-counter header{
+  grid-column:1/-1;display:grid;align-items:center;grid-template-columns:auto 1fr auto auto;
+  column-gap:var(--gap);position:relative;padding:calc(var(--gap)*.7) .6em var(--gap);
+  border-bottom:1px solid var(--trim);margin:0 0 var(--gap);text-shadow:0 2px 5px #03080470
+}
+.mk-counter header::before{
+  content:"";position:absolute;left:50%;bottom:-5px;width:7px;height:7px;
+  border:1px solid var(--brass);background:var(--pine);transform:translateX(-50%) rotate(45deg)
+}
+.mk-portrait{
+  grid-row:1/3;width:clamp(56px,10vmin,86px);aspect-ratio:1;padding:3px;
+  border-radius:50%;border:1px solid var(--brass);
+  box-shadow:0 1px 5px #100d094d,0 0 0 3px #17241e,0 0 0 4px #be965981
+}
+.mk-portrait svg{display:block;width:100%;height:100%;stroke:none;stroke-width:1}
+.mk-name{grid-column:2;grid-row:1;display:flex;flex-wrap:wrap;gap:.1em .7em;align-items:baseline}
+.mk-name h2{margin:0 0 .1em;font:normal 1.75em/1.1 Georgia,serif;letter-spacing:.01em}
+.mk-name span{color:var(--brass);letter-spacing:.075em;font-size:.84em}
+.mk-hours{grid-column:2;grid-row:2;color:#f0e1c5;font-size:.79em;display:flex;align-items:center;gap:.4em}
+.mk-pack{display:grid;justify-items:end;grid-row:1/3;grid-column:3;gap:.24em}
+.mk-pack span{display:flex;align-items:center;gap:.44em;white-space:nowrap}
+.mk-pack span:first-child{color:#f8d492;font-size:1.21em}
+.mk-pack span+span{font-size:.82em}
+.mk-coin{width:1.18em;height:1.18em}
+.mk-counter [data-leave]{grid-column:4;grid-row:1/3;width:44px;color:#f3d197}
+.mk-catalogue{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;padding:0 var(--gap) .4em .55em}
+.mk-tabs{display:flex;align-items:stretch;border-bottom:1px solid var(--trim)}
+.mk-counter [data-tab]{flex:1;font-size:1.05em;letter-spacing:.03em;color:#dcd8be;min-height:max(2.55em,44px)}
+.mk-counter [data-tab][aria-pressed=true]{color:#ffda96;background:linear-gradient(0deg,#e6bc7329,transparent)}
+.mk-counter [data-tab][aria-pressed=true]::after{
+  content:"";position:absolute;inset:auto 9% -.5px;height:2px;background:var(--brass)
+}
+.mk-rows,.mk-study{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--trim) transparent}
+.mk-counter [data-offer]{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.72em;align-items:center;
+  width:100%;min-height:3.6em;padding:.39em .66em;text-align:left;line-height:1.1;
+  border-bottom:1px solid #fbe0a723;transition:background-color .14s
+}
+.mk-counter [data-offer][aria-pressed=true]{
+  background:linear-gradient(90deg,#dcb57532,#e3c78a17 75%,transparent);
+  box-shadow:inset 3px 0 0 #eac078;color:#ffe0a2
+}
+.mk-sample{width:2.48em;aspect-ratio:1;display:block;border-radius:50%;padding:.1em;background:radial-gradient(#efd599d4,#ddc18c63 68%,transparent 69%)}
+.mk-counter .item-art{display:block;width:100%;height:100%;stroke:none;fill:none}
+.mk-value{color:#efd09b;text-align:right;white-space:nowrap}
+.mk-rows small{display:block;font:normal .76em/1.12 Georgia,serif;color:#c8c7ae;letter-spacing:.012em;margin-top:.23em}
+.mk-counter .mk-limited:not([aria-pressed=true]){color:#c9c3a9}
+.mk-limited .mk-sample{opacity:.65}
+.mk-paper{
+  --trim:#7c452652;display:grid;grid-template-rows:minmax(0,1fr) auto;text-align:center;min-height:0;
+  color:var(--ink);position:relative;isolation:isolate;padding:var(--gap) 7%;
+  background:var(--fibres),radial-gradient(ellipse at 55% 33%,#f8eaca 5%,#f0ddb5 69%,#dab889);
+  box-shadow:inset 0 0 18px #90563336,0 2px 4px #0907049c,0 5px 1px -2px #b98a59;
+  margin:0 .35em .4em 0;border-radius:2% 1% 2% 1% / 1%
+}
+.mk-paper::before{
+  content:"";position:absolute;inset:8px;border:1px solid var(--trim);outline:1px solid #b3824b38;
+  outline-offset:2px;pointer-events:none
+}
+.mk-study{align-content:safe center}
+.mk-specimen h3{margin:.32em 0 .1em;font:normal 1.55em/1.08 Georgia,serif;color:#283d2e}
+.mk-facts{color:var(--sepia);font-size:.86em}
+.mk-plate{width:clamp(94px,min(17vw,20vh),176px);aspect-ratio:1;margin:auto;position:relative}
+.mk-plate::before,.mk-plate::after{
+  content:"";position:absolute;inset:0;border:1px solid #7d552947;border-radius:50%;z-index:-1
+}
+.mk-plate::before{inset:4%;border-style:dashed;background:radial-gradient(#b06e2633,transparent 70%)}
+.mk-plate .item-art{filter:drop-shadow(2px 3px 1px #7142213d)}
+.mk-study p{font-size:.97em;line-height:1.28;text-wrap:pretty;margin:.65em auto 0;max-width:31ch}
+.mk-study em{display:block;font-size:.86em;color:#843f20;margin:.45em auto 0;text-wrap:pretty}
+.mk-tally{border-top:1px solid var(--trim);margin-top:.6em;padding-bottom:.2em}
+.mk-feedback{color:#52381f;font-size:.86em;line-height:1.16;min-height:2.24em;align-content:center}
+.mk-feedback.mk-warning{color:#853e25}
+.mk-order,.mk-count{display:flex;align-items:center;justify-content:center}
+.mk-order{gap:.54em}
+.mk-count{border-block:1px solid var(--trim);font-size:1.05em;white-space:nowrap}
+.mk-count output{min-width:1.3em}
+.mk-counter [data-quantity]{width:clamp(39px,5vw,47px);font-size:1.22em}
+.mk-counter [data-quantity=max]{font-size:.86em;color:var(--sepia);font-style:italic}
+.mk-counter [data-quantity]:disabled{opacity:.37}
+.mk-counter [data-confirm]{
+  display:flex;align-items:center;gap:.6em;flex:1;max-width:13.5em;min-height:max(2.72em,46px);
+  background:var(--pine);color:#fff1d5;padding:.42em .44em;
+  clip-path:polygon(0 4%,4% 3%,32% 2%,86% 4%,98% 0,100% 25%,99% 96%,82% 95%,49% 98%,2% 96%,1% 78%)
+}
+.mk-counter [data-confirm] span{color:#ffdb94;white-space:nowrap}
+.mk-counter [data-confirm]:disabled{background:#756b55}
+.mk-counter [data-confirm]:disabled span{color:inherit}
+@media(hover:hover){
+  .mk-counter [data-offer]:hover,.mk-counter [data-tab]:hover{background-color:#f4c27a1c;color:#ffe2a7}
+  .mk-counter [data-quantity]:enabled:hover{color:#a54f24}
+  .mk-counter [data-confirm]:enabled:hover{background:#804027}
+  .mk-counter [data-leave]:hover{color:#fff}
+}
+/* On a short screen the engraving sits beside the heading. Only the
+   reading area scrolls so the quantity and price remain together. */
+@media(max-height:585px),(max-width:695px){
+  .mk-counter{--gap:11px;--rim:8px;font-size:16px}
+  .mk-counter header{padding:.15em .42em .52em;margin-bottom:.57em;column-gap:12px}
+  .mk-portrait{width:48px;padding:2px}
+  .mk-name h2{font-size:1.4em}
+  .mk-counter [data-offer]{min-height:50px;padding:.34em .55em;gap:.56em}
+  .mk-sample{width:2.2em}
+  .mk-paper{padding:14px 5%}
+  .mk-specimen{display:flex;align-items:center;justify-content:center;gap:.9em;text-align:left}
+  .mk-specimen h3{margin:0 0 .15em;font-size:1.34em}
+  .mk-plate{width:clamp(64px,17vh,85px);margin:0;flex:none}
+  .mk-study p{font-size:.94em;margin-top:.4em;max-width:42ch}
+  .mk-tally{padding-bottom:0;margin-top:.45em}
+  .mk-order{gap:.35em}
+  .mk-counter [data-confirm]{min-height:44px}
+  .mk-counter [data-quantity]{width:41px}
+}
+@media(max-width:730px) and (orientation:landscape),(max-height:335px){
+  .mk-counter{font-size:15px;--gap:8px;grid-template-columns:47% 53%}
+  .mk-counter header{margin-bottom:6px;padding-block:0 5px;column-gap:9px}
+  .mk-counter header::before{display:none}
+  .mk-portrait{width:37px}
+  .mk-name h2{font-size:1.2em}
+  .mk-paper{padding:12px 4%}
+  .mk-counter [data-quantity]{width:35px;min-height:40px}
+  .mk-plate{width:46px}
+  .mk-specimen h3{font-size:1.21em}
+  .mk-study p{line-height:1.18}
+  .mk-counter [data-offer]{padding:.3em;gap:.37em}
+  .mk-tally{margin-top:.2em}
+  .mk-feedback{min-height:1.9em}
+  .mk-counter [data-confirm]{padding-inline:.3em;gap:.35em}
+}
+@media(max-width:695px) and (orientation:portrait){
+  .mk-counter{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) clamp(219px,37dvh,285px);height:min(850px,100%)}
+  .mk-counter header{grid-template-columns:auto 1fr auto;row-gap:2px;margin:0 4px;padding:.3em .2em .46em}
+  .mk-counter [data-leave]{grid-column:3;grid-row:1/3}
+  .mk-counter header::before{display:none}
+  .mk-name h2{font-size:1.42em}
+  .mk-portrait{width:52px}
+  .mk-pack{display:flex;justify-content:space-between;align-items:center;grid-column:1/-1;grid-row:3;border-top:1px solid #e6bd722f;margin-top:.43em;padding-top:.42em}
+  .mk-pack span:first-child{font-size:1.09em}
+  .mk-pack span+span{font-size:.95em}
+  .mk-catalogue{padding:0 .44em .52em}
+  .mk-paper{margin:0 0 .25em;padding:14px max(15px,5%)}
+  .mk-counter [data-quantity]{width:clamp(35px,11vw,48px)}
+  .mk-plate{width:clamp(55px,9dvh,86px)}
+}
+@media(max-width:380px) and (orientation:portrait){
+  .mk-counter{font-size:15px}
+  .mk-portrait{width:40px}
+  .mk-counter header{column-gap:9px}
+  .mk-name h2{font-size:1.28em}
+}
+@media(prefers-reduced-motion:no-preference){
+  .mk-counter{animation:mk-unfold .19s ease-out}
+  @keyframes mk-unfold{from{opacity:0;transform:translateY(5px)}}
+}

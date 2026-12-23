@@ -7,7 +7,7 @@ import type {Journal} from '../survival/save'
 import './menus.css'
 
 export type Menu='title'|'new'|'pause'|'chart'|'settings'|'guide'|'sleep'|'death'
-export type Screen=Menu|'expedition'|'satchel'|'status'|'chest'|'action'|'camp'|'conversation'
+export type Screen=Menu|'market'|'expedition'|'satchel'|'status'|'chest'|'action'|'camp'|'conversation'
 export const clock=(h:number)=>{
   const m=Math.round(h*60)%1440
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')

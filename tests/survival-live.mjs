@@ -17,7 +17,7 @@ try{
   await choose('Begin')
   await page.locator('#satchelBtn').waitFor({state:'visible'})
   const first=await snapshot()
-  assert.equal(first.version,12)
+  assert.equal(first.version,13)
   assert.deepEqual(first.conversations,{})
   assert.equal(first.changes.home.gale,null)
   assert.deepEqual(first.woodland.brush,{})

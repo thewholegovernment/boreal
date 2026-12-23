@@ -1,3 +1,4 @@
+import {newMarket} from './market'
 import {newChanges,tendChanges} from '../changing/history'
 import type {Conversations} from '../folk/memory'
 import {newExpedition} from './expedition'
@@ -22,6 +23,7 @@ export class Day {
   readonly upstream=new Environment()
   private readonly nearbyAir=new Environment()
   wildlife:Wildlife={}
+  market=newMarket()
   conversations:Conversations={}
   changes=newChanges()
   woodland=newWoodland()

@@ -1,4 +1,5 @@
 import type {Speaker} from '../folk/talk'
+import {merchants,isMerchant,shut} from '../survival/merchants'
 import {stock} from '../survival/barter'
 import {floodsAt} from '../crossing/land'
 import {riverState} from '../crossing/basin'
@@ -71,6 +72,7 @@ function trailWarning(day:Day,{risks,lethal,injury}:JourneyWarning){
 }
 
 function subject(site:Site,day:Day){
+  if(site.kind==='trade'&&isMerchant(site.id))return merchants[site.id].name
   if(site.run){
     const trap=atRun(day,site.run)
     return trap?trap.kind==='boxTrap'?'Box trap':'Cord snare':'Hare run'
@@ -89,6 +91,7 @@ function subject(site:Site,day:Day){
   return subjects[site.kind]
 }
 function detail(site:Site,day:Day){
+  if(site.kind==='trade'&&isMerchant(site.id))return shut(day,site.id)?'Closed':'Open · '+merchants[site.id].hours
   if(site.run){
     const trap=atRun(day,site.run)
     return !trap?site.run.name:trap.status==='caught'?'Hare caught':trap.status==='spent'?'Spoiled':
@@ -282,7 +285,11 @@ export function context(day:Day,play:Play,choose:()=>void,close:()=>void,talk:(w
         panel.append(b)
       }
       const travel=list[0]
-      if(site.kind==='trade'){
+      if(site.kind==='trade'&&isMerchant(site.id)){
+        const note=document.createElement('p')
+        note.textContent=shut(day,site.id)??merchants[site.id].keeper
+        panel.append(note)
+      }else if(site.kind==='trade'){
         const s=stock(day),note=document.createElement('p')
         const greeting=day.air.hour<6||day.air.hour>=20?'“Still on the road at this hour?”':
           day.air.rain>.2?'“Mind the damp. Keep that powder dry.”':'“Good to see a face on the west trail.”'

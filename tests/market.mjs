@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import {load} from '../tools/playtest/load.mjs'
+const {Day,trade,merchants,money,offers,validMarket,foodDates,isOpen}=await load(`
+  export {Day} from './src/survival/day'
+  export {foodDates} from './src/survival/supplies'
+  export * from './src/survival/market'`)
+const day=new Day(),{market:m,stores:s}=day
+function visit(id,hour=10){
+  day.region='crossing'
+  day.observer={x:merchants[id].x,z:merchants[id].z}
+  day.env.setHour(hour)
+  day.env.setWeather('clear')
+  day.env.wind=0
+  day.sampleAir()
+}
+const order=(id,key)=>offers(day,id).find(o=>o.id===key)
+const buy=()=>order('store','buy-dried')
+assert.equal(money(14),'1s 2d')
+assert(buy().reason)
+visit('store',3)
+assert(!isOpen(day,'store'))
+assert(!trade(day,'store',buy(),1).ok)
+visit('store')
+const text=JSON.stringify(m)
+const offer=buy()
+assert(offer.max>=2&&offer.price>0)
+for(const n of [0,1.5,-1,1e9,NaN])assert(!trade(day,'store',offer,n).ok)
+assert(!trade(day,'store',{...offer,price:0},1).ok)
+assert.equal(JSON.stringify(m),text)
+const before=m.purse
+assert(trade(day,'store',offer,2).ok)
+assert.equal(m.purse,before-2*offer.price)
+assert.equal(s.pack.dried,4)
+assert.equal(foodDates(s.pack).dried.length,4)
+assert(!trade(day,'store',offer,1).ok)
+assert.equal(buy().stock,offer.stock-2)
+day.body.minutes+=1440*3
+assert(buy().stock>offer.stock-2)
+s.pack.pelt=1
+const base=order('store','sell-pelt')
+visit('fur')
+const specialist=order('fur','sell-pelt')
+assert(specialist.price>base.price)
+assert(trade(day,'fur',specialist,1).ok)
+assert(!trade(day,'fur',specialist,1).ok)
+assert.equal(s.pack.pelt,0)
+assert(validMarket(m,day.body.minutes))
+assert(!validMarket({...m,purse:-1},day.body.minutes))
+assert(!validMarket({...m,lots:{unknown:{used:1,at:0}}},day.body.minutes))
+assert(!validMarket({...m,lots:{'store/buy-dried':{used:999,at:0}}},day.body.minutes))
+visit('tavern')
+assert(trade(day,'tavern',order('tavern','sell-berries'),1).ok===false)
+assert(s.addFood('berries',3,day.body.minutes))
+assert(trade(day,'tavern',order('tavern','sell-berries'),2).ok)
+assert.equal(foodDates(s.pack).berries.length,1)
+visit('store')
+m.purse=1000
+s.pack.wood=19
+assert(!trade(day,'store',buy(),1).ok)
+console.log('Specialist prices, stock, hours, stale orders, food, funds and load limits passed')

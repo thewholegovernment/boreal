@@ -32,6 +32,7 @@ import {hideStand} from './runs'
 import {smoker} from './smoker'
 import {campView} from './campView'
 import type {Stock} from './supplies'
+import {isMerchant,type Merchant} from './merchants'
 import type {Day} from './day'
 import type {Site,Stand,Position} from './sites'
 
@@ -156,7 +157,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
   let request:Choice|undefined,site:Site|undefined,route:Stand[]=[]
   let committed=false,elapsed=0,fraction=0
   let phase:'approach'|'prepare'|'work'|'rise'|'done'='done'
-  const events={open:(_screen:'sleep'|'chest'|'camp')=>{},changed:()=>{}}
+  const events={market:(_id:Merchant)=>{},open:(_screen:'sleep'|'chest'|'camp')=>{},changed:()=>{}}
   const fishing=fishingSession(day,{
     start:req=>motion.start(req),save:()=>events.changed(),land:commit,
     end:notice=>{cancel(true);if(notice)message(notice)}
@@ -313,6 +314,13 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     if(choice.id==='travel')return
     if(choice.id==='aim'&&site?.quarry)return hunt.begin(site)
     if(choice.id==='fish'&&site?.bank)return fishing.begin(site)
+    if(choice.id==='market'&&site&&isMerchant(site.id)){
+      const id=site.id
+      request=site=undefined
+      phase='done'
+      events.market(id)
+      return
+    }
     if(choice.id==='bed')bed=site
     if(choice.id==='larder')cache=stores.larder
     if(choice.id==='chest')cache=site?.camp?.stock??(
