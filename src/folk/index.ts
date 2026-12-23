@@ -135,7 +135,7 @@ export function residents(scene:T.Scene,porches:Porch[],open:(x:number,z:number)
     // reading panel on the emptier side without moving the camera.
     const q=sphere.center
     if(answer)q.set(x,groundY+1,z).applyMatrix4(matrix)
-    return {index:who,person,occupation:occupations[person.trade],action:actors[who].action,
+    return {index:who,person,occupation:actors[who].goal==='pelts'?'Fur trader':occupations[person.trade],action:actors[who].action,
       right:answer&&q.x>0,below:answer&&q.y<0,bearing:answer?atan2(x-p.x,z-p.z):0}
   }
   function roll(){

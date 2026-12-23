@@ -19,6 +19,7 @@ export interface Context {
   sheltered?:boolean
   wading?:number
   inside:boolean
+  tavern?:boolean
   fireDistance:number // metres to the nearer fire in the current space
   work:Work
   rescue?:'cook'|'boil'|'return'
@@ -131,7 +132,7 @@ export class Survival {
     if(c?.rescue==='return'&&c.away&&c.work==='walk')return ''
     const fire=this.activeFire(c)
     const remedy=c?.work==='idle'&&canCook(fire)?c.rescue:undefined
-    if(this.warmth<=critical.warmth&&!(c?.work==='warm'&&fire.intensity>0))return 'Seek warmth'
+    if(this.warmth<=critical.warmth&&!(c?.work==='warm'&&(c.tavern||fire.intensity>0)))return 'Seek warmth'
     if(this.thirst>=critical.thirst&&remedy!=='boil')return 'Drink water'
     if(this.hunger>=critical.hunger&&remedy!=='cook')return 'Eat something'
     return ''
@@ -203,18 +204,18 @@ export class Survival {
     const h=m/60, sleeping=c.work==='sleep',resting=c.work==='rest'
     const work=effort[c.work]*(1+.42*clamp(c.load))
     const fire=this.activeFire(c)
-    const heat=(fire.intensity+fire.embers*.055)*smooth(heatRadius(fire),.7,c.fireDistance)
+    const heat=c.tavern?(c.work==='warm'?.8:.18):(fire.intensity+fire.embers*.055)*smooth(heatRadius(fire),.7,c.fireDistance)
     // The cabin keeps its heat briefly after the flame dies. Both the room
     // and the outside fire continue evolving while the player is elsewhere.
     const room=home.temperature+3+this.hearth.intensity*Math.max(5,23-home.temperature)
     this.indoorTemp=mix(this.indoorTemp,room,1-Math.exp(-m/(room>this.indoorTemp?35:85)))
-    const air=c.inside?this.indoorTemp:env.temperature
+    const air=c.tavern?Math.max(17,env.temperature):c.inside?this.indoorTemp:env.temperature
     const camp=c.nearCamp
     const canvas=c.sheltered&&camp?.cover
     const bedding=sleeping&&camp?.bed&&c.inBedroll
     const lee=camp?1-.55*clamp(c.windbreak??0):1
     const opening=canvas?canvasExposure(camp.yaw,env):c.sheltered?.15:1
-    const wind=c.inside?0:env.wind*lee*opening
+    const wind=c.inside||c.tavern?0:env.wind*lee*opening
     const soak=c.inside||c.sheltered?0:env.rain*.026+env.snowfall*.006+(c.wading||0)*.36
     const dry=.002+.01*smooth(0,23,air)*(1-smooth(0,.01,soak))+.045*heat
     this.wetness=mix(this.wetness,100*soak/(soak+dry),1-Math.exp(-m*(soak+dry)))
@@ -237,7 +238,7 @@ export class Survival {
     this.hunger=points(this.hunger+h*this.rate*(tuning.hunger*(sleeping ? .52 : 1)+work*2.7+cold*1.6))
     this.thirst=points(this.thirst+h*this.rate*(tuning.thirst*(sleeping ? .62 : 1)+work*3.4+Math.max(0,air-21)*.23))
     if(sleeping){
-      const comfort=c.inside?1:bedding?(canvas?.87:.8):c.sheltered?.9:.72
+      const comfort=c.inside||c.tavern?1:bedding?(canvas?.87:.8):c.sheltered?.9:.72
       const quality=(1-.6*cold)*comfort*(1-.38*smooth(54,97,this.hunger))*(1-.42*smooth(55,96,this.thirst))
       this.fatigue=points(this.fatigue-h*tuning.sleep*quality)
     }else if(resting||c.work==='warm'){

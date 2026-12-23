@@ -8,6 +8,7 @@ const result=await build({
     import {plantings} from './src/high/villageFields'
     import {worksites} from './src/folk/worksites'
     export * from './src/folk/lanes'
+    export {merchants} from './src/survival/merchants'
     export * from './src/folk/roster'
     export * from './src/folk/routine'
     export {Environment} from './src/environment'
@@ -27,7 +28,7 @@ const result=await build({
   }}],
   platform:'node',format:'esm',bundle:true,write:false
 })
-const {Environment,routine,roster,destination,places,streets,distance,next,estate,porches,walkHeight,passTerrain}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
+const {merchants,Environment,routine,roster,destination,places,streets,distance,next,estate,porches,walkHeight,passTerrain}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
 for(const r of roster(1,false)){
   const home=places[r.home]
   assert.equal(porches.filter(p=>p.x===home.x&&p.z===home.z).length,1)
@@ -53,6 +54,22 @@ for(const winter of [false,true])for(const rain of [false,true])for(let day=1;da
   assert.equal(list.length,22)
   assert.equal(new Set(list.map(p=>p.home)).size,9)
   assert.equal(new Set(list.map(p=>p.name)).size,22)
+  // A shift begins when the customer can trade. Include the merchant's
+  // walk to work and the day-to-day jitter in departure times.
+  for(const [id,{keeper,x,z,shifts}] of Object.entries(merchants)){
+    assert(open(x,z)&&passTerrain(x,z,1,{x,z}),id+' counter inaccessible')
+    if(rain&&id==='smith')continue
+    const r=list.find(a=>a.name===keeper)
+    const stop={smith:'smith',tavern:'keeper',store:'factor',fur:'pelts'}[id]
+    for(const [a,b] of shifts)for(let i=1;i<r.visits.length;i++){
+      const v=r.visits[i],end=r.visits[i+1]?.at??1440
+      if(v.at>=60*b||end<=60*a)continue
+      const from=destination(r,r.visits[i-1],rain),to=destination(r,v,rain)
+      assert.equal(to,stop,id+' left during opening hours')
+      const arrival=v.at+distance(from,to)/r.pace*.45/(v.load?.87:1)
+      assert(from===to||arrival<=60*a,id+' late on day '+day+' at '+arrival)
+    }
+  }
   const events=[]
   for(const r of list){
     for(let i=1;i<r.visits.length-1;i++){

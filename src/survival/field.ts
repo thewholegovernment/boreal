@@ -89,9 +89,14 @@ export function fieldKit(day:Day,play:Play,saves:Journal,show:(which?:string)=>v
       el.hidden=true;counter.hidden=false
       market(counter,day,id,close,play.events.changed,offer=>{
         close()
-        const result=trade(day,id,offer,1)
-        if(result.ok)play.events.changed()
-        message(result.message)
+        if(offer.id==='warm'){
+          play.start({id:'stove',name:'Warming by the stove',clip:'fire-palms',work:'warm',minutes:30},
+            {id:'stove',kind:'bench',x:349.43,z:971.5,stand:{x:349.52,z:970.32,yaw:-.08}})
+          return
+        }
+        const eat=offer.id==='stew',drink=offer.id==='ale'||offer.id==='cider'
+        play.start({id:'service',name:offer.name,clip:eat?'eat-stew':drink?'drink-cup':'gesture-equipment',
+          speed:eat||drink?1.3:1.7,cue:eat?'taste':drink?'sip':'settle bag',effect:()=>trade(day,id,offer,1).message})
       })
     }
     else if(next==='satchel'||next==='status'||next==='chest')book(el,next,day,play,saves,close,open)

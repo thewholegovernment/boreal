@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {furStall} from './villageMarket'
 import {Lot,parcel,bark,ash,sawn,slate,iron,flax,wood,sides,type Estate,type Point} from './villageLot'
 
 function canoe(m:Lot,x:number,z:number,yaw:number,h=-1.1){
@@ -84,10 +85,18 @@ function sawmill(scene:T.Scene,estate:Estate){
 }
 
 function forge(scene:T.Scene,estate:Estate){
-  const {m,finish}=parcel(scene,estate,336,980)
+  const {m,pane,finish}=parcel(scene,estate,336,980)
   m.block(-2.921,3.773,1.396,1.44)
   for(let j=0;j<3;j++)for(let i=-1;i<=1;i++)m.rock(-2.934+i*.439,j*.283+.151,3.769,.634,.371,1.49,slate)
   m.box(-2.934,.943,3.739,1.321,.1,1.23,ash)
+  // Banked coals behind an iron lip and a pair of long tongs.
+  pane.box(-2.92,1.014,3.79,1.068,.075,.899,0xff6426)
+  m.light(-2.92,1.18,3.79)
+  for(const s of sides){
+    m.box(-2.92,1.066,3.79+s*.469,1.21,.167,.072,iron)
+    m.beam([-3.258,1.138,3.69+s*.085],[-1.968,1.124,3.74-s*.179],.05,.047,iron)
+  }
+  for(let i=0;i<13;i++)m.rock(-3.369+(i%4)*.252,1.018,3.455+Math.floor(i/4)*.186,.216,.188,.198,ash)
   // Handcart in for a repair. One spare rim leans beside the wheelwright.
   function rim(x:number,z:number,lean:number){
     const p=(i:number,r:number):Point=>[x+lean*Math.cos(i*.393)*r,.716+Math.cos(i*.393)*r,z+Math.sin(i*.393)*r]
@@ -110,6 +119,7 @@ function forge(scene:T.Scene,estate:Estate){
 
 export function* trade(scene:T.Scene,estate:Estate){
   forge(scene,estate)
+  furStall(scene,estate)
   yield
   landing(scene,estate)
   yield

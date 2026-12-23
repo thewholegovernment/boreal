@@ -40,6 +40,17 @@ function shelf(kind:'buy'|'sell',goods:Goods):Line[]{
     interval:Math.ceil(7*1440/limit)
   }))
 }
+function service(id:string,item:Item,name:string,description:string,price:number,limit=1,interval=1440):Line{
+  return {id,kind:'service',item,name,description,price,limit,interval}
+}
+export const lodging=9
+export const prepaid=(d:Day)=>d.market.bedUntil>d.body.minutes
+export function takeBed(d:Day,booked:boolean){
+  if(prepaid(d))d.market.bedUntil=0
+  else if(!booked&&d.market.purse>=lodging)d.market.purse-=lodging
+  else return false
+  return true
+}
 export const catalog:Record<Merchant,Line[]>={
   store:[
     ...shelf('buy',[['bread',4,14],['dried',7,9],['shot',3,16],['wood',4,16],['tinder',2,8],['branches',2,10]]),
@@ -54,6 +65,11 @@ export const catalog:Record<Merchant,Line[]>={
     ...shelf('sell',[['wood',2,12],['leather',17,4]])
   ],
   tavern:[
+    service('stew','cooked','Hunter’s stew','Venison, barley and roots from the kitchen pot. Served hot with a heel of bread.',5,6,180),
+    service('cider','berries','Orchard cider','A mug of fresh pressed cider. Quenches thirst and takes the edge off hunger.',2,8,120),
+    service('ale','bread','Small beer','A mild table beer from the cask. A little more filling than cider.',2,10,120),
+    service('bed','bedroll','A bed for one','One sleep on the left under wool. Lie down within 24 hours. You can also pay at the bed.',lodging),
+    service('warm','wood','By the stove','Dry your clothes and warm your hands by the iron stove for half an hour.',0),
     ...shelf('sell',[['raw',4,10],['hare',3,12],['dressed',4,10],['smoked',6,6],['berries',1,12],['mushrooms',2,9],['wood',2,14]])
   ]
 }
@@ -67,6 +83,7 @@ export function validMarket(m:Market,now:number){
       Number.isSafeInteger(t.at)&&t.at>=0&&t.at<=now
   })
 }
+const stocked=(line:Line)=>line.id!=='bed'&&line.id!=='warm'
 function supply(d:Day,id:Merchant,line:Line){
   const old=d.market.lots[id+'/'+line.id],now=Math.floor(d.body.minutes)
   if(!old)return {used:0,at:now}
@@ -78,7 +95,7 @@ function quote(d:Day,id:Merchant,line:Line):Offer{
   const lot=supply(d,id,line),stock=line.limit-lot.used
   const cold=env.winter
   const seasonal=['wood','dried','bread','hide','pelt','leather','fur','lining','smoked','driedHare'].includes(item)
-  const price=Math.max(1,Math.round(line.price*(1+(seasonal?.32*cold:0))))
+  const price=kind==='service'?line.price:Math.max(1,Math.round(line.price*(1+(seasonal?.32*cold:0))))
   const note=stock===0?'More in '+Math.ceil((lot.at+line.interval-d.body.minutes)/60)+' h':
     price>line.price?'Winter demand':undefined
   const here=d.observer,stand=merchants[id]
@@ -87,7 +104,11 @@ function quote(d:Day,id:Merchant,line:Line):Offer{
   else if(d.body.cause||s.pack.log)reason='Set down your load'
   else if(!stock)reason=kind==='sell'?'Order filled':'Sold out'
   let max=stock
-  if(kind==='sell'){
+  if(kind==='service'){
+    max=1
+    if(line.id==='bed'&&prepaid(d))reason??='Already paid · Lie down on the left'
+    if(m.purse<price)reason??='Not enough coin'
+  }else if(kind==='sell'){
     // An equipped lining must stay on the wearer.
     max=Math.min(stock,s.pack[item]-(s.equipped[item]?1:0))
     if(isPerishable(item)){
@@ -118,10 +139,21 @@ export function trade(d:Day,id:Merchant,offer:Offer,n:number){
   const balance=m.purse+(kind==='sell'?1:-1)*price*n
   if(!Number.isSafeInteger(balance)||balance<0)return fail('Check your purse')
   const lot=supply(d,id,line)
-  if(isPerishable(item)){
+  if(kind==='service'){
+    const body=d.body
+    switch(line.id){
+      case 'bed': m.bedUntil=body.minutes+1440;break
+      case 'stew': body.eat(54,16);body.warmth=Math.min(100,body.warmth+10);break
+      case 'cider': body.eat(4,38);break
+      case 'ale': body.eat(12,26);break
+      case 'warm': break // Thermal effect is integrated while beside the stove.
+      default: return fail('Unavailable')
+    }
+  }else if(isPerishable(item)){
     if(!(kind==='sell'?s.removeFood(item,n):s.addFood(item,n,d.body.minutes)))return fail('Check your provisions')
   }else s.pack[item]+=kind==='sell'?-n:n
   m.purse=balance
-  m.lots[id+'/'+line.id]={used:lot.used+n,at:lot.at}
+  if(stocked(line))m.lots[id+'/'+line.id]={used:lot.used+n,at:lot.at}
+  if(kind==='service')return {ok:true,message:(line.id==='bed'?'Bed paid · Left of the bar':line.name)+(price?' · '+money(price):'')}
   return {ok:true,message:(kind==='sell'?'Sold ':'Bought ')+fresh.name+' × '+n+' · '+money(price*n)}
 }

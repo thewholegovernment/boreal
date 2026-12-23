@@ -54,13 +54,13 @@ export function momentAt(day:Day,name:string,roll:Neighbours){
         'Only when Tomas brings out a loaf. Then I seem to lose a good half hour as well.')
       break
     case 'Nell Vale':
-      if(at('meet')&&here('Luc Cole','talk'))return moment('Measuring Luc for a coat?',
+      if(at('pelts')&&here('Luc Cole','fitting'))return moment('Measuring Luc for a coat?',
         'I need him to stand still long enough to see where his strap rubs. He keeps turning to show me.',
         'Where does it catch?',
         'Just at the shoulder. I’ll put the patch on the inside this time and see how long it lasts.')
       break
     case 'Luc Cole':
-      if(at('talk')&&here('Nell Vale','meet'))return moment('Trouble with the coat?',
+      if(at('fitting')&&here('Nell Vale','pelts'))return moment('Trouble with the coat?',
         'Nell says she’ll start charging by the stitch if I keep carrying the crates on the same shoulder.',
         'Will you change shoulders?',
         'I tried that once. Put a crate of Joan’s good bowls straight through a rotten plank.')

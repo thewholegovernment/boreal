@@ -25,7 +25,7 @@ export interface Resident {
 type Call=[hhmm:number,to:Place|'home',action?:Task,load?:Load]
 const indoors:Partial<Record<Place,true>>={
   keeper:true,stove:true,bench:true,supper:true,end:true,greet:true,guest:true,
-  corner:true,factor:true,order:true,bales:true
+  corner:true,factor:true,order:true,bales:true,pelts:true
 }
 export function roster(date:number,winter:boolean){
   const people:Resident[]=[]
@@ -41,23 +41,28 @@ export function roster(date:number,winter:boolean){
     people.push({name,woman,trade,home,pace,visits})
   }
 
-  // The Vales keep the moon inn. The kitchen opens before the freight road stirs.
-  add('Mara Vale',true,'keeper','court',[520,'keeper','read'],[820,'sign','sweep'],[852,'keeper','read'],
-    [1410,'pump'],[1440,'keeper','read','basket'],[2205,'home'])
+  // Sweep before opening. The ledger, cup and accounts stay behind the
+  // counter, leaving its aisle clear throughout the Moon's trading hours.
+  add('Mara Vale',true,'keeper','court',[505,'sign','sweep'],[540,'keeper','read'],
+    [820,'keeper','chat'],[1030,'keeper','read'],[1410,'keeper','cup'],
+    [1440,'keeper','read'],[1725,'keeper','chat'],[2205,'home'])
   add('Tomas Vale',false,'cook','court',[505,'stove','sweep'],[745,'well'],[804,'stove','idle','basket'],
     [935,'order','read'],[1018,'stove','sweep','basket'],[1355,'home'],[1610,'stove','idle'],[2135,'home'])
-  add('Nell Vale',true,'tailor','court',[719,'porch','stitch'],[915,'rail','stitch'],[1152,'meet','chat'],
-    [1255,'home'],[1437,market?'post':'porch','stitch'],[1757,'corner','stitch'],[2030,'home'])
+  // Nell takes her sewing down to the fur stall by the wharf. Her oilcloth
+  // keeps the hides dry even on a wet day. Luc brings his coat at dinner.
+  add('Nell Vale',true,'tailor','court',[719,'porch','stitch'],[828,'pelts','stitch','basket'],
+    [1152,'pelts','chat'],[1255,'pelts','read'],[1437,'pelts','stitch'],
+    [1708,'rail','idle','basket'],[1757,'corner','stitch'],[2030,'home'])
   add('Gideon Moss',false,'factor','riverside',[632,'yard','sweep'],[708,'factor','read'],
-    [1220,'order','cup'],[1310,'factor','read'],[1815,'cases'],[1840,'home'])
+    [1220,'factor','cup'],[1310,'factor','read'],[1815,'cases'],[1840,'home'])
   add('Ruth Moss',true,'fisher','riverside',[544,'fisher','fish'],[825,'pier'],[845,'fisher','fish'],
     [1108,'bales','idle','basket'],[1203,'home'],[1411,'fisher','fish'],[1725,'yard','idle','basket'],[1815,'home'])
   add('Bastien Roy',false,'carpenter','riverside',[703,'carpenter','hammer'],[943,'lumber','read'],
     [1016,'carpenter','hammer'],[1227,'home'],[1346,'carpenter','hammer'],[1740,'planks'],[1819,'home'])
 
   // The smith and the mill hand meet by the bar after the last cut.
-  add('Hector Bell',false,'smith','forge',[622,'fire'],[653,'smith','hammer'],[1100,'cart'],[1134,'smith','hammer'],
-    [1212,'home'],[1326,'fire'],[1402,'smith','hammer'],[1700,'fire'],[1804,'greet','chat'],[2020,'home'])
+  add('Hector Bell',false,'smith','forge',[610,'fire'],[645,'smith','hammer'],[1100,'smith','chat'],[1134,'smith','hammer'],
+    [1206,'home'],[1306,'fire'],[1347,'smith','hammer'],[1710,'smith','read'],[1808,'greet','chat'],[2020,'home'])
   add('Esther Bell',true,'potter','forge',[717,'back','sweep'],[837,'bales','read','basket'],[927,'yard','sweep'],
     [1128,'order'],[1214,'home'],[1501,'pump'],[1542,'sign','chat'],[1627,'home','idle','basket'])
   add('Abel Pike',false,'sawyer','hill',[615,'sawyer','saw'],[1022,'planks'],[1043,'sawyer','saw'],
@@ -71,7 +76,7 @@ export function roster(date:number,winter:boolean){
   // down before heading back empty. An extra run on market days.
   add('Luc Cole',false,'porter','garden',[708,'fishBox'],[749,'cases','idle','crate'],
     [842,'dock'],[915,'cases','idle','crate'],[954,'dock'],[1009,'cases','idle','crate'],
-    [1040,'pier'],[1105,'cases','idle','crate'],[1151,'talk','chat'],[1250,'dock'],
+    [1040,'pier'],[1105,'cases','idle','crate'],[1151,'fitting','chat'],[1250,'dock'],
     [1318,'cases','idle','crate'],[1412,'pier'],[1433,'yard','idle','crate'],
     [1515,market?'dock':'lumber'],[1550,market?'cases':'yard','idle',market?'crate':undefined],[1711,'home'])
   add('Josie Cole',true,'cook','garden',[730,'path','sweep'],[900,'pump','idle','basket'],[945,'home','idle','basket'],

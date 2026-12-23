@@ -1,4 +1,5 @@
 import type {Environment} from '../environment'
+import {forgeClosed} from '../survival/merchants'
 import {distance,length,next,places,type Place} from './lanes'
 import {roster,destination,type Resident} from './roster'
 import type {Action} from './types'
@@ -132,8 +133,11 @@ export function routine(open:Clear){
         else actors.push(new Walker(r))
       })
     }
-    storm=max(e.rain,e.snowfall,e.wind)>(!jump&&storm?.43:.65)
-    for(const actor of actors)actor.update(dt,minute,storm,jump)
+    // Hector returns as soon as the forge can reopen. Everyone else
+    // waits out the trailing showers before taking to the streets.
+    const shut=forgeClosed(e)
+    storm=shut||!jump&&storm&&max(e.rain,e.snowfall,e.wind)>.43
+    for(const actor of actors)actor.update(dt,minute,actor.person.trade==='smith'?shut:storm,jump)
     for(const actor of actors)actor.pass(jump?0:dt,p,actors,open)
     last=t;clock=minute
     return jump?-1:dt

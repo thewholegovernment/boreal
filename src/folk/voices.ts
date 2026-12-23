@@ -13,9 +13,9 @@ export const voices:Record<string,Voice>={
   'Mara Vale':{
     intro:'Come as you are. We sweep twice a day.',
     question:'Could I stay the night?',
-    answer:'Of course. Look for the crescent above the red porch, then take the bed at the back on your left.',
+    answer:'See the crescent over the red porch? That’s the Moon. We serve supper at the bar and let beds by the night.',
     follow:'What do I owe you?',
-    reply:'Nothing for the bed. Mind the boards by the door if you’re up before Tomas, or he’ll be up too.'
+    reply:'The price is posted inside. Beds are on the left. If you’re short of coin, there’s always a warm seat by the stove.'
   },
   'Tomas Vale':{
     intro:'You’ve the look of someone who’s had hardtack for supper.',
@@ -25,18 +25,18 @@ export const voices:Record<string,Voice>={
     reply:'An hour and a half, with an extra billet if the wind’s up. I’ve lost a whole afternoon nursing a mean little fire.'
   },
   'Nell Vale':{
-    intro:'You’ve the shoulders to wear a good heavy coat.',
+    intro:'I buy skins by the landing. Come between nine and five. The striped awning is mine.',
     question:'What goes under a wool coat?',
     answer:'Soft buckskin and dressed hare fur make a good lining. I like a little fur showing at the neck.',
     follow:'How long to sew one?',
     reply:'Allow the better part of an hour at the hide frame once both skins are dressed. Try it on before you leave.'
   },
   'Gideon Moss':{
-    intro:'Moss. I keep the books here.',
+    intro:'Gideon Moss. Weighing out provisions from eight to six, every day.',
     question:'Who’ll take my furs?',
-    answer:'Pine Bank. Back in the cabin woods, follow the blue cloth with two pale stripes west to the counter.',
+    answer:'Nell Vale. Take the wharf road and look left just before the planks. She weighs up every skin herself.',
     follow:'Is it worth dressing them?',
-    reply:'Two more charges for each skin you dress. Provided the keeper has powder left, of course.'
+    reply:'Aye. And if you’re after powder, the trader at Pine Bank gives two more charges for a dressed skin.'
   },
   'Ruth Moss':{
     intro:'A little softer, please. Sound carries over water.',
@@ -53,7 +53,7 @@ export const voices:Record<string,Voice>={
     reply:'There’s a striped blanket laid out and a pair of snowshoes on the back rail. There’s no stove, mind.'
   },
   'Hector Bell':{
-    intro:'If I ask you twice, it’s the ringing in my ears.',
+    intro:'I take repairs from seven till noon, then two till six. If I ask you twice, it’s the ringing in my ears.',
     question:'What’s the spare rim for?',
     answer:'The cart by the forge. Let the iron work loose and you’ll lose a wheel on the first rough hill.',
     follow:'Ever seen one come off?',

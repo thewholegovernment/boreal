@@ -1,3 +1,4 @@
+import {merchants} from './merchants'
 import {newWoodland} from './woodland'
 import {windfallSites} from './windfallSites'
 import {$,field} from '../input'
@@ -156,6 +157,12 @@ export function diagnostics(day:Day,play:Play,save:Journal){
     'Recovery at the hearth':()=>{
       applyPreset(env,'dusk');indoor('fire');setFire('hearth',4)
       body.warmth=21;body.wetness=83;body.indoorTemp=17;body.health=74
+    }
+  }
+  for(const shop of Object.values(merchants)){
+    destinations['Alderwick · '+shop.name]=()=>{
+      applyPreset(env,'summer');env.setHour(10)
+      play.relocate(false,{x:shop.x,z:shop.z},Math.PI,'crossing')
     }
   }
   for(const key of Object.keys(scenarios))$('scenario').append(new Option(key,key))

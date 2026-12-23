@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Lot,parcel,wood,bark,ash,sawn,slate,iron,flax,rust,pine,sides,groundY,type Estate,type Point,type Porch} from './villageLot'
 
 import {houses} from './villageRoads'
+import {publicHouse,provisions,forgeMark} from './villageMarket'
 
 // Individual split shakes share a single face each over a dark continuous
 // backing. Shadow lines along the exposed ends separate the courses.
@@ -107,9 +108,9 @@ function furnish(m:Lot,pane:Lot,w:number,d:number,inn:boolean){
     m.block(-2.84,2.011,2.51,.954)
     for(const s of sides){
       for(const k of sides)m.box(-2.84+s, .38,2.01+.31*k,.122,.76,.124,bark)
-      m.beam([-2.84+s*.693,.81,2],[-2.84+s*.693,.865,2],.419,.419,flax,9)
     }
     m.box(-2.84,.765,2.01,2.49,.101,.94,sawn)
+    publicHouse(m)
     m.box(-2.84,.973,2,.074,.297,.074,flax)
     pane.box(-2.84,1.175,2,.067,.119,.067,0xffde83)
     m.light(-2.84,1.17,2)
@@ -142,13 +143,9 @@ function furnish(m:Lot,pane:Lot,w:number,d:number,inn:boolean){
     counter(m,1.57,-1.198,5.17)
     for(let i=0;i<3;i++)m.barrel(-4.12,-1.995+i*1.036,0,1.13-i*.08)
     for(let i=0;i<2;i++)for(let j=0;j<2;j++)m.crate(3.857-i*.974,1.797,j*.793,.888)
-    for(let i=0;i<4;i++)m.box(2.899,1.026+i*.116,-1.298,.714,.11,.41,i%2?flax:pine)
-    m.box(-.327,.998,-1.014,.467,.064,.376,ash)
-    m.box(-.335,1.033,-1.014,.419,.032,.32,flax)
-    for(const s of sides)m.beam([.4,1,-1.11],[.4+s*.49,1.511,-1.11],.06,.06,iron)
+    provisions(m)
   }
-  // Tall tallow candle and tankards.
-  for(let i=0;i<3;i++)m.beam([1.871+.26*i,.96,-1.38],[1.871+.26*i,1.194,-1.38],.17,.17,slate,7)
+  // Tallow candle on each counter.
   m.box(2.95,1.153,-1.37,.069,.39,.07,flax)
   pane.box(2.95,1.4,-1.37,.069,.12,.066,0xffdb74)
   m.light(2.95,1.4,-1.37)
@@ -212,6 +209,7 @@ export function* homes(scene:T.Scene,estate:Estate,porches:Porch[]=[]){
       }
     }
     m.box(w+.131,.146,0,.164,.274,depth+.285,bark)
+    if(kind==='smith')forgeMark(m,d+.302)
     if(kind==='mill'){
       m.box(w+.173,h*.579,0,.117,h*.834,.242,sideTint)
       for(const s of sides){
@@ -243,7 +241,10 @@ export function* homes(scene:T.Scene,estate:Estate,porches:Porch[]=[]){
           vec3 table=woodSurface.xyz-vec3(-2.84,1.17,2.);
           vec3 stove=woodSurface.xyz-vec3(-4.57,.53,1.92);
           glow+=vec3(1.,.52,.18)*(.34/(.54+dot(table,table))+.19/(.55+dot(stove,stove)));`:''}
-          outgoingLight+=glow*(.31+diffuseColor.rgb)+vec3(.032,.016,.006);
+          // Reflected firelight picks out the colour of wool, pewter and
+          // wood without lifting all the dark ironwork to the same amber.
+          outgoingLight+=glow*(.052+diffuseColor.rgb*1.61)
+                        +diffuseColor.rgb*vec3(.184,.135,.086)+vec3(.007,.004,.002);
           #include <opaque_fragment>
         `)
       }

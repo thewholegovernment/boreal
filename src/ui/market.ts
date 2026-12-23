@@ -66,6 +66,12 @@ const verb=(o:Offer)=>o.kind==='buy'?'Buy':o.kind==='sell'?'Sell':
   o.id==='bed'?'Rent bed':o.id==='warm'?'Warm up':Object.hasOwn(tavern,o.id)?'Order':
     o.id.startsWith('repair-')?'Repair':'Upgrade'
 const price=(n:number)=>n?money(n):'Free'
+function availability(o:Offer,carried:number){
+  if(o.kind==='sell')return `${carried} carried · ${o.stock} wanted`
+  if(o.kind==='buy')return `${o.stock} in stock`
+  const vessel=o.id==='stew'?'bowl':o.id==='ale'||o.id==='cider'?'mug':''
+  return vessel?`${o.stock} ${vessel}${o.stock===1?'':'s'} left`:''
+}
 
 export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,changed:()=>void,service:(offer:Offer)=>void){
   const shop=merchants[id],stores=day.stores
@@ -86,10 +92,13 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     <button data-leave aria-label="Leave counter">${icon('close')}</button>
   </header>
   <div class="mk-catalogue"><div class="mk-tabs"></div><div class="mk-rows"></div></div>
-  <div class="mk-paper"><div class="mk-study"></div><div class="mk-tally"></div></div>`
+  <div class="mk-paper"><div class="mk-study"></div><div class="mk-tally">
+    <div class="mk-feedback" role="status" aria-live="polite"></div><div class="mk-order"></div>
+  </div></div>`
   root.replaceChildren(panel)
   const find=(selector:string)=>panel.querySelector<HTMLElement>(selector)!
-  const tabs=find('.mk-tabs'),list=find('.mk-rows'),study=find('.mk-study'),tally=find('.mk-tally')
+  const tabs=find('.mk-tabs'),list=find('.mk-rows'),study=find('.mk-study')
+  const status=find('.mk-feedback'),order=find('.mk-order')
   let catalog=offers(day,id)
   const kinds:Offer['kind'][]=id==='store'?['buy','sell','service']:
     id==='fur'?['sell','buy','service']:['service','buy','sell']
@@ -103,16 +112,14 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
       `<button data-quantity="${k}" aria-label="${label}" ${disabled?'disabled':''}>${text}</button>`
     const multi=o.kind!=='service'&&o.max>1
     const reason=o.reason||(!open?'Closed · '+shop.hours:!o.max?'Unavailable':'')
-    tally.innerHTML=`<div class="mk-feedback" role="status" aria-live="polite"></div>
-      <div class="mk-order">
-        ${multi?`<div class="mk-count">${step('less','−','One fewer',count<=1)}
-          <output aria-label="Quantity">${count}</output>
-          ${step('more','+','One more',count>=o.max)}${step('max','All','Maximum quantity',count>=o.max)}</div>`:''}
-        <button data-confirm ${allowed?'':'disabled'}>${verb(o)} <span>${price(o.price*count)}</span></button>
-      </div>`
-    const status=find('.mk-feedback')
+    const total=o.price*count
+    const purse=day.market.purse+(o.kind==='sell'?total:-total)
+    order.innerHTML=`${multi?`<div class="mk-count">${step('less','−','One fewer',count<=1)}
+      <output aria-label="Quantity">${count}</output>
+      ${step('more','+','One more',count>=o.max)}${step('max','Max','Maximum quantity',count>=o.max)}</div>`:''}
+      <button data-confirm ${allowed?'':'disabled'}>${verb(o)} <span>${price(total)}</span></button>`
     status.classList.toggle('mk-warning',!!reason&&!feedback)
-    status.textContent=feedback||reason||(multi?money(o.price)+' each · Up to '+o.max:'')
+    status.textContent=feedback||reason||(multi?'Up to '+o.max+' · ':'')+'Purse afterwards '+money(purse)
   }
   function select(o:Offer,feedback=''){
     chosen=o
@@ -134,8 +141,7 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     const rows=catalog.filter(o=>o.kind===mode)
     const current=feedback?rows.find(o=>o.id===chosen.id):rows.find(o=>o.max>0)??rows[0]
     list.innerHTML=rows.map(o=>{
-      const stock=o.kind==='sell'?`${stores.pack[o.item]} carried · ${o.stock} wanted`:
-        o.kind==='buy'?`${o.stock} in stock`:''
+      const stock=availability(o,stores.pack[o.item])
       return `<button data-offer="${o.id}" class="${o.max<1?'mk-limited':''}">
         <span class="mk-sample">${art(o)}</span><span>${o.name}${stock?'<small>'+stock+'</small>':''}</span>
         <span class="mk-value">${price(o.price)}</span></button>`
@@ -152,9 +158,9 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
       }
     }
     else{
-      study.innerHTML=''
       study.textContent=feedback||'Nothing to trade.'
-      tally.replaceChildren()
+      status.textContent=''
+      order.replaceChildren()
     }
   }
   panel.onclick=e=>{
@@ -174,7 +180,7 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     }else if(d.quantity){
       count=Math.min(chosen.max,Math.max(1,d.quantity==='max'?chosen.max:count+(d.quantity==='more'?1:-1)))
       bill()
-      focus='[data-quantity="'+d.quantity+'"]:not(:disabled)'
+      focus=count===chosen.max?'[data-quantity=less]':count===1?'[data-quantity=more]':'[data-quantity="'+d.quantity+'"]'
     }else if('confirm' in d){
       if(chosen.kind==='service')return service(chosen)
       const result=trade(day,id,chosen,count)

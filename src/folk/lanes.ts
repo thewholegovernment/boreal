@@ -21,7 +21,7 @@ export const places={
   supper:p(351.92,973.23,-1.87),bench:p(350.52,973.2,1.92),
   passage:p(355.9,970.71),greet:p(355.72,969.68,2.06),guest:p(357.2,969.63,-2.12),corner:p(357.89,972.93,-2.25),
   store:p(368.5,980.6),rug:p(368.52,977.41),scales:p(366.54,977.12),
-  factor:p(369.38,974.99),order:p(369.86,976.95,-2.99),bales:p(366,978.77,1.83),
+  factor:p(369.38,974.99),order:p(370.33,976.95,-2.99),bales:p(366,978.77,1.83),
   // Well green, inn steps and the road down to the wharf.
   step:p(354,976),porch:p(350.46,976.84,.84),
   sign:p(347.54,978.55,1.38),green:p(350,980),pump:p(356.47,980,east),
@@ -31,6 +31,9 @@ export const places={
   cornerShop:p(374.08,982.15),bend:p(374,989.46),landing:p(380,989.9),
   dock:p(383.72,989.84,-.14),fork:p(389.43,989.96),pier:p(389.68,985.21,westward),
   fishBox:p(389.76,982.18,2.55),cleat:p(392.24,990.61,east),
+  // Walk around the west end of the trader's trestle. Leave the centre
+  // of the counter clear for the traveller, including during Luc's visit.
+  fitting:p(376.92,986.97,2.48),awning:p(376.12,985.07),pelts:p(378,985.07),
   mill:p(373,969),sawGate:p(375.5,966),planks:p(378.68,965.72,east),
   // Forge lane and farm.
   oak:p(349,992),cart:p(342.88,985.86,-2.28),forgeGate:p(336,985.8),
@@ -50,6 +53,7 @@ export const places={
 export type Place=keyof typeof places
 export const streets:Place[][]=[
   ['keeper','bar','aisle','inn','step','green','cross','freight','bend','landing','dock','fork','fisher'],
+  ['bend','fitting'],['bend','awning','pelts'],
   ['fork','pier','fishBox'],['fork','cleat'],['aisle','passage','guest'],['greet','aisle','stove'],
   ['corner','mat','inn'],['aisle','end','byTable','supper','bench'],['byTable','mat'],
   ['store','rug','scales','bales'],['scales','cellar','factor'],['rug','order'],['scales','order'],

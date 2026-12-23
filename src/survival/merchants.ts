@@ -10,9 +10,10 @@ export const merchants={
 } as const
 export type Merchant=keyof typeof merchants
 export const isMerchant=(id:string):id is Merchant=>Object.hasOwn(merchants,id)
+export const forgeClosed=(air:Pick<Day['air'],'rain'|'snowfall'|'wind'>)=>Math.max(air.rain,air.snowfall,air.wind)>.65
 export function shut(day:Day,id:Merchant){
-  const {rain,snowfall,wind,hour}=day.air
-  if(id==='smith'&&Math.max(rain,snowfall,wind)>.65)return 'Forge closed in foul weather · Hector is at the Moon'
+  const {hour}=day.air
+  if(id==='smith'&&forgeClosed(day.air))return 'Forge closed in foul weather · Hector is at the Moon'
   if(!merchants[id].shifts.some(([start,stop])=>hour>=start&&hour<stop))
     return 'Closed · '+merchants[id].hours
 }

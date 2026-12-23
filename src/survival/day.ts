@@ -43,6 +43,10 @@ export class Day {
   sheltered=false
   wading=0
   get away(){return this.region==='crossing'}
+  get inTavern(){
+    const p=this.observer
+    return !!(this.away&&this.sheltered&&p&&Math.abs(p.x-354)<5.2&&Math.abs(p.z-970)<4)
+  }
   get aspect(){return this.expedition.out?this.ridge:this.away&&this.observer?exposure(this.observer.x,this.observer.z):0}
   get air(){
     if(this.expedition.out||this.away&&this.observer)return this.nearbyAir
@@ -90,7 +94,7 @@ export class Day {
         if(now%60===0)tendWoodland(this,now,travelling)
       },
       trail:this.expedition.out||this.away&&this.observer?this.nearbyAir:undefined,aspect:travelling?0:this.aspect,
-      inside:this.inside,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
+      inside:this.inside,tavern:!travelling&&this.inTavern,fireDistance:travelling?Infinity:this.fireDistance,load:this.load,work,rescue,
       camps:this.camps,rings:this.expedition.camps,nearCamp:travelling?undefined:this.fieldCamp,inBedroll:!travelling&&this.inBedroll,windbreak:this.windbreak,
       basin:this.reach,local:this.upstream,away:this.away,sheltered:!travelling&&this.sheltered,wading:travelling?0:this.wading
     },minutes)

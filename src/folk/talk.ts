@@ -75,7 +75,7 @@ function opening(day:Day,who:Speaker,subjects:Report[]){
     'At least you’re out of the wind now. I’d give that coat a chance to dry.'
   if(body.wetness>50)return person.trade==='tailor'?'Your cuffs are dripping. You’ll want to dry that coat before the air cools.':
     'You’re soaked through. Come in under the crescent and get out of the wind.'
-  if(body.fatigue>82)return person.trade==='keeper'?'You look asleep on your feet. The bed at the back on the left is yours.':
+  if(body.fatigue>82)return person.trade==='keeper'?'You look asleep on your feet. We let the bed at the back on the left by the night.':
     'I’ve seen folk walk in their sleep, but never so far. Try the bed at the inn.'
   if(air.snowfall>.65)return 'Snow like this fills your tracks before you can turn round. I’d stay close to the green.'
   if(air.rain>.65||air.wind>.65)return squall[person.trade]??

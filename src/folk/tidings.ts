@@ -39,7 +39,7 @@ function road(day:Day){
   const walk=path?estimate(path,day):Infinity
   const woods=trailMinutes(day)
   const answer=air.hour<air.sunrise?'Wait for first light. You’ll need a good look at the river posts before you trust your weight to that bottom.':
-    light===0?'In the dark? Sleep here. There’s a bed at the back of the inn and no toll for it.':
+    light===0?'In the dark? I’d rent a bed at the Moon and start at first light.':
     walk>light?'You’d be walking in the dark before you reached the sign. I’d stay over and start at first light.':
     walk+woods>light?'Maybe to the sign, if you keep moving. You’d still have the west trail to walk in the dark. I’d pack a bedroll.':
     walk+woods+60>light?'A close thing. You might make the sign and the west trail in daylight if you go now. No time for fishing.':
@@ -89,7 +89,7 @@ function weather(day:Day){
     'What should I look for?',
     'The farm north of the green. Follow the road west from the grain, through Fir Cathedral and on to White Meadow.')
   if(air.temperature<4||body.warmth<45)return exchange('How do you keep warm?',
-    'Keep your clothes dry and a fire close. The roof at the inn cuts the wind, but there’s no heat to be had from that stove.',
+    'Come in under the crescent at the Moon. You can dry your coat by the stove without spending a penny.',
     'What about the high trail?',
     'I’d leave the granite stair for a milder day. The wind has a clean sweep across that stone.')
   if(air.hour<air.sunrise||air.daylightRemaining<2)return exchange('Too dark for the heights?',

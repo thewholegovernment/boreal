@@ -1,3 +1,4 @@
+import {prepaid,takeBed} from './market'
 import {wilderness} from '../living'
 import {east,south} from '../survey/land'
 import {impact} from '../sound'
@@ -253,6 +254,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
     return sites.sort((a,b)=>score(a)-score(b))
   }
+  let booked=false
   function start(choice:Choice,target?:Site){
     if(body.cause||request||target?.disabled)return false
     if(target?.id==='carried')return drop('log',1)
@@ -279,6 +281,7 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
     }
     const path=target?approach(pos,target,open):[]
     if(!path){message('Try approaching from another side');return false}
+    booked=choice.id==='sleep'&&target?.id==='inn'&&prepaid(day)
     request=choice;site=target;route=path;fraction=elapsed=0;committed=false;phase='approach'
     return true
   }
@@ -320,6 +323,13 @@ export function gameplay(day:Day,scene:T.Scene,w:ReturnType<typeof world>,reset:
       phase='done'
       events.market(id)
       return
+    }
+    if(choice.id==='sleep'&&site?.id==='inn'){
+      if(!takeBed(day,booked)){
+        cancel(true);message(booked?'Your booking has expired':'Not enough coin for a bed')
+        return
+      }
+      events.changed()
     }
     if(choice.id==='bed')bed=site
     if(choice.id==='larder')cache=stores.larder
