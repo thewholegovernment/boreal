@@ -1,5 +1,9 @@
 # Milestone review
 
+## The frontier economy
+
+[Four counters and a working tavern](docs/economy) give a traveller reasons to carry surplus into town. Compare an independent winter with a series of trading trips. Watch for stock that stays plentiful, outfitted traders with nothing left to save for, and travellers leaving shelter without enough fuel to get back. Preserve a complete livelihood outside the money economy.
+
 ## The Human Frontier
 
 [Alderwick’s first households](docs/inhabitants) have daily work, walks, greetings and places to meet after dark. Follow a worker from home to a shift and back, try an arrival during bad weather and test how well people can be recognized on a phone. [Situational conversations](docs/conversations) now let travellers ask about the road, the river and who is still at work. Try returning in a second season or when a familiar face has taken shelter. A field journal could preserve selected directions in the speaker’s own words, with the date heard so an old river report never masquerades as current news.
@@ -14,7 +18,7 @@
 
 ## High Water regional expansion
 
-The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront now have working residents. Trading remains at Pine Bank.
+The [expanded basin](docs/high-water) brings the survey's scale and terrain streaming into ordinary survival. The cabin sign still reaches the original portage. From there the traveller can follow either shore, make a camp off the trail, cache supplies or take the freight road to Alderwick. The village provides shelter, seating and a bed. Its workshops and waterfront now have working residents. Coin changes hands at Alderwick. Pine Bank keeps the original barter terms.
 
 Next, observe a first visit and an unassisted return in worsening weather. Compare food, water, shelter choices and wrong turns on the low road and the freight road. Check draw time, memory and first approach to the settlement on physical phones. Track whether the stove, mill or cargo suggest actions that the game cannot offer yet. The relevant regression checks are `tests/high-walk.mjs`, `tests/high-camp.mjs` and `tests/high-inn.mjs`.
 

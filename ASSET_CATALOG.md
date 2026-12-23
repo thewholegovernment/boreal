@@ -22,6 +22,10 @@ Boreal generates its meshes, textures and effects in the browser. High Water bui
 - [Long Lake](src/crossing/net.ts) has a net on forked uprights and a woven creel. [Beaver flats](src/crossing/southern.ts) adds gnawed stumps, a lodge and a lashed timber crossing.
 - [River sketch](src/ui/chart.ts) draws the banks, trail network, compass rose and landmark stamps on the field journal paper. See the [regional gallery](docs/river-country).
 
+### Counters and equipment care
+
+`high/villageMarket.ts` builds the common table and bar, wharf awning and pelt, and the shop marks with village timber, canvas and metal. The illustrated order book in `ui/market.ts` shares the resident cameos and satchel art. Its bowls, mugs, pallet and stove are original SVG. `survival/careMotion.ts` adapts the existing field equipment and workshop grips for unaided repairs.
+
 ### People of Alderwick
 
 - [Costume cuts](src/folk/figureArt.ts), [articulated poses](src/folk/figure.ts) and [tools](src/folk/figureTools.ts) include aprons, wool wraps, straw hats, kerchiefs, a basket, a saw, a ledger, a cup, cloth and thread.

@@ -87,3 +87,15 @@
 @media(max-aspect-ratio:13/10){
   .river-chart.atlas .chart-ink{width:106%;left:-3%}
 }
+.river-chart.atlas .atlas-orders{width:100%;display:block;font-size:.92em;line-height:1.2}
+.atlas-orders em{display:block;color:var(--rust);margin-bottom:.16em;letter-spacing:.055em}
+.atlas-orders span{display:flex;align-items:baseline;text-align:left}
+.atlas-orders i{color:var(--pine);flex:0 0 27%}
+.atlas-orders b{order:1;color:#763219;font-weight:normal;white-space:nowrap}
+.atlas-orders span:after{content:"";flex:1;margin:0 .3em;border-bottom:1px dotted var(--edge)}
+@media(max-height:420px) and (min-aspect-ratio:13/10){
+  .river-chart.atlas:has(.atlas-orders){grid-template-columns:minmax(0,1fr) max(32%,216px)}
+  .river-chart.atlas .chart-edge:has(.atlas-orders) h2{display:none}
+  .river-chart.atlas .chart-edge:has(.atlas-orders) .atlas-page{padding-right:48px}
+  .river-chart.atlas .chart-edge:has(.atlas-orders) .atlas-page button{min-width:40px;width:40px;padding:0}
+}

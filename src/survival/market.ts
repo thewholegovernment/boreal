@@ -1,5 +1,6 @@
 // One ledger per journey. Stock and buying orders are finite. Looking at
 // a price never advances the supply clock or modifies a player's inventory.
+import {closedAt} from '../high/roads'
 import {maintain,improved,type Upgrade,type Tool} from './gear'
 import type {Day} from './day'
 import {items,foodDates,isPerishable,type Item} from './supplies'
@@ -19,6 +20,7 @@ export interface Offer extends Entry {
   max:number
   reason?:string
   note?:string
+  premium?:number
 }
 export interface Line extends Entry {
   limit:number
@@ -82,37 +84,98 @@ export const catalog:Record<Merchant,Line[]>={
     ...shelf('sell',[['raw',4,10],['hare',3,12],['dressed',4,10],['smoked',6,6],['berries',1,12],['mushrooms',2,9],['wood',2,14]])
   ]
 }
+const stocked=(line:Line)=>line.id!=='bed'&&line.id!=='warm'&&!Object.hasOwn(improved,line.id)
+const lots=new Map<string,Line>()
+for(const [id,lines] of Object.entries(catalog)){
+  for(const line of lines)if(stocked(line))lots.set(id+'/'+line.id,line)
+}
 export function validMarket(m:Market,now:number){
   if(!m||typeof m!=='object'||Object.keys(m).length!==3||
      !Number.isSafeInteger(m.purse)||m.purse<0||!Number.isFinite(m.bedUntil)||m.bedUntil<0||
      m.bedUntil>now+1440||!m.lots||typeof m.lots!=='object'||Array.isArray(m.lots))return false
   return Object.entries(m.lots).every(([id,t])=>{
-    const line=Object.entries(catalog).flatMap(([shop,goods])=>goods.filter(g=>shop+'/'+g.id===id))[0]
+    const line=lots.get(id)
     return !!line&&!!t&&Object.keys(t).length===2&&Number.isSafeInteger(t.used)&&t.used>=1&&t.used<=line.limit&&
       Number.isSafeInteger(t.at)&&t.at>=0&&t.at<=now
   })
 }
-const stocked=(line:Line)=>line.id!=='bed'&&line.id!=='warm'
 function supply(d:Day,id:Merchant,line:Line){
   const old=d.market.lots[id+'/'+line.id],now=Math.floor(d.body.minutes)
   if(!old)return {used:0,at:now}
   const returned=Math.floor((now-old.at)/line.interval)
   return returned>=old.used?{used:0,at:now}:{used:old.used-returned,at:old.at+returned*line.interval}
 }
+// Five-day buying lists. One offer per shop may pay a premium, limited
+// to the first few pieces. A filled order cannot be reset by reopening
+// the stall, leaving the district or changing the weather.
+const orders:Record<Merchant,[Item,string][]> = {
+  store:[['smoked','Portage provisions'],['driedBerries','Winter stores'],['driedHare','Freight crew'],['driedMushrooms','Mill pantry']],
+  smith:[['wood','Charcoal for the forge'],['leather','New bellows']],
+  fur:[['pelt','Mitten order'],['leather','Saddler’s order'],['fur','A winter hood'],['hide','Tannery shipment']],
+  tavern:[['dressed','Fish supper'],['raw','Venison pie'],['mushrooms','Autumn broth'],['hare','Hare stew']]
+}
+function prices(d:Day,id:Merchant,line:Line,lot:Lot){
+  const {kind,item,limit}=line,{env}=d
+  const stock=limit-lot.used
+  let price=line.price,note='',premium=0
+  const flood=d.reach.level>=closedAt
+  if(kind!=='service'){
+    const cold=['wood','dried','bread','hide','pelt','leather','fur','lining','smoked','driedHare'].includes(item)
+    if(cold&&env.winter>.2){
+      price+=Math.round(price*env.winter*.32)
+      if(price>line.price)note='Winter demand'
+    }
+    if(kind==='buy'){
+      if(flood&&['shot','bread','dried','tinder'].includes(item)){
+        price++;note='Freight delayed by high water'
+      }
+      if(stock<=Math.ceil(limit/3)){
+        price+=Math.ceil(price*.18);note='Short supply'
+      }
+    }else{
+      const list=orders[id]
+      const [wanted,purpose]=list[Math.floor(d.body.minutes/7200)%list.length]
+      if(item===wanted)premium=Math.max(0,Math.ceil(limit/3)-lot.used)
+      if(premium){
+        price+=Math.ceil(line.price*.25)
+        note=purpose+' · '+premium+' at this price'
+      }else if(stock<=Math.ceil(limit/3)){
+        price=Math.max(1,price-Math.ceil(line.price*.2))
+        note='Stores nearly full'
+      }
+      // Even across seasons a supplier cannot earn coin immediately
+      // re-selling the village's own wood or leather.
+      if(item==='wood')price=Math.min(price,3)
+    }
+  }
+  if(!stock)note='Next in '+Math.ceil((lot.at+line.interval-d.body.minutes)/60)+' h'
+  return {price,note,premium,stock}
+}
+
+// Regional handbill and conversations use exactly the live buying prices.
+// Distance and hours are checked separately, when the goods change hands.
+export function wanted(d:Day,id:Merchant){
+  for(const line of catalog[id]){
+    if(line.kind!=='sell')continue
+    const bid=prices(d,id,line,supply(d,id,line))
+    if(bid.premium)return {...bid,name:line.name,item:line.item}
+  }
+}
 function quote(d:Day,id:Merchant,line:Line):Offer{
-  const {stores:s,market:m,env}=d,{item,kind}=line
-  const lot=supply(d,id,line),stock=line.limit-lot.used
-  const cold=env.winter
-  const seasonal=['wood','dried','bread','hide','pelt','leather','fur','lining','smoked','driedHare'].includes(item)
-  const price=kind==='service'?line.price:Math.max(1,Math.round(line.price*(1+(seasonal?.32*cold:0))))
-  let note=stock===0?'More in '+Math.ceil((lot.at+line.interval-d.body.minutes)/60)+' h':
-    price>line.price?'Winter demand':undefined
+  const {stores:s,market:m}=d,{item,kind}=line
+  const terms=prices(d,id,line,supply(d,id,line))
+  const {price,stock,premium}=terms
+  let note=terms.note
   const here=d.observer,stand=merchants[id]
   let reason=shut(d,id)
   if(!d.away||!here||Math.hypot(here.x-stand.x,here.z-stand.z)>3)reason='Visit the counter'
   else if(d.body.cause||s.pack.log)reason='Set down your load'
   else if(!stock)reason=kind==='sell'?'Order filled':'Sold out'
-  let max=stock
+  // A stack stops at the next change of price. The player sees and
+  // accepts a new quote before another penny or item changes hands.
+  const last=Math.ceil(line.limit/3)
+  const batch=premium||(stock>last?stock-last:stock)
+  let max=batch
   if(kind==='service'){
     max=1
     if(line.id==='bed'&&prepaid(d))reason??='Already paid · Lie down on the left'
@@ -131,19 +194,19 @@ function quote(d:Day,id:Merchant,line:Line):Offer{
     if(m.purse<price)reason??='Not enough coin'
   }else if(kind==='sell'){
     // An equipped lining must stay on the wearer.
-    max=Math.min(stock,s.pack[item]-(s.equipped[item]?1:0))
+    max=Math.min(batch,s.pack[item]-(s.equipped[item]?1:0))
     if(isPerishable(item)){
       const queue=foodDates(s.pack)[item]
       if(queue.length!==s.pack[item]||queue[0]<=d.body.minutes)max=0
     }
     if(!max)reason??=s.equipped[item]?'Unequip before selling':'None to sell'
   }else{
-    max=Math.min(stock,Math.floor(m.purse/price))
+    max=Math.min(batch,Math.floor(m.purse/price))
     if(!max)reason??='Not enough coin'
     while(max>0&&!s.room(item,max))max--
     if(!max)reason??='Make room in your satchel'
   }
-  return {...line,price,note,stock,max:reason?0:max,reason}
+  return {...line,price,note,stock,premium,max:reason?0:max,reason}
 }
 export function offers(d:Day,id:Merchant){
   return catalog[id].map(line=>quote(d,id,line))
@@ -155,7 +218,7 @@ export function trade(d:Day,id:Merchant,offer:Offer,n:number){
   // Requote at the exchange, including any changes during an animation.
   const fresh=quote(d,id,line)
   if(fresh.reason)return fail(fresh.reason)
-  if(n>fresh.max||fresh.price!==offer.price||offer.stock!==fresh.stock)return fail('Terms changed · Review the order')
+  if(offer.kind!==fresh.kind||offer.item!==fresh.item||n>fresh.max||fresh.price!==offer.price||offer.stock!==fresh.stock)return fail('Terms changed · Review the order')
   const {stores:s,market:m}=d,{item,kind,price}=fresh
   const balance=m.purse+(kind==='sell'?1:-1)*price*n
   if(!Number.isSafeInteger(balance)||balance<0)return fail('Check your purse')
@@ -182,6 +245,13 @@ export function trade(d:Day,id:Merchant,offer:Offer,n:number){
   }else s.pack[item]+=kind==='sell'?-n:n
   m.purse=balance
   if(stocked(line))m.lots[id+'/'+line.id]={used:lot.used+n,at:lot.at}
+  // The kitchen can serve more bowls after a delivery. No overflow
+  // credit or permanent stockpile when the pot is already full.
+  if(id==='tavern'&&kind==='sell'&&['raw','hare','dressed','mushrooms'].includes(item)){
+    const stew=supply(d,id,lots.get('tavern/stew')!)
+    if(stew.used>n)m.lots['tavern/stew']={used:stew.used-n,at:stew.at}
+    else delete m.lots['tavern/stew']
+  }
   if(kind==='service')return {ok:true,message:(line.id==='bed'?'Bed paid · Left of the bar':line.name)+(price?' · '+money(price):'')}
   return {ok:true,message:(kind==='sell'?'Sold ':'Bought ')+fresh.name+' × '+n+' · '+money(price*n)}
 }

@@ -10,7 +10,7 @@ A good way to meet the village is to visit the forge just west of the green in t
 
 From the High Water portage open **River sketch → Alderwick → Freight road**. Pack for a long walk. The road ends on the green. Follow the cargo barrels east to the water. The mill is upstream from the dock. The crescent over the red porch identifies the inn, where the pallets and benches still work.
 
-When someone has stopped, approach and tap **Greet** or press **E**. The prompt shows their occupation. Their name appears briefly as they acknowledge you. Choose [**Talk**](../conversations) with the same control to ask a question. Near a bench or bed, look for Talk in the list of actions. Residents leave the trail clear for the player. They can look over, nod or wave. Trade remains at Pine Bank.
+When someone has stopped, approach and tap **Greet** or press **E**. The prompt shows their occupation. Their name appears briefly as they acknowledge you. Choose [**Talk**](../conversations) with the same control to ask a question. Near a bench or bed, look for Talk in the list of actions. Residents leave the trail clear for the player. They can look over, nod or wave. At a staffed counter, choose **Trade** for the [Alderwick market and tavern](../economy). Pine Bank still barters.
 
 For a quick look use **Menu → Developer → Survival simulation** and pick **Alderwick · Workday**, **Alderwick · Supper** or **Alderwick · Thunderstorm**. Choose **Apply** and close Developer. These scenarios reset conditions and change the current journey and its autosave. The destination **Basin · Alderwick** under **Travel** preserves your current time and weather.
 

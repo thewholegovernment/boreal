@@ -1,3 +1,4 @@
+import {wanted,money,type Merchant} from '../survival/market'
 import type {Day} from '../survival/day'
 import {plan,stops} from '../high/roads'
 import {estimate} from '../high/estimate'
@@ -6,11 +7,21 @@ import {icon} from './icons'
 import {plate,shows} from './atlasInk'
 import './atlas.css'
 
+function buying(day:Day){
+  const desks: [Merchant,string][]=[['fur','Wharf'],['store','Store'],['smith','Forge'],['tavern','Tavern']]
+  const parts:string[]=[]
+  for(const [id,where] of desks){
+    const bid=wanted(day,id)
+    if(bid)parts.push(`<span><i>${where}</i>${bid.name}<b>${money(bid.price)}</b></span>`)
+  }
+  return parts.length?'<em>Wanted in town</em>'+parts.join(''):''
+}
+
 const pages=[
   ['River basin','Select a name. Red marks the walk. Return home via Portage.'],
   ['North country','Take a rod to the lake. Leave daylight for the heights and return through Birch Vale.'],
   ['South country','Wet ground slows the river road. The freight road through Fir Cathedral stays dry.'],
-  ['Alderwick','The landing lies behind the store. Look for the crescent on the inn above the green.']
+  ['Alderwick','The Moon Tavern is under the crescent. Find furs at the wharf and the forge west of the green.']
 ]
 
 export function atlas(sheet:HTMLElement,day:Day,rose:string,sketch:()=>void,back:()=>void,close:()=>void){
@@ -59,7 +70,11 @@ export function atlas(sheet:HTMLElement,day:Day,rose:string,sketch:()=>void,back
     freight.setAttribute('aria-pressed',String(!!via))
     const path=plan(x,z,destination,day.reach.level,via)
     const warning=flood&&page!==3?'Fords flooded. Use a bridge at Slate Falls, the portage or Sawyers’ Bridge.':''
-    sheet.querySelector('.atlas-note')!.textContent=warning||pages[page][1]
+    const note=sheet.querySelector('.atlas-note')!
+    const orders=page===3&&buying(day)
+    note.classList.toggle('atlas-orders',!!orders)
+    if(orders)note.innerHTML=orders
+    else note.textContent=warning||pages[page][1]
     const arrived=path&&path.distance<3
     for(const b of pace)b.disabled=!path||arrived||day.inside
     drawing.select(destination,path?.line)

@@ -16,7 +16,7 @@ export function lanes(coord:(x:number,z:number)=>string,line:(xy:Line)=>string){
   }).join('')
   const captions:[string,number,number,number,number][]=[
     ['Orchard',306,954,110,137],['Smithy',336,982,254,304],['Mill',378,956,492,215],
-    ['Inn',354,966,363,213],['Store',373,977,447,292],['Landing',393,990,535,378],
+    ['Moon Tavern',354,966,352,193],['Store',373,977,447,292],['Fur stall',378,987,474,333],['Landing',393,990,535,378],
     ['Graves',315,1021,105,398],['Freight road',320,914,216,43]
   ]
   const plan=villageRoads.map(line).join('')
@@ -39,6 +39,8 @@ export function lanes(coord:(x:number,z:number)=>string,line:(xy:Line)=>string){
         <defs><circle id="orchard" r="1.24" fill="#95a16a" stroke="#636638"/></defs>
         ${vines}${buildings}
         <path d="M379.5 989H388V980H391V989H394V991.5H379.5Z" fill="#a87746"/>
+        <path fill="#a44a2b" d="M375.9 984.3h4.3v1.9h-4.3Z"/>
+        <path stroke="#f8e6b3" stroke-width=".5" d="M376.5 984.3v1.9m1-1.9v1.9m1-1.9v1.9m1-1.9v1.9"/>
         <circle cx="358" cy="980" r="1.2" fill="#80a39d"/>
         <circle cx="386" cy="959" r="2.6" fill="#edd395"/>
         <path d="M383.4 959h5.2M386 956.4v5.2M384.2 957.2l3.6 3.6M384.2 960.8l3.6 -3.6"/>

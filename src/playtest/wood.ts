@@ -1,4 +1,4 @@
-import {patches} from '../crossing/land'
+import {patches,snags} from '../crossing/land'
 import {harvests,radius} from '../high/land'
 import type {Day} from '../survival/day'
 import type {Site} from '../survival/sites'
@@ -21,21 +21,26 @@ export function woodland(d:Day,sight:number,miss:()=>boolean){
         known.set(id,{kind:'windfall',id,x,z,windfall})
     }
   }
-  // Query the same 24 m cells as the game only on trips short of tinder.
-  function observeTrail(){
-    if(s.pack.tinder>1&&s.pack.branches>1)return
+  // Query the same 24 m cells as the game for kindling or camp fuel.
+  function observeTrail(timber=false){
+    const brushNeeded=s.pack.tinder<2||s.pack.branches<2
+    if(!brushNeeded&&!timber)return
     const here=d.observer!
-    function see(serial:number,x:number,z:number){
+    function see(kind:'tree'|'branches',serial:number,x:number,z:number){
       if(Math.hypot(x-here.x,z-here.z)>sight)return
-      const id='branches-'+serial
-      if(!s.records[id]&&!field.has(id)&&!miss())field.set(id,{kind:'branches',id,x,z})
+      const id=kind+'-'+serial
+      if(!s.records[id]&&!field.has(id)&&!miss())field.set(id,{kind,id,x,z})
     }
     const r=radius(here.x,here.z)
-    if(r<140)for(const {id,x,z} of brush)see(id,x,z)
+    if(r<140){
+      if(brushNeeded)for(const {id,x,z} of brush)see('branches',id,x,z)
+      if(timber)for(const [,id,x,z] of snags)see('tree',id,x,z)
+    }
     if(r<110)return
     for(let i=Math.floor((here.x-sight)/24);i<=Math.floor((here.x+sight)/24);i++)
       for(let j=Math.floor((here.z-sight)/24);j<=Math.floor((here.z+sight)/24);j++)
-        for(const [kind,id,x,z] of harvests(i,j))if(kind==='branches')see(id,x,z)
+        for(const [kind,id,x,z] of harvests(i,j))
+          if(kind==='branches'&&brushNeeded||kind==='tree'&&timber)see(kind,id,x,z)
   }
   // Match resources.hit without creating scenery or animations in a worker.
   function harvest(t:Site){

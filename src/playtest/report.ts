@@ -65,6 +65,34 @@ function study(runs:Result[]){
     totals:top(ends).map(([k,n])=>n+' '+k).join(' · '),days:fixed(runs.reduce((a,r)=>a+days(r),0)),
     problems:runs.filter(r=>faults(r).length),first:runs[0]?.config}
 }
+function tradeSummary(runs:Result[]){
+  const preset=runs[0]?.config.preset
+  if(preset!=='wilderness'&&preset!=='economy')return []
+  const care='Field repairs '+sum(runs,'field repairs')+' · Charges loaded '+sum(runs,'action.reload')
+  if(preset==='wilderness'){
+    const independent=runs.filter(r=>!r.counts['flag.independence']&&!r.counts['flag.purse'])
+    return [independent.length+'/'+runs.length+' stayed independent · '+independent.filter(complete).length+' reached the horizon',care]
+  }
+  const rows=runs.flatMap(r=>r.quotes)
+  const reached=runs.filter(r=>r.counts['market visits']).length
+  const totals=['sell','buy','service'].map((kind,i)=>{
+    const orders=rows.filter(q=>q.kind===kind)
+    const units=orders.reduce((n,q)=>n+q.filled,0),wanted=orders.reduce((n,q)=>n+q.requested,0)
+    return ['Sold','Bought','Services'][i]+' '+units+'/'+wanted
+  })
+  const opening=runs.reduce((n,r)=>n+r.opening,0)
+  const closing=runs.reduce((n,r)=>n+(r.last.at(-1)?.coins??r.opening),0)
+  const limited=rows.filter(q=>q.requested>q.stock)
+  return [
+    'Alderwick reached by '+reached+'/'+runs.length+' players · Visits '+sum(runs,'market visits')+
+      ' · Round trips '+sum(runs,'village returns')+' · Turned back '+sum(runs,'turned back'),
+    'Purses in pence · Started with '+opening+' · Earned '+sum(runs,'earned')+' · Spent '+sum(runs,'spent')+' · Ended with '+closing,
+    'Units filled / requested · '+totals.join(' · ')+' · Sold at a premium '+sum(runs,'premium sales'),
+    'Orders above merchant demand '+limited.filter(q=>q.kind==='sell').length+
+      ' · Requests above supply '+limited.filter(q=>q.kind!=='sell').length+' · Sleeps at the Moon '+sum(runs,'inn nights'),
+    care+' · Paid repairs '+sum(runs,'paid repairs')+' · Fittings '+sum(runs,'fittings')
+  ]
+}
 function header(r:Report,a:ReturnType<typeof study>){
   const c=a.first
   return [
@@ -75,7 +103,8 @@ function header(r:Report,a:ReturnType<typeof study>){
     'Hares trapped '+sum(r.runs,'action.takeCatch')+' · Portions put by '+sum(r.runs,'put by')+' · Larder visits '+sum(r.runs,'larder'),
     'Frozen banks found '+sum(r.runs,'icebound')+' · Fur linings made '+sum(r.runs,'action.sewLining')+
       ' · Windfalls trimmed '+sum(r.runs,'action.limb')+' · Players entering High Water '+r.runs.filter(t=>Object.keys(t.cells).some(k=>k.startsWith('crossing,'))).length,
-    'Camps raised '+sum(r.runs,'action.pitch')+' · Trout caught '+sum(r.runs,'action.fish')+' · Game dressed '+sum(r.runs,'action.dress')+' · Portions spoiled '+sum(r.runs,'spoiled')
+    'Camps raised '+sum(r.runs,'action.pitch')+' · Trout caught '+sum(r.runs,'action.fish')+' · Game dressed '+sum(r.runs,'action.dress')+' · Portions spoiled '+sum(r.runs,'spoiled'),
+    ...tradeSummary(r.runs)
   ]
 }
 const note='Seeded policies use the game clock, body and activities. Travel, spotting, aim and camp placement are estimates. Browser checks are separate fixed scenarios. Death and diet patterns are prompts for investigation.'
@@ -128,6 +157,11 @@ export function report(r:Report,files=false){
         '<p>'+t.metres+' m · Lowest health '+t.minHealth+' · <a href="'+url+escape(recipe(c))+'">Repeat in lab</a></p>'+
         '<code>'+escape(replay(c))+'</code>'+t.findings.map(f=>'<h4>'+escape(f.kind+' · '+f.detail)+'</h4>'+table([['Hours','Action','Reason','Result'],...f.trace.map(e=>[fixed(e.minute/60),e.choice,e.reason,e.outcome==='unsuccessful'?'failed':'ok'])])+
           '<small>Hours since start · '+f.frame.region+' ('+f.frame.x+', '+f.frame.z+') · '+f.frame.weather+' · '+escape(conditions(f.frame))+'</small>').join('')+
+        (t.quotes.length?'<h4>Last orders · pence</h4>'+
+          table([['Day','Counter and order','Filled','Each','Purse'],...t.quotes.slice(-12).map(q=>[
+            String(1+Math.floor((480+q.minute)/1440)),q.merchant+' · '+(q.kind==='service'?'':q.kind+' ')+q.name+
+              (q.refused||q.note?' · '+(q.refused||q.note):''),
+            q.filled+'/'+q.requested,String(q.price),String(q.purse)])]):'')+
         '<p>'+top(t.counts).map(([k,n])=>escape(k)+' '+n).join(' · ')+'</p></details>'
     }).join('')
 }

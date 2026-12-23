@@ -4,6 +4,8 @@
 
 [**Playtest lab**](https://thewholegovernment.github.io/boreal/playtest.html) · [Start an overnight run](https://github.com/thewholegovernment/boreal/actions/workflows/playtest.yml) · [Reading reports and recovering deer under dense crowns](docs/playtesting)
 
+[**Alderwick market and the Moon Tavern**](docs/economy) · Check **Wanted in town** on the Alderwick map. Bring spare pelts to the striped awning by the landing. Sell a few, then try the stew under the crescent. You can also spend a whole year at home using traps, fishing, your larder and free field repairs.
+
 [**Conversations in Alderwick**](docs/conversations) · Greet a villager, then choose **Talk**. Ask Ruth Moss about the fishing at Mill bend or Luc Cole about the ford. At supper, ask the smith and the sawyer why one of them thinks the inn counter is too short.
 
 [**The people of Alderwick**](docs/inhabitants) · Listen for the forge west of the green. Follow the sound of a handsaw to the mill, greet the workers or call at the crescent inn around seven in the evening. All 22 villagers have homes and daily routines. For a quick visit, use **Menu → Developer → Survival simulation → Alderwick · Workday → Apply**. Developer scenarios change your current game and autosave.
@@ -78,7 +80,7 @@ At the fork, decide whether to wade or follow the bank upstream. If water covers
 
 High Water now covers a [2 × 2.4 km river basin](docs/high-water). Open **Menu → River sketch** or press **M**. At home, tap **Regional map**. In High Water it opens first. Choose **Portage sketches** for the old [local walks](docs/river-country).
 
-For a first long outing, fill the canteen and leave early. From the portage, select **Alderwick → Freight road → Walk 1×** or **Walk 3×**. Take the west road across White Meadow and through Fir Cathedral. At the green, look for the crescent and enter the inn for a bed. For a shorter way home choose **Portage → Shortest** and follow the trail back to the cabin sign. Steer or press **Stop** whenever you like. The clock and survival needs keep pace with assisted walking.
+For a first long outing, fill the canteen and leave early. From the portage, select **Alderwick → Freight road → Walk 1×** or **Walk 3×**. Take the west road across White Meadow and through Fir Cathedral. At the green, look for the crescent and enter the Moon Tavern. A bed costs 9d. The warm common room is free. For a shorter way home choose **Portage → Shortest** and follow the trail back to the cabin sign. Steer or press **Stop** whenever you like. The clock and survival needs keep pace with assisted walking.
 
 [![Regional atlas with Alderwick selected](docs/high-water/gallery/atlas.jpg)](docs/high-water)
 
@@ -166,6 +168,9 @@ node tests/crossing-gallery.mjs
 node tests/river-walk.mjs
 node tests/river-post.mjs
 OUT=/tmp/river node tests/river-gallery.mjs
+node tests/market.mjs
+node tests/economy-bots.mjs
+node tests/market-live.mjs
 node tests/survival.mjs
 node tests/survival-touch.mjs
 OUT=docs/survival node tests/survival-gallery.mjs

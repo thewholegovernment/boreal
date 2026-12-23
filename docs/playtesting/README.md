@@ -33,12 +33,26 @@ The repository is public. All test saves come from synthetic browser sessions. N
 | expedition | 12 | 14 | Summer | Portage, remote camps and return |
 | exploration | 18 | 21 | Spring | High Water in the thaw |
 | hunting | 12 | 7 | Autumn | Gun, charges, dressing and cooking |
+| economy | 6 | 21 | Autumn | Carry surplus to Alderwick, trade at open counters and get home |
+| wilderness | 6 | 30 | Winter | Live in the cabin woods, with no shopping or barter |
 | annual | 6 | 365 | Spring | Long survival and calendar stress |
 | overnight | 60 | 90 | Autumn | Mixed strategies into winter |
 
 Presets assign a horizon and initial conditions. Each bot completes its current decision before checking the horizon. A fatal outcome ends the trial early. The starting season advances normally. Forced weather holds the selected weather. Natural weather uses Boreal's shared calendar. Player seeds vary behaviour. Repeating a date in the same build repeats the weather pattern. The seed increments by one per player.
 
 **Newcomers** tend to miss supplies and prepare late. **Homesteaders** and **Cautious** players tend snares and try to smoke and store spare food before winter. **Hunters** favour hunting and check traps. **Explorers** and **Wanderers** travel farther with different levels of preparation. Mixed hunting, expedition and exploration presets favour relevant profiles. The standard kit permits a starting visit to the cabin chest. Lean removes packed firewood and venison and reduces water and bread. Outfitted tries to take hunting and camping gear and extra provisions, subject to capacity.
+
+## Testing village trade and independent survival
+
+Use the same two presets in the phone lab or GitHub Actions. The browser option **none** is enough for the numerical comparison.
+
+- [Economy](https://thewholegovernment.github.io/boreal/playtest.html?preset=economy) sends each profile onto the Alderwick road once it has enough pelts or hides to justify a trip. Players pack from their own stores, camp on the way if needed and can turn back. They carry their goods to the counters, check actual opening hours and prices, and may buy supplies, food, a drink or a night at the Moon. Once their purse covers a meal, drink and bed, they can spend the surplus on repairs and permanent improvements. Buying a bed and completing a sleep are recorded separately. A round trip ends on the home side of the portage.
+- [Wilderness](https://thewholegovernment.github.io/boreal/playtest.html?preset=wilderness) keeps each profile in the cabin woods with the ordinary chest, renewable wood, rod, traps and twelve starting charges. Players save powder for deer, preserve spare autumn food, draw on their larder and spend twenty minutes per repair maintaining their gear. A visit to High Water, trading at Pine Bank, a change of purse or a settlement order fails the independence check. Reaching the horizon is reported separately from staying independent. Try [225 days from autumn through the thaw](https://thewholegovernment.github.io/boreal/playtest.html?preset=wilderness&season=autumn&days=225) to test winter preparation.
+- To compare the two under the same weather and daylight, set the same **Starting season**, **Days**, **Players** and **Seed**. Each player has an independent world and market. These profiles also differ in travel and preparation, so a survival gap alone cannot show what coin is worth.
+
+The field report totals purse balances in pence and shows units filled against units requested. Each price tier requires a fresh quote. Sales at the premium price count only units the merchant actually took. Requests above a merchant's remaining demand or stock count once each, including partial fills. A second attempt at another counter counts as a new request. The last twelve orders appear under each trading player's details. The full trial JSON includes every requested quote, its price, remaining stock or buying limit, units exchanged, resulting purse and any refusal. A coin or item discrepancy is a hard fault.
+
+The numerical route approximates walking between village waypoints and the time to shop. Transactions use the game's offer and exchange functions with actual pack limits. Nights use the game's booking and survival rules. The tests leave personal saves untouched.
 
 ## Reading a winter result
 
@@ -58,7 +72,10 @@ Use Node 22.12 or later in the repository. Set CHROME to the Chromium executable
 ```sh
 npm ci
 node tests/playtest.mjs
+node tests/economy-bots.mjs
 npm run playtest -- --preset quick
+npm run playtest -- --preset economy --browser none --out /tmp/alderwick
+npm run playtest -- --preset wilderness --season autumn --days 225 --browser none --out /tmp/cabin-woods
 npm run build
 npm run playtest -- --preset overnight --browser full
 npm run playtest -- --preset expedition --seed 1767 --players 1 --persona Explorer --browser none --out /tmp/expedition
@@ -70,7 +87,7 @@ Use the recorded revision and the command in a trial's details for exact numeric
 | --- | --- |
 | index.html | Report, maps, findings, commands and recent decisions |
 | results.json | Revision, configuration, aggregate run data and browser results |
-| trials/SEED.json | Trajectory samples roughly six hours apart, action counts, visit cells, findings, pack and recent decisions |
+| trials/SEED.json | Trajectory samples roughly six hours apart, action counts, counter orders, visit cells, findings, pack and recent decisions |
 | roam/ | Browser route, control pulses, interactions, actual game saves and screenshots |
 | sight/ | Staged recovery save, comparison, measured visible pixels and recovered view |
 | seasons/ | Paired measurement log and gameplay views of solid objects and seasonal forest |

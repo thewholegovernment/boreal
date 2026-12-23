@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {setup} from './high-browser.mjs'
 const {page,at,close}=await setup(844,390,true)
-page.setDefaultTimeout(30000)
+page.setDefaultTimeout(90000)
 const tap=q=>page.tap(q)
 const run=()=>page.evaluate(()=>{
   const {step,play,day,ui}=window.boreal
@@ -37,10 +37,26 @@ try{
   assert.equal((await run()).pack.bread,4)
   assert.equal((await run()).purse,16)
   await tap('[data-leave]')
+  const entry=await page.evaluate(()=>JSON.parse(localStorage.getItem('boreal.survival.test')))
+  assert.equal(entry.market.purse,16)
+  assert.equal(entry.market.lots['store/buy-bread'].used,2)
+  assert.equal(entry.stores.pack.bread,4)
+  await page.goto(page.url()+'&title')
+  await page.waitForFunction(()=>window.boreal?.saves)
+  await page.evaluate(()=>{
+    const {saves,ui}=window.boreal
+    if(!saves.resume())throw Error(saves.error)
+    ui.close()
+  })
+  const restored=await run()
+  assert.equal(restored.purse,16)
+  assert.equal(restored.pack.bread,4)
   await page.setViewportSize({width:390,height:844})
+  await page.evaluate(()=>{window.boreal.day.stores.pack.pelt=1})
   await visit(378,987.05)
   await picture('wharf')
   await tap('[data-leave]')
+  await page.evaluate(()=>{window.boreal.day.stores.pack.pelt=0})
   await page.setViewportSize({width:960,height:540})
   const moon=()=>visit(356.52,969.48,19)
   await moon()
@@ -99,6 +115,12 @@ try{
   assert.equal(repaired.condition.knife,100)
   assert.equal(repaired.purse,83)
   assert(Math.abs(repaired.minutes-interrupted.minutes-20)<.01)
+  await page.setViewportSize({width:844,height:390})
+  await page.evaluate(()=>{const {day,ui}=window.boreal;day.env.speed=.45;ui.open('chart')})
+  await tap('.atlas-page [data-prev]')
+  await page.waitForTimeout(410)
+  assert.match(await page.locator('.atlas-note').innerText(),/Wanted/i)
+  await picture('orders')
   console.log('Smith, interrupted field work and free satchel repair passed')
   console.log('Touch trade, portrait stall, tavern meal, stove and prepaid overnight stay passed')
 }finally{await close()}

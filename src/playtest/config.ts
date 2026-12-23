@@ -7,6 +7,7 @@ export const kits=['standard','lean','outfitted'] as const
 export const presets={
   quick:[6,2,'autumn'],first:[12,7,'autumn'],autumn:[12,75,'autumn'],winter:[12,30,'winter'],
   expedition:[12,14,'summer'],exploration:[18,21,'spring'],hunting:[12,7,'autumn'],
+  economy:[6,21,'autumn'],wilderness:[6,30,'winter'],
   annual:[6,365,'spring'],overnight:[60,90,'autumn']
 } as const
 export type Preset=keyof typeof presets

@@ -68,7 +68,7 @@ export function activities(day:Day,hooks:Hooks){
   }
   function sleep(minutes:number,outside=!day.inside):Choice{
     return {id:'sleep',name:'Sleeping',clip:outside?'rest-bedroll':'rest-bed',minutes,work:'sleep',
-      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>!outside?'You wake in the cabin':day.inBedroll?'You wake in camp':'You wake by the river'}
+      repeats:Math.max(1,Math.ceil(minutes/360)),reason:body.danger||undefined,effect:()=>!outside?'You wake in the cabin':day.inBedroll?'You wake in camp':day.inTavern?'You wake at the Moon':'You wake by the river'}
   }
   function choices(site:Site,view:'nearby'|'menu'='nearby'):Choice[]{
     const {kind}=site,{pack}=stores,fire=site.camp?.fire??day.fire

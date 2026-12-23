@@ -26,6 +26,10 @@ jobs:
           node tests/simulation.mjs
           node tests/pack.mjs
           node tests/save.mjs
+          node tests/market.mjs
+          node tests/folk-routes.mjs
+          node tests/conversations.mjs
+          node tests/economy-bots.mjs
           node tests/identity.mjs
           node tests/catchment.mjs
           node tests/camp-weather.mjs
@@ -107,3 +111,4 @@ jobs:
           node tests/trapping.mjs
           node tests/provisions.mjs
           node tests/windfalls.mjs
+          node tests/market-live.mjs

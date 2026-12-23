@@ -1,4 +1,5 @@
 import type {Trial} from './config'
+import type {Quote} from './commerce'
 import type {Day} from '../survival/day'
 import {foodDates,perishableKeys,type Stock} from '../survival/supplies'
 
@@ -11,20 +12,20 @@ function sample(d:Day){
     temp:round(e.temperature),region:d.region,x:round(p?.x??0),z:round(p?.z??0),health:round(b.health),
     warmth:round(b.warmth),hunger:round(b.hunger),thirst:round(b.thirst),fatigue:round(b.fatigue),
     stamina:round(b.stamina),wet:round(b.wetness),fuel:round(d.fire.fuel),kg:round(d.stores.weight),
-    shelter:d.inside?'cabin':d.nearCamp?'camp':'outdoors',hearth:round(b.hearth.fuel),
+    coins:d.market.purse,shelter:d.inside?'cabin':d.nearCamp?'camp':d.sheltered?'under cover':'outdoors',hearth:round(b.hearth.fuel),
     water:d.water,wood:d.stores.pack.wood,tinder:d.stores.pack.tinder,sticks:d.stores.pack.branches,
     storedWood:d.stores.chest.wood+d.stores.pile,lining:!!d.stores.equipped.lining}
 }
 type Entry=ReturnType<typeof sample>&{choice:string,reason:string,outcome:string}
 export type Finding={kind:string,detail:string,frame:ReturnType<typeof sample>,trace:Entry[],pack:Stock}
-function result(config:Trial){
-  return {config,minutes:0,metres:0,furthest:0,minHealth:100,end:'completed',
+function result(config:Trial,opening:number){
+  return {config,opening,quotes:[] as Quote[],minutes:0,metres:0,furthest:0,minHealth:100,end:'completed',
     counts:{} as Counts,time:{} as Counts,calories:{} as Counts,cells:{} as Counts,
     findings:[] as Finding[],last:[] as Entry[],timeline:[] as Entry[]}
 }
 export type Result=ReturnType<typeof result>
 export function recorder(d:Day,c:Trial){
-  const log=result(c)
+  const log=result(c,d.market.purse)
   let next=0,lastAt=0
   function flag(kind:string,detail:string){
     add(log.counts,'flag.'+kind)
@@ -48,6 +49,11 @@ export function recorder(d:Day,c:Trial){
       flag('clock or transform','Nonfinite state or time went backwards')
     lastAt=log.minutes=frame.minute
     log.minHealth=Math.min(log.minHealth,frame.health)
+    if(!Number.isSafeInteger(frame.coins)||frame.coins<0||frame.coins!==log.opening+(log.counts.earned??0)-(log.counts.spent??0))
+      flag('purse','Balance disagrees with the ledger')
+    if(c.preset==='wilderness'&&(d.away||log.quotes.length||d.stores.records['trade-due']||d.market.bedUntil||
+       Object.keys(d.market.lots).length||Object.values(d.stores.quality).some(Boolean)))
+      flag('independence','Wilderness player relied on settlement or barter')
     if(frame.kg>d.stores.capacity+.1&&!d.stores.pack.log)flag('overload','Pack exceeds capacity')
     if(Object.values(d.stores.pack).some(n=>!Number.isSafeInteger(n)||n<0))flag('inventory','Invalid stack')
     for(const store of ['pack','chest','larder'] as const){

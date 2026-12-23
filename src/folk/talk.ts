@@ -1,3 +1,4 @@
+import {wanted,merchants,money,type Merchant} from '../survival/market'
 import type {Day} from '../survival/day'
 import type {Resident} from './roster'
 import type {Action,Trade} from './types'
@@ -88,6 +89,11 @@ function opening(day:Day,who:Speaker,subjects:Report[]){
   const recent=body.minutes-last.at<720
   const callback=again[last.topic]
   if(recent&&callback)return callback
+  const shop=(Object.keys(merchants) as Merchant[]).find(id=>merchants[id].keeper===person.name)
+  if(shop){
+    const bid=wanted(day,shop)
+    if(bid)return welcome+'If you’ve any '+bid.name.toLowerCase()+' to spare, I’ll give you '+money(bid.price)+' apiece for the next '+bid.premium+'.'
+  }
   if(air.hour>air.sunset)return 'Still abroad at this hour? Mind your step on the wharf after dark.'
   if(working[action])return (recent?'':welcome)+working[action]
   return recent?'Something else on your mind?':welcome+'How are the roads treating you?'

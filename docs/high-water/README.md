@@ -28,7 +28,7 @@ Select **Alderwick → Freight road** at the portage for a six-hour walk after t
 
 At the green, take the short uphill path under the crescent. Walk straight through the door. The bed is at the back left. The inn has seating and a sheltered bed, the store a walk-in room. Follow the lane east to the landing or north along the bank to the wheel. The smith faces the inland lane. South of the green, a side lane turns toward the graves.
 
-Alderwick has nine household roofs including the farm, a barn, an inn, a store, a smithy, a mill and a shed. [Twenty-two residents](../inhabitants) now live here. Approach someone at work and use **Greet** to learn their name. Choose [**Talk**](../conversations) to ask for news or directions. The stove, workshop tools, stock and wheel set the scene. Lodging is free and protects against weather. The stove provides no usable heat. The earlier Pine Bank trade remains separate.
+Alderwick has nine household roofs including the farm, a barn, an inn, a store, a smithy, a mill and a shed. [Twenty-two residents](../inhabitants) now live here. Approach someone at work and use **Greet** to learn their name. Choose [**Talk**](../conversations) to ask for news or directions. The [Moon Tavern](../economy) offers a bed for 9d and free warmth. Buy and sell at the bar, store, forge or wharf. The earlier Pine Bank barter remains separate.
 
 Select **Portage → Shortest** on the way back. Cross Sawyers’ Bridge, follow the low road and use the timber bridge if the portage ford has risen. At Portage interact with the western sign to return home. The usual warning still lets you risk a dangerous return.
 

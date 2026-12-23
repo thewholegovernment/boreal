@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {load} from '../tools/playtest/load.mjs'
-const {Day,trade,merchants,money,offers,validMarket,foodDates,isOpen}=await load(`
+const {Day,wanted,trade,merchants,money,offers,validMarket,foodDates,isOpen}=await load(`
   export {Day} from './src/survival/day'
   export {foodDates} from './src/survival/supplies'
   export * from './src/survival/market'`)
@@ -101,3 +101,49 @@ assert.equal(s.capacity,17)
 assert.equal(s.insulation,.17)
 assert(validMarket(m,day.body.minutes))
 console.log('Free field care, slower work, professional repairs and permanent fittings passed')
+
+s.equipped.satchel=true
+visit('fur')
+m.lots={}
+day.body.minutes=0
+day.env.seek(211)
+s.pack.pelt=12
+const fill=key=>order('fur',key)
+const ordinary=fill('sell-hide').price
+const rates=[]
+while(s.pack.pelt){
+  const q=fill('sell-pelt')
+  assert.equal(q.max,4)
+  assert(!trade(day,'fur',q,5).ok)
+  assert(trade(day,'fur',q,4).ok)
+  rates.push(q.price)
+}
+assert(rates[0]>rates[1]&&rates[1]>rates[2])
+assert(!wanted(day,'fur'))
+day.body.minutes+=5*1440
+assert.equal(wanted(day,'fur').item,'leather')
+assert.equal(fill('sell-pelt').stock,8)
+day.env.seek(10)
+assert(fill('sell-hide').price>ordinary)
+day.env.seek(211)
+visit('store')
+s.pack.wood=0
+m.purse=100
+day.reach.level=.1
+const prior=buy()
+day.reach.level=.92
+assert(buy().price>prior.price)
+assert(!trade(day,'store',prior,1).ok)
+day.reach.level=.1
+assert(trade(day,'store',buy(),buy().max).ok)
+assert(buy().price>prior.price)
+visit('tavern')
+const pot=()=>order('tavern','stew')
+for(let i=0;i<6;i++)assert(trade(day,'tavern',pot(),1).ok)
+assert(!trade(day,'tavern',pot(),1).ok)
+assert.equal(pot().stock,0)
+assert(s.addFood('mushrooms',1,day.body.minutes))
+assert(trade(day,'tavern',order('tavern','sell-mushrooms'),1).ok)
+assert.equal(pot().stock,1)
+assert(validMarket(m,day.body.minutes))
+console.log('Five-day wants, price tiers, winter, floods, kitchen shortages and replenishment passed')

@@ -40,6 +40,15 @@ Alderwick’s `folk/roster.ts` derives household routines from the date, with va
 
 `ui/atlas.ts` previews the path found by `high/roads.ts`. Matching vertices form junctions. Estimates sample the climb and current walking speed. Rising water adds drag on the flats, especially off the tread. `high/walk.ts` steers ordinary movement at 1× or 3×, with manual steering, a new danger or a blocked path ending assistance. Travel keeps spending time and supplies. The separate sign journey between home and the portage retains its own risk check.
 
+### Frontier economy
+
+- `survival/merchants.ts` owns customer positions, opening shifts and forge weather. The village publishes each counter as an ordinary trade site. Its distinct ID keeps Pine Bank on the established barter path.
+- `survival/market.ts` quotes prices and available quantities from the journey clock, local conditions and finite buying or selling lots. Use `offers` to display and `trade` to requote and settle. Never cache a balance or food queue in the UI. `wanted` supplies the atlas and the speakers. Supply is evaluated on demand with integer minutes. There is no merchant tick.
+- Goods settle immediately. Meals, drinks and commissions commit on the action cue. The room uses `Day.inTavern` in the ordinary exposure step. Bed hire commits once on arriving at the pallet or uses a prepaid pass. The cabin hearth and trail fires continue evolving separately.
+- `survival/gear.ts` shares work speed, wear and field care between game and bot. Condition belongs to each unique item across storage. A maximum wear penalty lets any tool remain serviceable without a town visit. Resolve a repair only when the animation finishes its twenty simulated minutes.
+- Save v13 adds a purse in whole pence, a paid-through time for one sleep, bounded market lots and three fittings on `Stores.quality`. A version 12 journey keeps its original bytes as a backup when resumed. Include new lot IDs in migrations if an offer is ever removed.
+- [Economy and Wilderness](docs/playtesting) run in an isolated worker or Actions. Confirm the UI path separately with `tests/market-live.mjs`.
+
 ### Conversations in Alderwick
 
 The field kit opens a paused folio. Only the nearest stationary speaker is eligible. On selection, project their position through the last camera matrix to place the panel. A first greeting lets the traveller turn at rest. Movement cancels the turn. `folk/talk.ts` builds four pairs of questions and answers once per visit. A visit samples the village roll once. The UI keeps the follow-up on the same button and uses the modal keyboard and touch handlers.

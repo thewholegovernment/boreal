@@ -6,7 +6,7 @@ on:
       preset:
         description: Trial preset
         type: choice
-        options: [overnight, quick, first, autumn, winter, expedition, exploration, hunting, annual]
+        options: [overnight, quick, first, autumn, winter, expedition, exploration, hunting, economy, wilderness, annual]
         default: overnight
       browser:
         description: Browser checks (full adds survival and Alderwick)
@@ -61,6 +61,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/playtest.mjs
+      - run: node tests/economy-bots.mjs
       - if: inputs.browser != 'none'
         run: npm run build
       - name: Run trials and write the field report

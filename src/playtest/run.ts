@@ -5,9 +5,12 @@ import {Day} from '../survival/day'
 import {activities,type Choice} from '../survival/activities'
 import {trailMinutes} from '../survival/journey'
 import {emptyStock,food,foodDates,isPerishable,type Food} from '../survival/supplies'
+import {lifeLeft} from '../survival/larder'
 import {homeHarvests} from '../survival/homeHarvests'
 import {fishingSites,castChoice,drift,pool} from '../survival/fishing'
 import {stock} from '../survival/barter'
+import {wear,workPace,care,tools} from '../survival/gear'
+import {circuit} from './commerce'
 import {winterTasks} from './winter'
 import {runs} from '../survival/runs'
 import {atRun,lineChoices} from '../survival/furwork'
@@ -47,16 +50,18 @@ export function simulate(config:Trial){
   b.indoorTemp=env.temperature
   const here=d.observer={...cabin}
   const {log,event,visit,flag}=recorder(d,config)
+  const wilderness=config.preset==='wilderness',economy=config.preset==='economy'
   const expedition=config.preset==='expedition'||config.preset==='exploration'
-  const travel=rng()<style.trip||expedition
-  const hunting=config.persona==='Hunter'||config.preset==='hunting'||rng()<.24
+  const travel=!wilderness&&(rng()<style.trip||expedition||economy)
+  const hunting=wilderness||config.persona==='Hunter'||config.preset==='hunting'||rng()<.24
   if(config.kit==='lean'){p.dried=p.wood=0;p.bread=d.water=1}
   if(hunting||config.kit==='outfitted')s.takeHuntingKit()
   if(travel||config.kit==='outfitted')s.takeCampKit()
   if(config.kit==='outfitted'){s.transfer('dried',2,false);s.transfer('bread',2,false)}
-  if(config.persona!=='Newcomer'||rng()>.55)s.transfer('rod',1,false)
-  const prudent=reserve>50,trap=prudent||config.persona==='Hunter'
+  if(wilderness||config.persona!=='Newcomer'||rng()>.55)s.transfer('rod',1,false)
+  const prudent=wilderness||reserve>50,trap=economy||prudent||config.persona==='Hunter'
   if(trap)s.transfer('snare',2,false)
+  if(wilderness)s.transfer('boxTrap',1,false)
   const rounds=runs.filter(t=>t.region==='home').slice(0,3)
   // Skills learned during a freeze persist when the water opens again.
   let winterKit=false
@@ -80,7 +85,7 @@ export function simulate(config:Trial){
   function observe(){
     if(d.inside)return
     for(const t of banks[d.region])if(distance(here,t)<sight)known.set(t.id,t)
-    if(d.away)return woods.observeTrail()
+    if(d.away)return woods.observeTrail(economy&&p.wood<4&&d.air.temperature<6)
     woods.observeHome(known)
     for(const r of homeDeer){
       const id=r.range.id,a=d.wildlife[id]??=r.birth(b.minutes,env)
@@ -117,6 +122,7 @@ export function simulate(config:Trial){
       blocked=b.cause||c?.reason||'Action unavailable'
       return false
     }
+    c=workPace(d,c)
     const rescue=['cook','roast','roastHareMeat'].includes(c.id)?'cook':c.id==='boil'?'boil':undefined
     const m=d.advance(c.minutes?4:3,c.work??'idle',c.minutes,rescue)
     if(b.cause||m+.0001<(c.minutes??0)){
@@ -129,13 +135,14 @@ export function simulate(config:Trial){
       add(log.counts,'lost.'+c.id)
       return false
     }
+    wear(d,c.id)
     add(log.counts,'action.'+c.id)
     return true
   }
   const use=(kind:Site['kind'],id:string)=>doWork(action.choices({...here,kind,id:kind}).find(o=>o.id===id))
   const nearest=(kind:Site['kind'])=>{
     let best:Site|undefined,dist=Infinity
-    const sites=d.away&&kind==='branches'?woods.field:known
+    const sites=d.away&&(kind==='branches'||kind==='tree')?woods.field:known
     for(const t of sites.values()){
       if(t.kind!==kind||s.records[t.id]||(revisit.get(t.id)??0)>b.minutes)continue
       if(kind==='fish'&&t.bank?.region!==d.region)continue
@@ -180,7 +187,7 @@ export function simulate(config:Trial){
         if(distance(here,candidate)>19)a=d.wildlife[id]=candidate
       }
       // Save scarce charges for deer when the trapline can provide hare.
-      if(a.down<0&&((!r.deer&&winterKit)||(revisit.get(id)??0)>b.minutes))continue
+      if(a.down<0&&((!r.deer&&(winterKit||wilderness))||(revisit.get(id)??0)>b.minutes))continue
       if(distance(here,a)<=sight&&(a.down<0||recoverable(a,b.minutes)))return {r,a}
     }
   }
@@ -245,8 +252,11 @@ export function simulate(config:Trial){
     }
     return doWork(cast)
   }
-  let nextTrip=0,goal='',path:number[][]=[]
+  const market=economy?circuit(d,log,{walk,enter,flag,sleep:m=>doWork(action.sleep(m,false))}):undefined
+  let nextTrip=0,goal='',path:number[][]=[],visitedVillage=false
   const junction={...port}
+  // The final approach takes less time than pitching and warming a camp.
+  const nearTavern=()=>goal==='Alderwick'&&path.length>0&&market?.nearby()
   function cross(){
     const away=d.away
     walk(away?port:sign)
@@ -260,11 +270,14 @@ export function simulate(config:Trial){
     return true
   }
   function follow(){
-    if(!d.away)return cross()
+    if(!d.away){
+      if(market&&!market.pack()){blocked='No room for sale goods';return false}
+      return cross()
+    }
     // Return to the last known point after leaving a road for water.
     // Assisted planning can only start within five metres of a trail.
     walk(junction)
-    if(goal&&goal!=='Portage'&&path.length&&(
+    if(goal&&goal!=='Portage'&&path.length&&!nearTavern()&&(
       (!d.water&&b.thirst>60)||(!p.wood&&d.air.temperature<4)||b.warmth<33)){
       // Cut a trip short on the actual road graph. The return still costs
       // the full walk and portage, including any dangerous exposure.
@@ -276,9 +289,17 @@ export function simulate(config:Trial){
       }
     }
     if(!path.length){
-      if(goal==='Portage'){goal='';return cross()}
+      if(goal==='Portage'){
+        const ok=cross()
+        if(ok){
+          goal=''
+          if(visitedVillage)add(log.counts,'village returns')
+          visitedVillage=false
+        }
+        return ok
+      }
       const names=Object.keys(stops).slice(1)
-      const target=goal?'Portage':names[Math.floor(rng()*names.length)]
+      const target=goal?'Portage':market?'Alderwick':names[Math.floor(rng()*names.length)]
       const route=plan(here.x,here.z,target,d.reach.level)
       if(!route){add(log.counts,'route closed');return false}
       goal=target
@@ -292,7 +313,11 @@ export function simulate(config:Trial){
     }
     if(!path.length){
       add(log.counts,'visited '+goal)
-      if(goal!=='Portage')d.advance((90+rng()*190)/env.speed,'idle')
+      if(market&&goal==='Alderwick'&&!b.cause){
+        visitedVillage=true
+        market.visit()
+      }
+      else if(goal!=='Portage')d.advance((90+rng()*190)/env.speed,'idle')
     }
     return true
   }
@@ -327,7 +352,10 @@ export function simulate(config:Trial){
     const hungry=b.hunger>60-reserve*.37,low=!foodItem||b.hunger>73
     const cold=b.warmth<37+reserve*.36,bedtime=b.fatigue>81||night&&b.fatigue>24
     const winterStores=s.larder.smoked+s.larder.dried+s.larder.driedHare
-    const saving=prudent&&env.day>=215&&env.day<320&&winterStores<16
+    // Without a source of powder, keep the twelve charges for deer and put
+    // by the autumn surplus. Hare keeps longer on the shelf than trout.
+    const preserving=wilderness&&env.day>=246&&env.day<335&&winterStores<135
+    const saving=wilderness?preserving:prudent&&env.day>=215&&env.day<320&&winterStores<16
     const cooking=p.raw?'cook':p.dressed?'roast':p.hare?'roastHareMeat':''
     const start=b.minutes
     if(frozen[d.region]&&!pool(d,banks[d.region][0]).icebound)frozen[d.region]=false
@@ -344,7 +372,7 @@ export function simulate(config:Trial){
     // A reserve buys a daylight trip to find windfall before the hearth
     // goes out. Cautious players bring more home than a newcomer would.
     const fuelLow=supplies<=(frost?2+Math.floor(reserve/10):0)
-    const kindlingLow=!p.tinder&&!chest.tinder||!p.branches&&!chest.branches
+    const kindlingLow=p.tinder+chest.tinder<=(wilderness?2:0)||!p.branches&&!chest.branches
     const windfall=!d.away&&nearest('windfall')
     const stockUp=windfall&&prudent&&env.day>=215&&supplies<reserve&&b.warmth>60&&s.fits(s.amount('log'))
     const short=fuelLow||kindlingLow
@@ -371,12 +399,22 @@ export function simulate(config:Trial){
       return true
     })
     if(!d.away&&!near){
+      if(safe&&!bedtime&&!cold){
+        const tool=tools.find(t=>p[t]&&(s.durability[t]??100)<=32)
+        if(tool)consider('maintain','Care for '+tool,56,()=>{
+          enter()
+          if(!doWork(care(d,tool)))return false
+          add(log.counts,'field repairs')
+          add(log.counts,'maintained.'+tool)
+          return true
+        })
+      }
       if(!winterKit&&(freeze||frost&&(prudent||deficit||hunting)))
         consider('gear','Change gear for winter',78,()=>{
           winterKit=true
           return gear(frozen.home)
         })
-      if(!frost&&!short&&s.room('rod')&&chest.rod&&winterKit)
+      if(!frost&&!short&&s.room('rod')&&chest.rod&&(winterKit||wilderness||economy))
         consider('thaw','Collect rod for open water',45,()=>{
           enter()
           s.transfer('rod',1,false)
@@ -391,7 +429,7 @@ export function simulate(config:Trial){
           d.advance(2,'idle')
           return !!p.gun
         })
-      if(winterKit&&p.gun&&p.shot<3&&safe&&stock(d).shot>=2&&
+      if(!wilderness&&!economy&&winterKit&&p.gun&&p.shot<3&&safe&&stock(d).shot>=2&&
         (chest.pelt+p.pelt||(stock(d).shot>=4&&chest.hide+p.hide)))
         consider('barter','Exchange pelts for charges',59,trade)
       if((winterKit||saving||hunting)&&!s.equipped.lining&&safe&&!cooking){
@@ -403,15 +441,18 @@ export function simulate(config:Trial){
         const run=rounds.find(t=>(p.snare||p.boxTrap||atRun(d,t))&&(revisit.get(t.id)??0)<=b.minutes)
         if(run)consider('trapline','Check the line',deficit?74:54,()=>checkLine(run))
       }
-      if(winterStores&&hungry&&(deficit||b.hunger>72)&&(frost||env.day>=320||env.day<100||b.hunger>70))
+      if(winterStores&&hungry&&(deficit||b.hunger>72)&&(wilderness?freeze||b.hunger>75:frost||env.day>=320||env.day<100||b.hunger>70))
         consider('larder','Draw on reserves',87,()=>{
           enter()
-          const item=s.larder.smoked?'smoked':s.larder.driedHare?'driedHare':'dried'
+          const item=wilderness?(['smoked','driedHare','dried'] as const).filter(k=>s.larder[k])
+            .sort((a,b)=>lifeLeft(d,s.larder,a)-lifeLeft(d,s.larder,b))[0]:
+            s.larder.smoked?'smoked':s.larder.driedHare?'driedHare':'dried'
           s.transfer(item,1,false,s.larder)
           d.advance(2,'idle')
           return p[item]>0
         })
-      if(saving&&!hungry&&foodItem&&cooking&&p.wood&&p.tinder&&p.branches&&!cold)
+      const surplus=wilderness?(!freeze&&(!p.dressed||env.day>=293)&&(foodItem||b.hunger<30)):foodItem
+      if(saving&&!hungry&&surplus&&cooking&&p.wood&&p.tinder&&p.branches&&!cold)
         consider('preserve','Smoke surplus outdoors',80,()=>preserve(p.raw?'dry':p.hare?'smokeHare':'smoke'))
       const supply=!foodItem&&(chest.bread||chest.dried||chest.raw&&!p.raw)
       if(!supplies&&s.pile&&s.room('wood')){
@@ -454,11 +495,15 @@ export function simulate(config:Trial){
       const sticks=nearest('branches')
       if(sticks)consider('gather','Collect kindling along the trail',canLight?49:93,()=>forage(sticks))
     }
+    if(economy&&d.away&&!near&&!b.danger&&p.wood<3&&d.air.temperature<6&&s.fits(s.amount('log'))){
+      const snag=nearest('tree')
+      if(snag)consider('trail wood','Split fuel before making camp',cold?84:69,()=>forage(snag))
+    }
     const needFire=cold||!!cooking&&low
     const needCamp=bedtime||goal&&goal!=='Portage'&&!path.length&&b.fatigue>45
     if(!near&&d.away&&p.bedroll&&!b.danger&&(needFire&&canLight||needCamp&&(!cold&&!frost||canLight&&p.wood)))
       consider('pitch','Stop for shelter',90,shelter)
-    if(near&&!b.danger&&b.fatigue>45&&!bedtime&&!cold)consider('nap','Rest before the return',83,()=>{
+    if(near&&!b.danger&&b.fatigue>(economy?69:45)&&!bedtime&&!cold)consider('nap','Rest before the return',83,()=>{
       d.inBedroll=true;const ok=doWork(action.sleep(225));d.inBedroll=false;return ok
     })
     if(near&&(!bedtime&&!cold&&!cooking||b.danger||!fireReady&&(!bedtime||cold||frost))){
@@ -477,12 +522,15 @@ export function simulate(config:Trial){
     }
     if(p.trout)consider('clean','Fresh catch',68,()=>doWork(action.clean()))
     if(near||!d.away){
-      const boil=!d.boiled&&d.water&&reserve>55
+      // Away from commerce, preserve tinder by boiling a canteen on a
+      // fire already lit for cooking or heat.
+      const boil=!d.boiled&&d.water&&reserve>55&&(!wilderness||hearth.fuel>25)
       if(fireReady&&(cold||cooking||boil||coldNight&&feeding&&supplies))
         consider('fire',cold?'Cold':cooking?'Prepare food':'Prepare for rest',cold?90:67,()=>{
           // In mild weather the initial kindling fire can boil water or
           // roast a portion. Save billets for sustained heat and long jobs.
-          if(!tend(coldNight?410:cold?185:frost||near?75:22))return false
+          const warmTarget=economy&&near?90:185
+          if(!tend(coldNight?410:cold?warmTarget:frost||near?75:22))return false
           if(cold)return use('fire','warm')
           if(cooking)return use('fire',cooking)
           if(boil)return use('fire','boil')
@@ -501,10 +549,12 @@ export function simulate(config:Trial){
     }
     if(!near){
       const fish=nearest('fish')
-      if(fish&&!freeze&&!b.danger&&p.rod&&!p.trout&&!cooking&&fresh<2&&(!foodItem||b.hunger>32))
+      if(fish&&!freeze&&!b.danger&&p.rod&&!p.trout&&!cooking&&fresh<2&&(!foodItem||b.hunger>32||preserving&&!cold&&env.day>=270))
         consider('fish','Seek protein',low?51:20,()=>angle(fish))
       // Searches without a sighting are walks, not missed shots.
-      const needGame=!cooking&&!b.danger&&fresh<2&&(low||hunting||winterKit&&b.hunger>30)
+      const saveShot=wilderness&&(s.equipped.lining||p.hide||chest.hide||p.leather||d.line.rack?.kind==='hide')&&
+        (!freeze||fresh||winterStores>15)&&b.hunger<70
+      const needGame=!saveShot&&!cooking&&!b.danger&&fresh<2&&(low||hunting||winterKit&&b.hunger>30)
       const armed=p.gun&&(s.loaded||p.shot)
       const seen=!d.inside&&armed&&needGame&&sighting()
       if(seen)consider('hunt','Game in sight',hunting?52:34,()=>hunt(seen))
@@ -537,11 +587,11 @@ export function simulate(config:Trial){
       const ready=!frost||p.wood>=4&&p.tinder>=2&&p.branches>=2&&p.canvas&&b.warmth>73
       // In an explicit cold expedition, load the shelter and fuel at the
       // cabin door. Ordinary winter play may stay home through a hard freeze.
-      const winterTrip=expedition&&frost&&s.equipped.lining&&supplies>=6&&
+      const winterTrip=(expedition||economy)&&frost&&s.equipped.lining&&supplies>=6&&
         p.tinder+chest.tinder>=2&&p.branches+chest.branches>=2&&b.warmth>73&&
         d.air.weather!=='blizzard'&&!night&&safe&&!!(p.bedroll||chest.bedroll)&&!!(p.canvas||chest.canvas)
-      if(d.away||travel&&(ready||winterTrip)&&b.minutes>=nextTrip&&!bedtime&&d.water>=2&&foodItem&&b.fatigue<55&&(p.bedroll||winterTrip))
-        consider('trail','Follow map',d.away?43:48,()=>{
+      if(d.away||travel&&(!market||market.ready())&&(ready||winterTrip)&&b.minutes>=nextTrip&&!bedtime&&d.water>=2&&foodItem&&b.fatigue<55&&(p.bedroll||winterTrip))
+        consider('trail',market?'Alderwick trade circuit':'Follow map',d.away?(cold&&nearTavern()?108:43):market?64:48,()=>{
           if(!d.away&&winterTrip){
             enter()
             for(const [item,n] of [['bedroll',1],['canvas',1],['tinder',2],['branches',2],['wood',6]] as const){

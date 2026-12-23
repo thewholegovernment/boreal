@@ -67,6 +67,7 @@ const verb=(o:Offer)=>o.kind==='buy'?'Buy':o.kind==='sell'?'Sell':
     o.id.startsWith('repair-')?'Repair':'Upgrade'
 const price=(n:number)=>n?money(n):'Free'
 function availability(o:Offer,carried:number){
+  if(o.premium)return o.premium+' at a premium · '+carried+' carried'
   if(o.kind==='sell')return `${carried} carried · ${o.stock} wanted`
   if(o.kind==='buy')return `${o.stock} in stock`
   const vessel=o.id==='stew'?'bowl':o.id==='ale'||o.id==='cider'?'mug':''
@@ -139,12 +140,13 @@ export function market(root:HTMLElement,day:Day,id:Merchant,close:()=>void,chang
     tabs.innerHTML=sections.map(k=>
       `<button data-tab="${k}" aria-pressed="${k===mode}">${names[k]}</button>`).join('')
     const rows=catalog.filter(o=>o.kind===mode)
+    if(mode==='sell')rows.sort((a,b)=>Number(!!b.premium)-Number(!!a.premium))
     const current=feedback?rows.find(o=>o.id===chosen.id):rows.find(o=>o.max>0)??rows[0]
     list.innerHTML=rows.map(o=>{
       const stock=availability(o,stores.pack[o.item])
       return `<button data-offer="${o.id}" class="${o.max<1?'mk-limited':''}">
         <span class="mk-sample">${art(o)}</span><span>${o.name}${stock?'<small>'+stock+'</small>':''}</span>
-        <span class="mk-value">${price(o.price)}</span></button>`
+        <span class="mk-value${o.premium?' mk-premium':''}">${price(o.price)}</span></button>`
     }).join('')
     list.scrollTop=top
     // The last sale can remove the entire offer. Never shift a second
