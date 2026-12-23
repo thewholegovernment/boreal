@@ -152,3 +152,7 @@ Use the [Granite Woods and Upper Ledge comparisons](docs/survey/relief) to check
 ### Expedition
 
 Use a single ochre streamer and a low stone ring for each stop. Keep the walking line open. The camp must read both as a cold, empty clearing and as a place occupied by a lit hearth, bedroll and fly. Keep brush out of the bedding. The trail notes use the existing paper fibres, satchel studies and ink silhouettes with a measured, hatched elevation profile. See [East Hollow at dusk and dawn](docs/expedition).
+
+## Finding fallen game
+
+Use [Birch Vale](docs/playtesting#birch-vale-recovery) to check canopy density at portrait scale. Keep isolated crowns solid outside the traveller's narrow sightline. Where many leafy crowns cover the walking surface, open them together with their upper twigs. Keep the bases of the trees and the forest shade. Only a nearby, recoverable animal can extend the opening toward quarry. Check the same stand in winter and retain bare branches.

@@ -30,7 +30,9 @@ Four consecutive crops, 0.55 seconds apart, as a redtail crosses the grass. The 
 
 ## Sightlines
 
-**Previous build on the left, current build on the right.** The six rows show the sign, fork cache, dead timber, winter birch and the same stretch of Fir Cathedral at midday and dusk. These are matched crops at normal zoom. Watch the signboard, the continuous trunks and the branches above the player's head.
+For the later dense-forest and carcass recovery pass, see [Birch Vale recovery](../playtesting#birch-vale-recovery). The comparisons below document the earlier Living Wilderness release.
+
+**Previous build on the left, Living Wilderness release on the right.** The six rows show the sign, fork cache, dead timber, winter birch and the same stretch of Fir Cathedral at midday and dusk. These are matched crops at normal zoom. Watch the signboard, the continuous trunks and the branches above the player's head.
 
 ![Matched before and after crops](sightlines.jpg)
 
@@ -42,7 +44,7 @@ A thin branch, trunk or sign can briefly cross the player. That is deliberate. W
 
 Each measurement renders the same frame twice, moving only the shader's player focus outside the image on the second draw. It counts pixels in a central 192 × 192 sample where the summed absolute RGB difference exceeds 8. The two builds are measured independently. Different animal positions and wind therefore do not get counted as fading. This measures the size of the opening in these particular views. It does not estimate the percentage of a journey spent behind trees.
 
-| Matched view | Pixels affected at 1c69e81 | Current |
+| Matched view | Pixels affected at 1c69e81 | Living Wilderness |
 | --- | ---: | ---: |
 | Trail sign | 584 | 0 |
 | Fork cache | 454 | 0 |

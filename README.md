@@ -2,6 +2,8 @@
 
 [**Play on GitHub Pages**](https://thewholegovernment.github.io/boreal/) · [The Living Wilderness](docs/living-wilderness) · [High Water basin, atlas and gallery](docs/high-water) · [A winter wood run](docs/firewood) · [Winter provisions](docs/provisions) · [Trapping and winter clothing](docs/trapping) · [Wildlife and hunting](docs/hunting) · [Fishing and preservation](docs/fishing) · [Making camp](docs/camping) · [High Water crossing](docs/crossing) · [Survival guide and gallery](docs/survival) · [Animation playground and gallery](docs/animation) · [Wilderness gallery](docs/screens) · [Milestone review](ROADMAP.md) · [Pine Bank trading post](docs/pine-bank)
 
+[**Playtest lab**](https://thewholegovernment.github.io/boreal/playtest.html) · [Start an overnight run](https://github.com/thewholegovernment/boreal/actions/workflows/playtest.yml) · [Reading reports and recovering deer under dense crowns](docs/playtesting)
+
 [**Conversations in Alderwick**](docs/conversations) · Greet a villager, then choose **Talk**. Ask Ruth Moss about the fishing at Mill bend or Luc Cole about the ford. At supper, ask the smith and the sawyer why one of them thinks the inn counter is too short.
 
 [**The people of Alderwick**](docs/inhabitants) · Listen for the forge west of the green. Follow the sound of a handsaw to the mill, greet the workers or call at the crescent inn around seven in the evening. All 22 villagers have homes and daily routines. For a quick visit, use **Menu → Developer → Survival simulation → Alderwick · Workday → Apply**. Developer scenarios change your current game and autosave.

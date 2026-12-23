@@ -4,6 +4,7 @@ import {people,type Trial} from './config'
 
 export type Check={name:string,ok:boolean,seconds:number,detail:string}
 export type Report={runs:Result[],checks:Check[],revision:string,seconds:number,requested:number}
+const label=(k:string)=>k.replace(/[A-Z]/g,l=>' '+l.toLowerCase())
 const pct=(n:number,total:number)=>Math.round(100*n/Math.max(1,total))+'%'
 const days=(r:Result)=>r.minutes/1440
 const fixed=(n:number)=>n.toFixed(1)
@@ -32,7 +33,7 @@ function study(runs:Result[]){
   const early=runs.filter(r=>fatal(r)&&days(r)<3).length
   const entries=top(diet),total=Object.values(diet).reduce((a,b)=>a+b,0)
   if(early)signals.push(early+' deaths in the first 72 hours. Review starting kit and first decisions.')
-  if(total>500&&entries[0][1]>.55*total)signals.push(entries[0][0]+' supplied '+pct(entries[0][1],total)+' of nutrition. Compare access to other foods.')
+  if(total>500&&entries[0][1]>.55*total)signals.push('One food, '+label(entries[0][0])+', supplied '+pct(entries[0][1],total)+' of nutrition. Compare access to other foods.')
   const loops=sum(runs,'flag.repetition')
   if(loops)signals.push('Repeated stationary decisions in '+runs.filter(r=>r.counts['flag.repetition']).length+' runs. Inspect bot behavior.')
   const failure=top(reasons).find(([k,n])=>n>=10&&n>sum(runs,k)*.5)
@@ -45,7 +46,7 @@ function study(runs:Result[]){
     return group.length?[[person,group.filter(complete).length+'/'+group.length,
       fixed(mean(group.map(days))),fixed(mean(group.map(r=>r.metres/1000)))]]:[]
   })
-  return {rows,signals,entries:entries.map(([k,n])=>k.replace(/[A-Z]/g,l=>' '+l.toLowerCase())+' '+pct(n,total)),deaths,
+  return {rows,signals,entries:entries.map(([k,n])=>label(k)+' '+pct(n,total)),deaths,
     totals:top(ends).map(([k,n])=>n+' '+k).join(' · '),days:fixed(runs.reduce((a,r)=>a+days(r),0)),
     problems:runs.filter(r=>faults(r).length),first:runs[0]?.config}
 }
@@ -103,8 +104,8 @@ export function report(r:Report,files=false){
       const c=t.config
       return '<details><summary>'+c.persona+' '+c.seed+' · '+fixed(days(t))+' d · '+escape(t.end)+(faults(t).length?' · Review':'')+'</summary>'+
         '<p>'+t.metres+' m · Lowest health '+t.minHealth+' · <a href="'+url+escape(recipe(c))+'">Repeat in lab</a></p>'+
-        '<code>'+escape(replay(c))+'</code>'+t.findings.map(f=>'<h4>'+escape(f.kind+' · '+f.detail)+'</h4>'+table([['Hour¹','Decision','Why','Result'],...f.trace.map(e=>[fixed(e.minute/60),e.choice,e.reason,e.outcome])])+
-          '<small>¹ Elapsed · '+f.frame.region+' ('+f.frame.x+', '+f.frame.z+') · '+f.frame.weather+' · '+f.frame.temp+' °C · Hunger '+f.frame.hunger+' · Thirst '+f.frame.thirst+' · Warmth '+f.frame.warmth+'</small>').join('')+
+        '<code>'+escape(replay(c))+'</code>'+t.findings.map(f=>'<h4>'+escape(f.kind+' · '+f.detail)+'</h4>'+table([['Hours','Action','Reason','Result'],...f.trace.map(e=>[fixed(e.minute/60),e.choice,e.reason,e.outcome==='unsuccessful'?'failed':'ok'])])+
+          '<small>Hours since start · '+f.frame.region+' ('+f.frame.x+', '+f.frame.z+') · '+f.frame.weather+' · '+f.frame.temp+' °C · Hunger '+f.frame.hunger+' · Thirst '+f.frame.thirst+' · Warmth '+f.frame.warmth+'</small>').join('')+
         '<p>'+top(t.counts).map(([k,n])=>escape(k)+' '+n).join(' · ')+'</p></details>'
     }).join('')
 }

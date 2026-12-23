@@ -25,3 +25,6 @@ details p,code{color:#c8d6bd;font-size:.88rem}
 figure,.maps img{margin:0;flex:1 0 230px;max-width:100%;min-width:0;object-fit:contain}
 figure svg{width:100%;display:block;border:var(--rule);margin-top:8px;background:#0d1714}
 @media(min-width:720px){form{grid-template-columns:repeat(4,minmax(0,1fr))}}
+details td{overflow-wrap:normal;text-align:left}
+details td:last-child{text-align:right}
+details code{display:block;white-space:pre-wrap;overflow-wrap:break-word}
